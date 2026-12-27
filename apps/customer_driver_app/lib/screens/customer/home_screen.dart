@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
+import '../location_onboarding_screen.dart';
 import 'cart_checkout_screen.dart';
 import 'meal_detail_screen.dart';
+import 'nearby_restaurants_screen.dart';
 import 'order_tracking_screen.dart';
 import 'restaurant_detail_screen.dart';
 
@@ -66,8 +68,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final query = _searchCtrl.text.trim().toLowerCase();
+    final isOffline = !context.watch<ConnectivityService>().isOnline;
+    final query = _searchCtrl.text.trim();
 
+    // Multi-language & multi-dialect smart search
     final filteredMeals = state.meals.where((m) {
       if (!m.isAvailable) return false;
       if (_selectedCategoryId != null && m.categoryId != _selectedCategoryId) {
@@ -75,14 +79,17 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       }
       if (_onlyOffers && !m.hasDiscount) return false;
       if (query.isNotEmpty) {
-        final restName =
-            state.findRestaurant(m.restaurantId)?.name.toLowerCase() ?? '';
-        return m.name.toLowerCase().contains(query) ||
-            m.description.toLowerCase().contains(query) ||
-            restName.contains(query);
+        final rest = state.findRestaurant(m.restaurantId);
+        return SmartSearchService.matchesMeal(m, rest, query);
       }
       return true;
     }).toList();
+
+    final filteredRestaurants = query.isEmpty
+        ? state.restaurants
+        : state.restaurants
+            .where((r) => SmartSearchService.matchesRestaurant(r, query))
+            .toList();
 
     OrderModel? activeOrder;
     for (final o in state.customerOrders) {
@@ -93,9 +100,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
 
     return SafeArea(
-      top: !state.isDemoMode,
+      top: !(state.isDemoMode || isOffline),
       child: RefreshIndicator(
         onRefresh: () async {
+          if (!context.read<ConnectivityService>().ensureOnline(context)) return;
           await state.loadCatalog();
           await state.refreshUserData();
         },
@@ -113,31 +121,50 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         const BrandLogo(size: 38),
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppTheme.border),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.location_on_rounded,
-                                      size: 16, color: AppTheme.primary),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    AppConfig.defaultCityName,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                            InkWell(
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const LocationOnboardingScreen(
+                                            isFromSettings: true),
                                   ),
-                                ],
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 145),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.cardColor(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                      color: AppTheme.borderColor(context)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.location_on_rounded,
+                                        size: 16, color: AppTheme.primary),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        state.activeUserAddress,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             IconButton(
                               onPressed: () {
                                 Navigator.of(context).push(
@@ -161,7 +188,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       controller: _searchCtrl,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        hintText: 'ابحث عن وجبة أو مطعم...',
+                        hintText: 'ابحث بأي لهجة أو لغة (بيتزا، pizza، طاجين، burger...)',
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _searchCtrl.text.isNotEmpty
                             ? IconButton(
@@ -179,11 +206,94 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
             ),
 
+            // Nearby Restaurants GPS Scan Hero Card
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NearbyRestaurantsScreen(),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF1F1C1A), Color(0xFF3E3530)],
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withAlpha(65),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.radar_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'اكتشف المطاعم القريبة منك',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                'امسح محيطك الآن عبر GPS واطلب من أقرب مطعم',
+                                style: TextStyle(
+                                  color: Colors.white.withAlpha(210),
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'بحث GPS',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
             // Active order live tracking shortcut card
             if (activeOrder != null)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: InkWell(
                     onTap: () {
                       Navigator.of(context).push(
@@ -201,13 +311,6 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           colors: [AppTheme.primary, AppTheme.primaryDark],
                         ),
                         borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primary.withAlpha(65),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Row(
                         children: [
@@ -252,90 +355,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ),
 
-            // Promo Coupon Banner
-            if (state.coupons.isNotEmpty)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 112,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: state.coupons.where((c) => c.isActive).length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 12),
-                    itemBuilder: (_, idx) {
-                      final activeCoupons =
-                          state.coupons.where((c) => c.isActive).toList();
-                      final c = activeCoupons[idx];
-                      return Container(
-                        width: 265,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: idx.isEven
-                                ? [const Color(0xFF1F1C1A), const Color(0xFF3E3530)]
-                                : [AppTheme.amber, const Color(0xFFEA580C)],
-                            begin: Alignment.topRight,
-                            end: Alignment.bottomLeft,
-                          ),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'خصم ${c.discountPercent}%',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 21,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  Text(
-                                    'كود: ${c.code}',
-                                    style: TextStyle(
-                                      color: Colors.white.withAlpha(235),
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    'للطلب من ${AppConfig.formatPrice(c.minOrderAmount)}',
-                                    style: TextStyle(
-                                      color: Colors.white.withAlpha(200),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withAlpha(35),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.local_offer_rounded,
-                                color: Colors.white,
-                                size: 28,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
             // Categories
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -352,9 +375,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         size: 16,
                         color: _onlyOffers
                             ? AppTheme.primary
-                            : AppTheme.inkSecondary,
+                            : AppTheme.textSecondary(context),
                       ),
-                      label: const Text('العروض فقط'),
+                      label: const Text('عليها خصومات'),
                     ),
                   ],
                 ),
@@ -380,7 +403,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           size: 17,
                           color: selected
                               ? AppTheme.primary
-                              : AppTheme.inkSecondary,
+                              : AppTheme.textSecondary(context),
                         ),
                         label: const Text('الكل'),
                       );
@@ -394,8 +417,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       avatar: Icon(
                         mapCategoryIcon(cat.iconName),
                         size: 17,
-                        color:
-                            selected ? AppTheme.primary : AppTheme.inkSecondary,
+                        color: selected
+                            ? AppTheme.primary
+                            : AppTheme.textSecondary(context),
                       ),
                       label: Text(cat.name),
                     );
@@ -404,137 +428,145 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               ),
             ),
 
-            // Restaurants horizontal row
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
-                child: Text(
-                  'أشهر المطاعم',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            // Restaurants row
+            if (filteredRestaurants.isNotEmpty) ...[
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
+                  child: Text(
+                    'أشهر المطاعم',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 196,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: state.restaurants.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (_, idx) {
-                    final r = state.restaurants[idx];
-                    return SizedBox(
-                      width: 230,
-                      child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    RestaurantDetailScreen(restaurant: r),
-                              ),
-                            );
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Stack(
-                                children: [
-                                  NetworkMealImage(
-                                    imageUrl: r.coverUrl ?? r.imageUrl,
-                                    width: double.infinity,
-                                    height: 112,
-                                    borderRadius: 0,
-                                    fallbackIcon: Icons.storefront_rounded,
-                                  ),
-                                  Positioned(
-                                    top: 8,
-                                    right: 8,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: r.isOpen
-                                            ? AppTheme.success
-                                            : AppTheme.inkSecondary,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        r.isOpen ? 'مفتوح' : 'مغلق',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 196,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: filteredRestaurants.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (_, idx) {
+                      final r = filteredRestaurants[idx];
+                      return SizedBox(
+                        width: 230,
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RestaurantDetailScreen(restaurant: r),
+                                ),
+                              );
+                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Stack(
                                   children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            r.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14,
-                                            ),
-                                          ),
-                                        ),
-                                        RatingPill(rating: r.ratingAvg),
-                                      ],
+                                    NetworkMealImage(
+                                      imageUrl: r.coverUrl ?? r.imageUrl,
+                                      width: double.infinity,
+                                      height: 112,
+                                      borderRadius: 0,
+                                      fallbackIcon: Icons.storefront_rounded,
                                     ),
-                                    const SizedBox(height: 5),
-                                    Row(
-                                      children: [
-                                        const Icon(Icons.timer_outlined,
-                                            size: 14,
-                                            color: AppTheme.inkSecondary),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '${r.avgPrepMinutes} د',
+                                    Positioned(
+                                      top: 8,
+                                      right: 8,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: r.isOpen
+                                              ? AppTheme.success
+                                              : AppTheme.inkSecondary,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          r.isOpen ? 'مفتوح' : 'مغلق',
                                           style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppTheme.inkSecondary,
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        const SizedBox(width: 10),
-                                        const Icon(
-                                            Icons.delivery_dining_outlined,
-                                            size: 14,
-                                            color: AppTheme.inkSecondary),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          AppConfig.formatPrice(r.deliveryFee),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppTheme.inkSecondary,
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
+                                Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              r.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                          RatingPill(rating: r.ratingAvg),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 5),
+                                      Row(
+                                        children: [
+                                          Icon(Icons.timer_outlined,
+                                              size: 14,
+                                              color: AppTheme.textSecondary(
+                                                  context)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '${r.avgPrepMinutes} د',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textSecondary(
+                                                  context),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Icon(Icons.delivery_dining_outlined,
+                                              size: 14,
+                                              color: AppTheme.textSecondary(
+                                                  context)),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            AppConfig.formatPrice(
+                                                r.deliveryFee),
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textSecondary(
+                                                  context),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
+            ],
 
             // Meals list
             const SliverToBoxAdapter(
@@ -553,7 +585,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   child: EmptyStateView(
                     icon: Icons.search_off_rounded,
                     title: 'لا توجد وجبات مطابقة',
-                    subtitle: 'جرب تغيير التصنيف أو كلمة البحث.',
+                    subtitle: 'جرب البحث بلهجة أخرى أو كلمة أقرب.',
                   ),
                 ),
               )
@@ -566,6 +598,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   itemBuilder: (_, idx) {
                     final meal = filteredMeals[idx];
                     final rest = state.findRestaurant(meal.restaurantId);
+                    final imageCount = meal.allImages.length;
                     return Card(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
@@ -583,7 +616,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               Stack(
                                 children: [
                                   NetworkMealImage(
-                                    imageUrl: meal.imageUrl,
+                                    imageUrl: meal.primaryImage,
                                     width: 96,
                                     height: 96,
                                     borderRadius: 14,
@@ -607,6 +640,38 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w800,
                                           ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (imageCount > 1)
+                                    Positioned(
+                                      bottom: 5,
+                                      left: 5,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 5, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(155),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                                Icons.photo_library_rounded,
+                                                size: 10,
+                                                color: Colors.white),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              '$imageCount',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -640,9 +705,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                       meal.description,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
-                                        color: AppTheme.inkSecondary,
+                                        color: AppTheme.textSecondary(context),
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -654,18 +719,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           style: const TextStyle(
                                             fontWeight: FontWeight.w900,
                                             fontSize: 14.5,
-                                            color: AppTheme.ink,
                                           ),
                                         ),
                                         if (meal.hasDiscount) ...[
                                           const SizedBox(width: 6),
                                           Text(
                                             AppConfig.formatPrice(meal.price),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 11.5,
                                               decoration:
                                                   TextDecoration.lineThrough,
-                                              color: AppTheme.inkSecondary,
+                                              color: AppTheme.textSecondary(
+                                                  context),
                                             ),
                                           ),
                                         ],

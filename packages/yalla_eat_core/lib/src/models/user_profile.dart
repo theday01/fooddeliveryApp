@@ -37,6 +37,9 @@ class UserProfile {
     required this.role,
     this.avatarUrl,
     this.isDriverOnline = false,
+    this.defaultAddress,
+    this.defaultLat,
+    this.defaultLng,
     this.ratingAvg = 5.0,
     this.ratingCount = 0,
   });
@@ -48,8 +51,13 @@ class UserProfile {
   final UserRole role;
   final String? avatarUrl;
   final bool isDriverOnline;
+  final String? defaultAddress;
+  final double? defaultLat;
+  final double? defaultLng;
   final double ratingAvg;
   final int ratingCount;
+
+  bool get hasSavedLocation => defaultLat != null && defaultLng != null;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
@@ -60,6 +68,9 @@ class UserProfile {
       role: UserRole.fromString(json['role'] as String?),
       avatarUrl: json['avatar_url'] as String?,
       isDriverOnline: (json['is_driver_online'] as bool?) ?? false,
+      defaultAddress: json['default_address'] as String?,
+      defaultLat: (json['default_lat'] as num?)?.toDouble(),
+      defaultLng: (json['default_lng'] as num?)?.toDouble(),
       ratingAvg: ((json['rating_avg'] as num?) ?? 5.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
     );
@@ -73,6 +84,9 @@ class UserProfile {
         'role': role.value,
         'avatar_url': avatarUrl,
         'is_driver_online': isDriverOnline,
+        'default_address': defaultAddress,
+        'default_lat': defaultLat,
+        'default_lng': defaultLng,
         'rating_avg': ratingAvg,
         'rating_count': ratingCount,
       };
@@ -84,6 +98,9 @@ class UserProfile {
     UserRole? role,
     String? avatarUrl,
     bool? isDriverOnline,
+    String? defaultAddress,
+    double? defaultLat,
+    double? defaultLng,
     double? ratingAvg,
     int? ratingCount,
   }) {
@@ -95,6 +112,9 @@ class UserProfile {
       role: role ?? this.role,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       isDriverOnline: isDriverOnline ?? this.isDriverOnline,
+      defaultAddress: defaultAddress ?? this.defaultAddress,
+      defaultLat: defaultLat ?? this.defaultLat,
+      defaultLng: defaultLng ?? this.defaultLng,
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
     );

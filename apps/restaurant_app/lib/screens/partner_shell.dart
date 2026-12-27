@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../restaurant_state.dart';
-import 'coupons_screen.dart';
 import 'dashboard_orders_screen.dart';
 import 'menu_management_screen.dart';
 import 'restaurant_settings_screen.dart';
@@ -21,22 +20,28 @@ class _PartnerShellState extends State<PartnerShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<RestaurantState>();
+    final isOffline = !context.watch<ConnectivityService>().isOnline;
     final pending = state.pendingOrdersCount;
 
     final pages = const [
       DashboardOrdersScreen(),
       MenuManagementScreen(),
-      CouponsScreen(),
       RestaurantSettingsScreen(),
     ];
 
     return Scaffold(
       body: Column(
         children: [
-          if (state.isDemoMode)
-            const SafeArea(
+          if (state.isDemoMode || isOffline)
+            SafeArea(
               bottom: false,
-              child: DemoModeBanner(isDemo: true),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OfflineBanner(isOffline: isOffline),
+                  DemoModeBanner(isDemo: state.isDemoMode),
+                ],
+              ),
             ),
           Expanded(child: pages[_index]),
         ],
@@ -62,11 +67,6 @@ class _PartnerShellState extends State<PartnerShell> {
             icon: Icon(Icons.restaurant_menu_outlined),
             selectedIcon: Icon(Icons.restaurant_menu_rounded),
             label: 'الوجبات',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.local_offer_outlined),
-            selectedIcon: Icon(Icons.local_offer_rounded),
-            label: 'الكوبونات',
           ),
           const NavigationDestination(
             icon: Icon(Icons.settings_outlined),

@@ -24,6 +24,7 @@ class _CustomerShellState extends State<CustomerShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final isOffline = !context.watch<ConnectivityService>().isOnline;
     final unread = state.unreadNotificationsCount;
     final cartCount = state.cartItemCount;
 
@@ -37,10 +38,16 @@ class _CustomerShellState extends State<CustomerShell> {
     return Scaffold(
       body: Column(
         children: [
-          if (state.isDemoMode)
-            const SafeArea(
+          if (state.isDemoMode || isOffline)
+            SafeArea(
               bottom: false,
-              child: DemoModeBanner(isDemo: true),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OfflineBanner(isOffline: isOffline),
+                  DemoModeBanner(isDemo: state.isDemoMode),
+                ],
+              ),
             ),
           Expanded(child: pages[_index]),
         ],

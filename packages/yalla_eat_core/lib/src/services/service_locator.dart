@@ -2,13 +2,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
 import 'backend_service.dart';
+import 'connectivity_service.dart';
 import 'demo_service.dart';
 import 'supabase_service.dart';
+import 'theme_controller.dart';
 
 class ServiceLocator {
   ServiceLocator._();
 
   static BackendService? _instance;
+  static ConnectivityService? _connectivity;
 
   static BackendService get backend {
     if (_instance == null) {
@@ -17,7 +20,14 @@ class ServiceLocator {
     return _instance!;
   }
 
+  static ConnectivityService get connectivity {
+    _connectivity ??= ConnectivityService();
+    return _connectivity!;
+  }
+
   static Future<void> initialize() async {
+    await ThemeController.instance.load();
+    _connectivity = ConnectivityService();
     if (AppConfig.isSupabaseConfigured) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,

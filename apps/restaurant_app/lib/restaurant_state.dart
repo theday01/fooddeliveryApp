@@ -18,7 +18,6 @@ class RestaurantState extends ChangeNotifier {
   List<MealCategory> categories = [];
   List<Meal> meals = [];
   List<OrderModel> orders = [];
-  List<Coupon> coupons = [];
   List<ReviewModel> reviews = [];
 
   StreamSubscription<List<OrderModel>>? _ordersSub;
@@ -58,13 +57,11 @@ class RestaurantState extends ChangeNotifier {
       final results = await Future.wait([
         _backend.getMeals(restaurantId: restaurant!.id),
         _backend.getOrdersForRestaurant(restaurant!.id),
-        _backend.getCoupons(restaurantId: restaurant!.id),
         _backend.getReviews(targetType: 'restaurant', targetId: restaurant!.id),
       ]);
       meals = results[0] as List<Meal>;
       orders = results[1] as List<OrderModel>;
-      coupons = results[2] as List<Coupon>;
-      reviews = results[3] as List<ReviewModel>;
+      reviews = results[2] as List<ReviewModel>;
     }
     notifyListeners();
   }
@@ -145,7 +142,6 @@ class RestaurantState extends ChangeNotifier {
     restaurant = null;
     meals = [];
     orders = [];
-    coupons = [];
     reviews = [];
     notifyListeners();
   }
@@ -189,30 +185,6 @@ class RestaurantState extends ChangeNotifier {
   Future<void> updateOrderStatus(String orderId, OrderStatus status) async {
     await _backend.updateOrderStatus(orderId: orderId, status: status);
     await refreshOrders();
-  }
-
-  Future<void> createCoupon({
-    required String code,
-    required int discountPercent,
-    required double minOrderAmount,
-  }) async {
-    if (restaurant == null) return;
-    await _backend.createCoupon(
-      restaurantId: restaurant!.id,
-      code: code,
-      discountPercent: discountPercent,
-      minOrderAmount: minOrderAmount,
-    );
-    coupons = await _backend.getCoupons(restaurantId: restaurant!.id);
-    notifyListeners();
-  }
-
-  Future<void> toggleCoupon(String couponId, bool active) async {
-    await _backend.toggleCoupon(couponId, active);
-    if (restaurant != null) {
-      coupons = await _backend.getCoupons(restaurantId: restaurant!.id);
-    }
-    notifyListeners();
   }
 
   @override

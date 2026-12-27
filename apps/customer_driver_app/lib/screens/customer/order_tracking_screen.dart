@@ -105,6 +105,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
   Future<void> _confirmReceived() async {
     if (_order == null) return;
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -203,29 +204,42 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     );
 
     if (submitted == true && mounted) {
+      if (!context.read<ConnectivityService>().ensureOnline(context)) {
+        commentCtrl.dispose();
+        return;
+      }
       final state = context.read<AppState>();
-      await state.backend.submitReview(
-        orderId: _order!.id,
-        targetType: 'restaurant',
-        targetId: _order!.restaurantId,
-        rating: restaurantRating,
-        comment: commentCtrl.text,
-      );
-      if (_order!.driverId != null) {
+      try {
         await state.backend.submitReview(
           orderId: _order!.id,
-          targetType: 'driver',
-          targetId: _order!.driverId!,
-          rating: driverRating,
+          targetType: 'restaurant',
+          targetId: _order!.restaurantId,
+          rating: restaurantRating,
           comment: commentCtrl.text,
         );
-      }
-      await state.backend.markOrderRated(_order!.id);
-      if (mounted) {
-        setState(() => _order = _order!.copyWith(customerRated: true));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('شكراً لك على تقييمك!')),
-        );
+        if (_order!.driverId != null) {
+          await state.backend.submitReview(
+            orderId: _order!.id,
+            targetType: 'driver',
+            targetId: _order!.driverId!,
+            rating: driverRating,
+            comment: commentCtrl.text,
+          );
+        }
+        await state.backend.markOrderRated(_order!.id);
+        if (mounted) {
+          setState(() => _order = _order!.copyWith(customerRated: true));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text('شكراً لك! تم توثيق تقييمك كطلب حقيقي.')),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر إرسال التقييم: $e')),
+          );
+        }
       }
     }
     commentCtrl.dispose();

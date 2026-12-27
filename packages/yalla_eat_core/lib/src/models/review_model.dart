@@ -7,6 +7,7 @@ class ReviewModel {
     required this.targetId,
     required this.rating,
     this.comment = '',
+    this.isVerified = true,
     required this.createdAt,
     this.reviewerName,
   });
@@ -18,6 +19,7 @@ class ReviewModel {
   final String targetId;
   final int rating;
   final String comment;
+  final bool isVerified;
   final DateTime createdAt;
   final String? reviewerName;
 
@@ -33,6 +35,7 @@ class ReviewModel {
       targetId: json['target_id'] as String,
       rating: ((json['rating'] as num?) ?? 5).toInt(),
       comment: (json['comment'] ?? '') as String,
+      isVerified: (json['is_verified'] as bool?) ?? (json['order_id'] != null),
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),

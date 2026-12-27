@@ -10,6 +10,7 @@ class Restaurant {
     required this.longitude,
     this.imageUrl,
     this.coverUrl,
+    this.searchKeywords = const [],
     this.isOpen = true,
     this.deliveryFee = 15.0,
     this.avgPrepMinutes = 25,
@@ -27,6 +28,7 @@ class Restaurant {
   final double longitude;
   final String? imageUrl;
   final String? coverUrl;
+  final List<String> searchKeywords;
   final bool isOpen;
   final double deliveryFee;
   final int avgPrepMinutes;
@@ -34,6 +36,11 @@ class Restaurant {
   final int ratingCount;
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
+    final rawKeywords = json['search_keywords'];
+    final keywords = rawKeywords is List
+        ? rawKeywords.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+        : <String>[];
+
     return Restaurant(
       id: json['id'] as String,
       ownerId: json['owner_id'] as String,
@@ -45,6 +52,7 @@ class Restaurant {
       longitude: ((json['longitude'] as num?) ?? -7.5898).toDouble(),
       imageUrl: json['image_url'] as String?,
       coverUrl: json['cover_url'] as String?,
+      searchKeywords: keywords,
       isOpen: (json['is_open'] as bool?) ?? true,
       deliveryFee: ((json['delivery_fee'] as num?) ?? 15.0).toDouble(),
       avgPrepMinutes: ((json['avg_prep_minutes'] as num?) ?? 25).toInt(),
@@ -64,6 +72,7 @@ class Restaurant {
         'longitude': longitude,
         'image_url': imageUrl,
         'cover_url': coverUrl,
+        'search_keywords': searchKeywords,
         'is_open': isOpen,
         'delivery_fee': deliveryFee,
         'avg_prep_minutes': avgPrepMinutes,
@@ -80,6 +89,7 @@ class Restaurant {
     double? longitude,
     String? imageUrl,
     String? coverUrl,
+    List<String>? searchKeywords,
     bool? isOpen,
     double? deliveryFee,
     int? avgPrepMinutes,
@@ -97,6 +107,7 @@ class Restaurant {
       longitude: longitude ?? this.longitude,
       imageUrl: imageUrl ?? this.imageUrl,
       coverUrl: coverUrl ?? this.coverUrl,
+      searchKeywords: searchKeywords ?? this.searchKeywords,
       isOpen: isOpen ?? this.isOpen,
       deliveryFee: deliveryFee ?? this.deliveryFee,
       avgPrepMinutes: avgPrepMinutes ?? this.avgPrepMinutes,

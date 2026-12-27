@@ -27,19 +27,19 @@ class RatingPill extends StatelessWidget {
           const SizedBox(width: 3),
           Text(
             rating.toStringAsFixed(1),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppTheme.ink,
+              color: AppTheme.textPrimary(context),
             ),
           ),
           if (count != null && count! > 0) ...[
             const SizedBox(width: 3),
             Text(
               '($count)',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.inkSecondary,
+                color: AppTheme.textSecondary(context),
               ),
             ),
           ],

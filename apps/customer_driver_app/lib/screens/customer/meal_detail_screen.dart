@@ -24,41 +24,32 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     final rest = state.findRestaurant(meal.restaurantId);
     final total = meal.finalPrice * _qty;
 
+    final otherMeals = state.meals
+        .where((m) => m.id != meal.id && m.isAvailable)
+        .toList();
+
+    final discountedMeals =
+        otherMeals.where((m) => m.hasDiscount).take(8).toList();
+
+    final newestMeals = List<Meal>.from(otherMeals)
+      ..sort((a, b) => (b.createdAt ?? DateTime(2020))
+          .compareTo(a.createdAt ?? DateTime(2020)));
+
+    final sameRestMeals = otherMeals
+        .where((m) => m.restaurantId == meal.restaurantId)
+        .take(8)
+        .toList();
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 270,
+            expandedHeight: 290,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  NetworkMealImage(
-                    imageUrl: meal.imageUrl,
-                    borderRadius: 0,
-                  ),
-                  if (meal.hasDiscount)
-                    Positioned(
-                      bottom: 16,
-                      right: 16,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          'خصم ${meal.discountPercent}%',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              background: MealGalleryCarousel(
+                imageUrls: meal.allImages,
+                discountPercent: meal.discountPercent,
               ),
             ),
           ),
@@ -73,7 +64,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySoft,
+                        color: AppTheme.softPrimary(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -87,7 +78,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.primaryDark,
+                              color: AppTheme.primary,
                             ),
                           ),
                         ],
@@ -106,14 +97,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                     children: [
                       RatingPill(rating: meal.ratingAvg, count: meal.ratingCount),
                       const SizedBox(width: 12),
-                      const Icon(Icons.timer_outlined,
-                          size: 17, color: AppTheme.inkSecondary),
+                      Icon(Icons.timer_outlined,
+                          size: 17, color: AppTheme.textSecondary(context)),
                       const SizedBox(width: 4),
                       Text(
                         '${meal.prepMinutes} دقيقة للتحضير',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.inkSecondary,
+                          color: AppTheme.textSecondary(context),
                         ),
                       ),
                     ],
@@ -133,10 +124,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                         const SizedBox(width: 10),
                         Text(
                           AppConfig.formatPrice(meal.price),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             decoration: TextDecoration.lineThrough,
-                            color: AppTheme.inkSecondary,
+                            color: AppTheme.textSecondary(context),
                           ),
                         ),
                       ],
@@ -150,13 +141,13 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   const SizedBox(height: 6),
                   Text(
                     meal.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       height: 1.6,
-                      color: AppTheme.inkSecondary,
+                      color: AppTheme.textSecondary(context),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -197,6 +188,34 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       ),
                     ),
                   ),
+
+                  // Related / Newest / Discounted sections
+                  if (sameRestMeals.isNotEmpty) ...[
+                    const SizedBox(height: 26),
+                    _RelatedMealsRow(
+                      title: 'منتجات أخرى من نفس المطعم',
+                      icon: Icons.storefront_rounded,
+                      meals: sameRestMeals,
+                    ),
+                  ],
+                  if (discountedMeals.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _RelatedMealsRow(
+                      title: 'وجبات عليها خصومات',
+                      icon: Icons.local_offer_rounded,
+                      iconColor: AppTheme.accent,
+                      meals: discountedMeals,
+                    ),
+                  ],
+                  if (newestMeals.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _RelatedMealsRow(
+                      title: 'المضافة حديثاً',
+                      icon: Icons.new_releases_rounded,
+                      iconColor: AppTheme.info,
+                      meals: newestMeals.take(8).toList(),
+                    ),
+                  ],
                   const SizedBox(height: 90),
                 ],
               ),
@@ -225,6 +244,143 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RelatedMealsRow extends StatelessWidget {
+  const _RelatedMealsRow({
+    required this.title,
+    required this.icon,
+    required this.meals,
+    this.iconColor = AppTheme.primary,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color iconColor;
+  final List<Meal> meals;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 19, color: iconColor),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 186,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: meals.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (_, idx) {
+              final m = meals[idx];
+              return SizedBox(
+                width: 148,
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => MealDetailScreen(meal: m),
+                        ),
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Stack(
+                          children: [
+                            NetworkMealImage(
+                              imageUrl: m.primaryImage,
+                              width: double.infinity,
+                              height: 102,
+                              borderRadius: 0,
+                            ),
+                            if (m.hasDiscount)
+                              Positioned(
+                                top: 6,
+                                right: 6,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accent,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '-${m.discountPercent}%',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Text(
+                                    AppConfig.formatPrice(m.finalPrice),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: AppTheme.primary,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  const Icon(Icons.star_rounded,
+                                      size: 13, color: AppTheme.amber),
+                                  Text(
+                                    m.ratingAvg.toStringAsFixed(1),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

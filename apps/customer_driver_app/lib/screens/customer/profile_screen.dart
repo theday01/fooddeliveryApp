@@ -5,6 +5,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 import '../../app_state.dart';
 import '../auth_screen.dart';
 import '../driver/driver_shell.dart';
+import '../location_onboarding_screen.dart';
 import 'customer_shell.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
@@ -17,7 +18,7 @@ class CustomerProfileScreen extends StatelessWidget {
     final isDriverMode = state.activeMode == UserRole.driver;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
+      appBar: AppBar(title: const Text('حسابي والإعدادات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -28,7 +29,7 @@ class CustomerProfileScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundColor: AppTheme.primarySoft,
+                    backgroundColor: AppTheme.softPrimary(context),
                     child: Icon(
                       isDriverMode
                           ? Icons.delivery_dining_rounded
@@ -52,9 +53,9 @@ class CustomerProfileScreen extends StatelessWidget {
                         if ((user?.phone ?? '').isNotEmpty)
                           Text(
                             user!.phone,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: AppTheme.inkSecondary,
+                              color: AppTheme.textSecondary(context),
                             ),
                           ),
                         const SizedBox(height: 4),
@@ -62,7 +63,7 @@ class CustomerProfileScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppTheme.primarySoft,
+                            color: AppTheme.softPrimary(context),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -70,7 +71,7 @@ class CustomerProfileScreen extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.primaryDark,
+                              color: AppTheme.primary,
                             ),
                           ),
                         ),
@@ -81,13 +82,53 @@ class CustomerProfileScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+
+          // Theme Mode (Light / Dark / System)
+          const ThemeModeSettingsCard(),
+          const SizedBox(height: 12),
+
+          // Default delivery location
           Card(
             child: ListTile(
               leading: Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppTheme.infoSoft,
+                  color: AppTheme.softPrimary(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.location_on_rounded,
+                    color: AppTheme.primary),
+              ),
+              title: const Text(
+                'موقعي الافتراضي للتوصيل',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                state.activeUserAddress,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.edit_location_alt_outlined),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const LocationOnboardingScreen(isFromSettings: true),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Switch Customer / Driver mode
+          Card(
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.softInfo(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -129,23 +170,23 @@ class CustomerProfileScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.payments_outlined),
-                  title: const Text('طريقة الدفع'),
-                  subtitle: const Text('الدفع عند الاستلام فقط (MAD د.م)'),
+                const ListTile(
+                  leading: Icon(Icons.payments_outlined),
+                  title: Text('طريقة الدفع'),
+                  subtitle: Text('الدفع عند الاستلام فقط (MAD د.م)'),
                 ),
                 const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.map_outlined),
-                  title: const Text('خدمة الخرائط'),
-                  subtitle: const Text('OpenStreetMap — تتبع لحظي مجاني'),
+                const ListTile(
+                  leading: Icon(Icons.map_outlined),
+                  title: Text('خدمة الخرائط والبحث الذكي'),
+                  subtitle: Text('OpenStreetMap + GPS + بحث متعدد اللهجات'),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded),
                   title: const Text('التطبيق'),
                   subtitle: Text(
-                    '${AppConfig.brandName} v1.0.0 ${state.isDemoMode ? '(وضع تجريبي)' : '(متصل بـ Supabase)'}',
+                    '${AppConfig.brandName} v2.0.0 ${state.isDemoMode ? '(وضع تجريبي)' : '(متصل بـ Supabase)'}',
                   ),
                 ),
               ],

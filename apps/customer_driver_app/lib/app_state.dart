@@ -18,22 +18,33 @@ class AppState extends ChangeNotifier {
   List<MealCategory> categories = [];
   List<Restaurant> restaurants = [];
   List<Meal> meals = [];
-  List<Coupon> coupons = [];
 
   List<OrderModel> customerOrders = [];
   List<OrderModel> availableOrders = [];
   List<OrderModel> driverOrders = [];
   List<AppNotification> notifications = [];
 
-  // Cart
+  // Cart (no coupons)
   Restaurant? cartRestaurant;
   final List<CartItem> cartItems = [];
-  Coupon? appliedCoupon;
 
   StreamSubscription<List<Meal>>? _mealsSub;
   StreamSubscription<List<Restaurant>>? _restSub;
   StreamSubscription<List<OrderModel>>? _ordersSub;
   StreamSubscription<List<AppNotification>>? _notifSub;
+
+  LatLng get activeUserLocation {
+    if (user != null && user!.hasSavedLocation) {
+      return LatLng(user!.defaultLat!, user!.defaultLng!);
+    }
+    return const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
+  }
+
+  String get activeUserAddress {
+    final saved = user?.defaultAddress?.trim();
+    if (saved != null && saved.isNotEmpty) return saved;
+    return AppConfig.defaultCityName;
+  }
 
   int get cartItemCount =>
       cartItems.fold<int>(0, (sum, item) => sum + item.quantity);
@@ -41,15 +52,10 @@ class AppState extends ChangeNotifier {
   double get cartSubtotal =>
       cartItems.fold<double>(0, (sum, item) => sum + item.lineTotal);
 
-  double get cartDiscount {
-    if (appliedCoupon == null) return 0;
-    return cartSubtotal * appliedCoupon!.discountPercent / 100.0;
-  }
-
   double get cartDeliveryFee => cartRestaurant?.deliveryFee ?? 0;
 
   double get cartTotal =>
-      (cartSubtotal - cartDiscount + cartDeliveryFee).clamp(0, 999999);
+      (cartSubtotal + cartDeliveryFee).clamp(0, 999999);
 
   int get unreadNotificationsCount =>
       notifications.where((n) => !n.isRead).length;
@@ -85,12 +91,10 @@ class AppState extends ChangeNotifier {
       _backend.getCategories(),
       _backend.getRestaurants(),
       _backend.getMeals(),
-      _backend.getCoupons(),
     ]);
     categories = results[0] as List<MealCategory>;
     restaurants = results[1] as List<Restaurant>;
     meals = results[2] as List<Meal>;
-    coupons = results[3] as List<Coupon>;
     notifyListeners();
   }
 
@@ -185,6 +189,19 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> saveUserLocation({
+    required LatLng point,
+    required String address,
+  }) async {
+    if (user == null) return;
+    user = await _backend.updateProfile(
+      defaultAddress: address,
+      defaultLat: point.latitude,
+      defaultLng: point.longitude,
+    );
+    notifyListeners();
+  }
+
   Future<void> switchMode(UserRole mode) async {
     activeMode = mode;
     if (user != null) {
@@ -231,7 +248,6 @@ class AppState extends ChangeNotifier {
   void addToCart(Meal meal, Restaurant restaurant, {int quantity = 1}) {
     if (isDifferentRestaurant(meal)) {
       cartItems.clear();
-      appliedCoupon = null;
     }
     cartRestaurant = restaurant;
     final idx = cartItems.indexWhere((i) => i.meal.id == meal.id);
@@ -255,7 +271,6 @@ class AppState extends ChangeNotifier {
     }
     if (cartItems.isEmpty) {
       cartRestaurant = null;
-      appliedCoupon = null;
     }
     notifyListeners();
   }
@@ -263,24 +278,6 @@ class AppState extends ChangeNotifier {
   void clearCart() {
     cartItems.clear();
     cartRestaurant = null;
-    appliedCoupon = null;
-    notifyListeners();
-  }
-
-  Future<bool> applyCoupon(String code) async {
-    if (cartRestaurant == null || cartItems.isEmpty) return false;
-    final found = await _backend.validateCoupon(
-      code: code,
-      restaurantId: cartRestaurant!.id,
-      subtotal: cartSubtotal,
-    );
-    appliedCoupon = found;
-    notifyListeners();
-    return found != null;
-  }
-
-  void removeCoupon() {
-    appliedCoupon = null;
     notifyListeners();
   }
 
@@ -301,7 +298,6 @@ class AppState extends ChangeNotifier {
       deliveryLng: location.longitude,
       customerPhone: phone,
       notes: notes,
-      coupon: appliedCoupon,
     );
     clearCart();
     await refreshUserData();
@@ -328,7 +324,6 @@ class AppState extends ChangeNotifier {
     return order;
   }
 
-  /// Shared Delivery Confirmation: usable by BOTH Customer and Driver.
   Future<OrderModel> confirmDelivery({
     required String orderId,
     required UserRole role,

@@ -19,9 +19,10 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = lightText ? Colors.white : AppTheme.ink;
-    final subColor =
-        lightText ? Colors.white.withAlpha(220) : AppTheme.inkSecondary;
+    final textColor = lightText ? Colors.white : AppTheme.textPrimary(context);
+    final subColor = lightText
+        ? Colors.white.withAlpha(220)
+        : AppTheme.textSecondary(context);
 
     return Row(
       mainAxisSize: MainAxisSize.min,

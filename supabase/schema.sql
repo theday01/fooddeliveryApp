@@ -1,16 +1,14 @@
 -- =====================================================================
--- YALLA EAT - Supabase Database Schema
+-- YALLA EAT - Supabase Database Schema (v2)
 -- Platform: Food Delivery for Large Restaurants (Customer, Driver, Restaurant)
 -- Currency: MAD (د.م) | Default City: Casablanca (33.5731, -7.5898)
--- Security: Strict RLS, no SECURITY DEFINER shortcuts in public, no user_metadata auth
+-- Features: Multi-image meals, multi-dialect search keywords, verified reviews,
+--           saved user location, live driver tracking, shared delivery confirmation.
+--           (No coupons system in v2.)
 -- =====================================================================
 
--- Extensions
 create extension if not exists "pgcrypto";
 
--- ---------------------------------------------------------------------
--- 1. Enums
--- ---------------------------------------------------------------------
 do $$ begin
   create type public.user_role as enum ('customer', 'driver', 'restaurant');
 exception when duplicate_object then null; end $$;
@@ -29,10 +27,6 @@ do $$ begin
   );
 exception when duplicate_object then null; end $$;
 
--- ---------------------------------------------------------------------
--- 2. Tables
--- ---------------------------------------------------------------------
-
 -- Profiles (linked 1:1 to auth.users)
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -42,6 +36,9 @@ create table if not exists public.profiles (
   role public.user_role not null default 'customer',
   avatar_url text,
   is_driver_online boolean not null default false,
+  default_address text,
+  default_lat double precision,
+  default_lng double precision,
   rating_avg numeric(3,2) not null default 5.00,
   rating_count integer not null default 0,
   created_at timestamptz not null default now(),
@@ -60,6 +57,7 @@ create table if not exists public.restaurants (
   longitude double precision not null default -7.5898,
   image_url text,
   cover_url text,
+  search_keywords text[] not null default '{}',
   is_open boolean not null default true,
   delivery_fee numeric(10,2) not null default 15.00,
   avg_prep_minutes integer not null default 25,
@@ -71,6 +69,7 @@ create table if not exists public.restaurants (
 
 create index if not exists idx_restaurants_owner_id on public.restaurants(owner_id);
 create index if not exists idx_restaurants_is_open on public.restaurants(is_open);
+create index if not exists idx_restaurants_search_keywords on public.restaurants using gin (search_keywords);
 
 -- Meal Categories
 create table if not exists public.meal_categories (
@@ -81,7 +80,7 @@ create table if not exists public.meal_categories (
   created_at timestamptz not null default now()
 );
 
--- Meals
+-- Meals (multi-image gallery + multi-dialect keywords)
 create table if not exists public.meals (
   id uuid primary key default gen_random_uuid(),
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
@@ -91,6 +90,8 @@ create table if not exists public.meals (
   price numeric(10,2) not null check (price >= 0),
   discount_percent integer not null default 0 check (discount_percent between 0 and 90),
   image_url text,
+  image_urls text[] not null default '{}',
+  search_keywords text[] not null default '{}',
   prep_minutes integer not null default 20,
   is_available boolean not null default true,
   is_featured boolean not null default false,
@@ -103,22 +104,9 @@ create table if not exists public.meals (
 create index if not exists idx_meals_restaurant_id on public.meals(restaurant_id);
 create index if not exists idx_meals_category_id on public.meals(category_id);
 create index if not exists idx_meals_available on public.meals(is_available) where is_available = true;
+create index if not exists idx_meals_search_keywords on public.meals using gin (search_keywords);
 
--- Discount Coupons
-create table if not exists public.coupons (
-  id uuid primary key default gen_random_uuid(),
-  restaurant_id uuid references public.restaurants(id) on delete cascade, -- null = platform-wide coupon
-  code text not null unique,
-  discount_percent integer not null check (discount_percent between 1 and 80),
-  min_order_amount numeric(10,2) not null default 0,
-  is_active boolean not null default true,
-  expires_at timestamptz,
-  created_at timestamptz not null default now()
-);
-
-create index if not exists idx_coupons_code on public.coupons(upper(code));
-
--- Orders (Cash On Delivery only in v1)
+-- Orders (Cash On Delivery only)
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   order_number text not null unique default ('YE-' || lpad(floor(random() * 900000 + 100000)::text, 6, '0')),
@@ -134,10 +122,9 @@ create table if not exists public.orders (
   subtotal numeric(10,2) not null check (subtotal >= 0),
   delivery_fee numeric(10,2) not null default 15.00 check (delivery_fee >= 0),
   discount_amount numeric(10,2) not null default 0 check (discount_amount >= 0),
-  coupon_code text,
   total numeric(10,2) not null check (total >= 0),
   payment_method text not null default 'cash_on_delivery' check (payment_method = 'cash_on_delivery'),
-  confirmed_by_role public.user_role, -- 'customer' or 'driver' (shared confirmation)
+  confirmed_by_role public.user_role,
   confirmed_at timestamptz,
   customer_rated boolean not null default false,
   created_at timestamptz not null default now(),
@@ -163,7 +150,7 @@ create table if not exists public.order_items (
 
 create index if not exists idx_order_items_order_id on public.order_items(order_id);
 
--- Live Driver Locations (1 row per driver, updated frequently)
+-- Live Driver Locations
 create table if not exists public.driver_locations (
   driver_id uuid primary key references public.profiles(id) on delete cascade,
   order_id uuid references public.orders(id) on delete set null,
@@ -175,20 +162,23 @@ create table if not exists public.driver_locations (
 
 create index if not exists idx_driver_locations_order_id on public.driver_locations(order_id);
 
--- Reviews (for restaurants, meals, or drivers)
+-- Verified Reviews (Anti-fake: strictly tied to delivered orders, unique per order+target)
 create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
-  order_id uuid references public.orders(id) on delete set null,
+  order_id uuid not null references public.orders(id) on delete cascade,
   reviewer_id uuid not null references public.profiles(id) on delete cascade,
   target_type text not null check (target_type in ('restaurant', 'meal', 'driver')),
   target_id uuid not null,
   rating integer not null check (rating between 1 and 5),
   comment text not null default '',
+  is_verified boolean not null default true,
   created_at timestamptz not null default now()
 );
 
 create index if not exists idx_reviews_target on public.reviews(target_type, target_id);
 create index if not exists idx_reviews_reviewer on public.reviews(reviewer_id);
+create unique index if not exists idx_reviews_unique_order_target
+  on public.reviews (reviewer_id, order_id, target_type, target_id);
 
 -- Notifications
 create table if not exists public.notifications (
@@ -203,9 +193,7 @@ create table if not exists public.notifications (
 
 create index if not exists idx_notifications_user_id on public.notifications(user_id, created_at desc);
 
--- ---------------------------------------------------------------------
--- 3. Automatic updated_at Trigger
--- ---------------------------------------------------------------------
+-- Triggers
 create or replace function public.handle_updated_at()
 returns trigger
 language plpgsql
@@ -233,9 +221,7 @@ drop trigger if exists trg_orders_updated_at on public.orders;
 create trigger trg_orders_updated_at before update on public.orders
   for each row execute function public.handle_updated_at();
 
--- ---------------------------------------------------------------------
--- 4. Order Status Notification Trigger
--- ---------------------------------------------------------------------
+-- Order notification trigger
 create or replace function public.notify_order_event()
 returns trigger
 language plpgsql
@@ -320,9 +306,7 @@ create trigger trg_orders_notify
   after insert or update on public.orders
   for each row execute function public.notify_order_event();
 
--- ---------------------------------------------------------------------
--- 5. Rating Average Recalculation Trigger
--- ---------------------------------------------------------------------
+-- Rating recalculation trigger
 create or replace function public.update_target_rating()
 returns trigger
 language plpgsql
@@ -357,161 +341,98 @@ create trigger trg_reviews_rating
   after insert on public.reviews
   for each row execute function public.update_target_rating();
 
--- ---------------------------------------------------------------------
--- 6. Explicit Data API Grants
--- ---------------------------------------------------------------------
+-- Grants
 grant usage on schema public to anon, authenticated;
-grant select on public.restaurants, public.meal_categories, public.meals, public.coupons, public.reviews to anon, authenticated;
+grant select on public.restaurants, public.meal_categories, public.meals, public.reviews to anon, authenticated;
 grant select, insert, update on public.profiles to authenticated;
-grant insert, update, delete on public.restaurants, public.meals, public.coupons to authenticated;
+grant insert, update, delete on public.restaurants, public.meals to authenticated;
 grant select, insert, update on public.orders, public.order_items to authenticated;
 grant select, insert, update, delete on public.driver_locations to authenticated;
 grant insert on public.reviews to authenticated;
 grant select, update on public.notifications to authenticated;
 
--- ---------------------------------------------------------------------
--- 7. Row-Level Security (RLS)
--- ---------------------------------------------------------------------
+-- RLS
 alter table public.profiles enable row level security;
 alter table public.restaurants enable row level security;
 alter table public.meal_categories enable row level security;
 alter table public.meals enable row level security;
-alter table public.coupons enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.driver_locations enable row level security;
 alter table public.reviews enable row level security;
 alter table public.notifications enable row level security;
 
--- Profiles policies
+-- Profiles
 drop policy if exists "profiles_select_authenticated" on public.profiles;
 create policy "profiles_select_authenticated" on public.profiles
-  for select to authenticated
-  using (true);
+  for select to authenticated using (true);
 
 drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own" on public.profiles
-  for insert to authenticated
-  with check ((select auth.uid()) = id);
+  for insert to authenticated with check ((select auth.uid()) = id);
 
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles
-  for update to authenticated
-  using ((select auth.uid()) = id)
-  with check ((select auth.uid()) = id);
+  for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
--- Restaurants policies (public read, owner write)
+-- Restaurants
 drop policy if exists "restaurants_select_public" on public.restaurants;
 create policy "restaurants_select_public" on public.restaurants
-  for select to anon, authenticated
-  using (true);
+  for select to anon, authenticated using (true);
 
 drop policy if exists "restaurants_insert_owner" on public.restaurants;
 create policy "restaurants_insert_owner" on public.restaurants
-  for insert to authenticated
-  with check ((select auth.uid()) = owner_id);
+  for insert to authenticated with check ((select auth.uid()) = owner_id);
 
 drop policy if exists "restaurants_update_owner" on public.restaurants;
 create policy "restaurants_update_owner" on public.restaurants
-  for update to authenticated
-  using ((select auth.uid()) = owner_id)
-  with check ((select auth.uid()) = owner_id);
+  for update to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
 
 drop policy if exists "restaurants_delete_owner" on public.restaurants;
 create policy "restaurants_delete_owner" on public.restaurants
-  for delete to authenticated
-  using ((select auth.uid()) = owner_id);
+  for delete to authenticated using ((select auth.uid()) = owner_id);
 
--- Meal categories policies
+-- Categories
 drop policy if exists "categories_select_public" on public.meal_categories;
 create policy "categories_select_public" on public.meal_categories
-  for select to anon, authenticated
-  using (true);
+  for select to anon, authenticated using (true);
 
--- Meals policies (public read, restaurant owner write)
+-- Meals
 drop policy if exists "meals_select_public" on public.meals;
 create policy "meals_select_public" on public.meals
-  for select to anon, authenticated
-  using (true);
+  for select to anon, authenticated using (true);
 
 drop policy if exists "meals_insert_owner" on public.meals;
 create policy "meals_insert_owner" on public.meals
   for insert to authenticated
-  with check (
-    exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  );
+  with check (exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid())));
 
 drop policy if exists "meals_update_owner" on public.meals;
 create policy "meals_update_owner" on public.meals
   for update to authenticated
-  using (
-    exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  )
-  with check (
-    exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  );
+  using (exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid())))
+  with check (exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid())));
 
 drop policy if exists "meals_delete_owner" on public.meals;
 create policy "meals_delete_owner" on public.meals
   for delete to authenticated
-  using (
-    exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  );
+  using (exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid())));
 
--- Coupons policies
-drop policy if exists "coupons_select_public" on public.coupons;
-create policy "coupons_select_public" on public.coupons
-  for select to anon, authenticated
-  using (true);
-
-drop policy if exists "coupons_write_owner" on public.coupons;
-create policy "coupons_write_owner" on public.coupons
-  for all to authenticated
-  using (
-    restaurant_id is not null and exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  )
-  with check (
-    restaurant_id is not null and exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
-  );
-
--- Orders policies
+-- Orders
 drop policy if exists "orders_select_participant_or_available" on public.orders;
 create policy "orders_select_participant_or_available" on public.orders
   for select to authenticated
   using (
     customer_id = (select auth.uid())
     or driver_id = (select auth.uid())
-    or exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
+    or exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid()))
     or (status = 'ready_for_pickup' and driver_id is null)
   );
 
 drop policy if exists "orders_insert_customer" on public.orders;
 create policy "orders_insert_customer" on public.orders
-  for insert to authenticated
-  with check (customer_id = (select auth.uid()));
+  for insert to authenticated with check (customer_id = (select auth.uid()));
 
--- Shared update policy: customer can confirm receipt / rate, driver can accept ready orders & update delivery/confirm, owner can advance kitchen statuses
 drop policy if exists "orders_update_participants" on public.orders;
 create policy "orders_update_participants" on public.orders
   for update to authenticated
@@ -519,21 +440,15 @@ create policy "orders_update_participants" on public.orders
     customer_id = (select auth.uid())
     or driver_id = (select auth.uid())
     or (status = 'ready_for_pickup' and driver_id is null)
-    or exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
+    or exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid()))
   )
   with check (
     customer_id = (select auth.uid())
     or driver_id = (select auth.uid())
-    or exists (
-      select 1 from public.restaurants r
-      where r.id = restaurant_id and r.owner_id = (select auth.uid())
-    )
+    or exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid()))
   );
 
--- Order items policies
+-- Order items
 drop policy if exists "order_items_select_visible_order" on public.order_items;
 create policy "order_items_select_visible_order" on public.order_items
   for select to authenticated
@@ -545,10 +460,7 @@ create policy "order_items_select_visible_order" on public.order_items
           o.customer_id = (select auth.uid())
           or o.driver_id = (select auth.uid())
           or (o.status = 'ready_for_pickup' and o.driver_id is null)
-          or exists (
-            select 1 from public.restaurants r
-            where r.id = o.restaurant_id and r.owner_id = (select auth.uid())
-          )
+          or exists (select 1 from public.restaurants r where r.id = o.restaurant_id and r.owner_id = (select auth.uid()))
         )
     )
   );
@@ -556,14 +468,9 @@ create policy "order_items_select_visible_order" on public.order_items
 drop policy if exists "order_items_insert_customer" on public.order_items;
 create policy "order_items_insert_customer" on public.order_items
   for insert to authenticated
-  with check (
-    exists (
-      select 1 from public.orders o
-      where o.id = order_id and o.customer_id = (select auth.uid())
-    )
-  );
+  with check (exists (select 1 from public.orders o where o.id = order_id and o.customer_id = (select auth.uid())));
 
--- Driver locations policies
+-- Driver locations
 drop policy if exists "driver_locations_select_authenticated" on public.driver_locations;
 create policy "driver_locations_select_authenticated" on public.driver_locations
   for select to authenticated
@@ -574,90 +481,74 @@ create policy "driver_locations_select_authenticated" on public.driver_locations
       where o.driver_id = driver_locations.driver_id
         and (
           o.customer_id = (select auth.uid())
-          or exists (
-            select 1 from public.restaurants r
-            where r.id = o.restaurant_id and r.owner_id = (select auth.uid())
-          )
+          or exists (select 1 from public.restaurants r where r.id = o.restaurant_id and r.owner_id = (select auth.uid()))
         )
     )
   );
 
 drop policy if exists "driver_locations_upsert_own" on public.driver_locations;
 create policy "driver_locations_upsert_own" on public.driver_locations
-  for all to authenticated
-  using (driver_id = (select auth.uid()))
-  with check (driver_id = (select auth.uid()));
+  for all to authenticated using (driver_id = (select auth.uid())) with check (driver_id = (select auth.uid()));
 
--- Reviews policies
+-- Verified Reviews (Anti-fake)
 drop policy if exists "reviews_select_public" on public.reviews;
 create policy "reviews_select_public" on public.reviews
-  for select to anon, authenticated
-  using (true);
+  for select to anon, authenticated using (true);
 
-drop policy if exists "reviews_insert_own" on public.reviews;
-create policy "reviews_insert_own" on public.reviews
+drop policy if exists "reviews_insert_verified_order" on public.reviews;
+create policy "reviews_insert_verified_order" on public.reviews
   for insert to authenticated
-  with check (reviewer_id = (select auth.uid()));
+  with check (
+    reviewer_id = (select auth.uid())
+    and exists (
+      select 1 from public.orders o
+      where o.id = order_id
+        and o.customer_id = (select auth.uid())
+        and o.status = 'delivered'
+        and (
+          (target_type = 'restaurant' and o.restaurant_id = target_id)
+          or (target_type = 'driver' and o.driver_id = target_id)
+          or (
+            target_type = 'meal'
+            and exists (
+              select 1 from public.order_items oi
+              where oi.order_id = o.id and oi.meal_id = target_id
+            )
+          )
+        )
+    )
+  );
 
--- Notifications policies
+-- Notifications
 drop policy if exists "notifications_select_own" on public.notifications;
 create policy "notifications_select_own" on public.notifications
-  for select to authenticated
-  using (user_id = (select auth.uid()));
+  for select to authenticated using (user_id = (select auth.uid()));
 
 drop policy if exists "notifications_update_own" on public.notifications;
 create policy "notifications_update_own" on public.notifications
-  for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
--- ---------------------------------------------------------------------
--- 8. Storage Bucket for Meal & Restaurant Images
--- ---------------------------------------------------------------------
+-- Storage Bucket
 insert into storage.buckets (id, name, public)
 values ('meal-images', 'meal-images', true)
 on conflict (id) do nothing;
 
 drop policy if exists "meal_images_public_read" on storage.objects;
 create policy "meal_images_public_read" on storage.objects
-  for select to anon, authenticated
-  using (bucket_id = 'meal-images');
+  for select to anon, authenticated using (bucket_id = 'meal-images');
 
 drop policy if exists "meal_images_auth_insert" on storage.objects;
 create policy "meal_images_auth_insert" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'meal-images');
+  for insert to authenticated with check (bucket_id = 'meal-images');
 
 drop policy if exists "meal_images_auth_update" on storage.objects;
 create policy "meal_images_auth_update" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'meal-images' and owner = (select auth.uid()))
-  with check (bucket_id = 'meal-images' and owner = (select auth.uid()));
+  for update to authenticated using (bucket_id = 'meal-images' and owner = (select auth.uid())) with check (bucket_id = 'meal-images' and owner = (select auth.uid()));
 
--- ---------------------------------------------------------------------
--- 9. Realtime Publication
--- ---------------------------------------------------------------------
-do $$
-begin
-  alter publication supabase_realtime add table public.orders;
-exception when duplicate_object then null; end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.meals;
-exception when duplicate_object then null; end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.driver_locations;
-exception when duplicate_object then null; end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.notifications;
-exception when duplicate_object then null; end $$;
-
-do $$
-begin
-  alter publication supabase_realtime add table public.restaurants;
-exception when duplicate_object then null; end $$;
+-- Realtime
+do $$ begin alter publication supabase_realtime add table public.orders; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.meals; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.driver_locations; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.restaurants; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.reviews; exception when duplicate_object then null; end $$;

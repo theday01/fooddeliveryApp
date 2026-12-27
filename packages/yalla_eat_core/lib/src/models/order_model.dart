@@ -126,7 +126,6 @@ class OrderModel {
     required this.subtotal,
     required this.deliveryFee,
     this.discountAmount = 0,
-    this.couponCode,
     required this.total,
     this.paymentMethod = 'cash_on_delivery',
     this.confirmedByRole,
@@ -158,7 +157,6 @@ class OrderModel {
   final double subtotal;
   final double deliveryFee;
   final double discountAmount;
-  final String? couponCode;
   final double total;
   final String paymentMethod;
   final UserRole? confirmedByRole;
@@ -167,7 +165,6 @@ class OrderModel {
   final DateTime createdAt;
   final List<OrderItem> items;
 
-  // Hydrated convenience fields
   final String? restaurantName;
   final String? restaurantPhone;
   final String? restaurantAddress;
@@ -204,7 +201,6 @@ class OrderModel {
       subtotal: ((json['subtotal'] as num?) ?? 0).toDouble(),
       deliveryFee: ((json['delivery_fee'] as num?) ?? 15).toDouble(),
       discountAmount: ((json['discount_amount'] as num?) ?? 0).toDouble(),
-      couponCode: json['coupon_code'] as String?,
       total: ((json['total'] as num?) ?? 0).toDouble(),
       paymentMethod: (json['payment_method'] ?? 'cash_on_delivery') as String,
       confirmedByRole: json['confirmed_by_role'] != null
@@ -260,7 +256,6 @@ class OrderModel {
       subtotal: subtotal,
       deliveryFee: deliveryFee,
       discountAmount: discountAmount,
-      couponCode: couponCode,
       total: total,
       paymentMethod: paymentMethod,
       confirmedByRole: confirmedByRole ?? this.confirmedByRole,

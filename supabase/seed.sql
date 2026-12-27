@@ -1,6 +1,5 @@
 -- =====================================================================
--- YALLA EAT - Seed Categories & Platform Coupons
--- Note: Safe to run right after schema.sql
+-- YALLA EAT - Seed Categories (v2 - no coupons)
 -- =====================================================================
 
 insert into public.meal_categories (name, icon_name, sort_order) values
@@ -14,9 +13,3 @@ insert into public.meal_categories (name, icon_name, sort_order) values
   ('حلويات', 'cake', 8),
   ('مشروبات', 'local_cafe', 9)
 on conflict (name) do nothing;
-
-insert into public.coupons (restaurant_id, code, discount_percent, min_order_amount, is_active, expires_at) values
-  (null, 'YALLA10', 10, 50.00, true, now() + interval '1 year'),
-  (null, 'WELCOME20', 20, 100.00, true, now() + interval '1 year'),
-  (null, 'CASA15', 15, 75.00, true, now() + interval '1 year')
-on conflict (code) do nothing;

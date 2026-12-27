@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
-import '../models/coupon.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -64,9 +63,7 @@ class SupabaseBackendService implements BackendService {
       password: password,
     );
     final user = res.user;
-    if (user == null) {
-      throw const AuthException('فشل تسجيل الدخول');
-    }
+    if (user == null) throw const AuthException('فشل تسجيل الدخول');
     final data = await _client
         .from('profiles')
         .select()
@@ -93,9 +90,7 @@ class SupabaseBackendService implements BackendService {
       password: password,
     );
     final user = res.user;
-    if (user == null) {
-      throw const AuthException('فشل إنشاء الحساب');
-    }
+    if (user == null) throw const AuthException('فشل إنشاء الحساب');
 
     final profilePayload = {
       'id': user.id,
@@ -134,6 +129,9 @@ class SupabaseBackendService implements BackendService {
     String? phone,
     UserRole? role,
     bool? isDriverOnline,
+    String? defaultAddress,
+    double? defaultLat,
+    double? defaultLng,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('يرجى تسجيل الدخول');
@@ -142,6 +140,9 @@ class SupabaseBackendService implements BackendService {
     if (phone != null) updates['phone'] = phone;
     if (role != null) updates['role'] = role.value;
     if (isDriverOnline != null) updates['is_driver_online'] = isDriverOnline;
+    if (defaultAddress != null) updates['default_address'] = defaultAddress;
+    if (defaultLat != null) updates['default_lat'] = defaultLat;
+    if (defaultLng != null) updates['default_lng'] = defaultLng;
 
     final data = await _client
         .from('profiles')
@@ -205,71 +206,6 @@ class SupabaseBackendService implements BackendService {
   }
 
   @override
-  Future<List<Coupon>> getCoupons({String? restaurantId}) async {
-    final rows = await _client
-        .from('coupons')
-        .select()
-        .order('created_at', ascending: false);
-    final all = rows.map<Coupon>((e) => Coupon.fromJson(e)).toList();
-    if (restaurantId == null) return all;
-    return all
-        .where((c) => c.restaurantId == null || c.restaurantId == restaurantId)
-        .toList();
-  }
-
-  @override
-  Future<Coupon?> validateCoupon({
-    required String code,
-    required String restaurantId,
-    required double subtotal,
-  }) async {
-    final normalized = code.trim().toUpperCase();
-    final row = await _client
-        .from('coupons')
-        .select()
-        .eq('code', normalized)
-        .eq('is_active', true)
-        .maybeSingle();
-    if (row == null) return null;
-    final c = Coupon.fromJson(row);
-    final matchesScope =
-        c.restaurantId == null || c.restaurantId == restaurantId;
-    if (!matchesScope || c.isExpired || subtotal < c.minOrderAmount) {
-      return null;
-    }
-    return c;
-  }
-
-  @override
-  Future<Coupon> createCoupon({
-    required String restaurantId,
-    required String code,
-    required int discountPercent,
-    required double minOrderAmount,
-  }) async {
-    final row = await _client
-        .from('coupons')
-        .insert({
-          'restaurant_id': restaurantId,
-          'code': code.trim().toUpperCase(),
-          'discount_percent': discountPercent,
-          'min_order_amount': minOrderAmount,
-          'is_active': true,
-        })
-        .select()
-        .single();
-    return Coupon.fromJson(row);
-  }
-
-  @override
-  Future<void> toggleCoupon(String couponId, bool isActive) async {
-    await _client
-        .from('coupons')
-        .update({'is_active': isActive})
-        .eq('id', couponId);
-  }
-
-  @override
   Future<Restaurant?> getMyRestaurant(String ownerId) async {
     final row = await _client
         .from('restaurants')
@@ -293,6 +229,7 @@ class SupabaseBackendService implements BackendService {
       'longitude': restaurant.longitude,
       'image_url': restaurant.imageUrl,
       'cover_url': restaurant.coverUrl,
+      'search_keywords': restaurant.searchKeywords,
       'is_open': restaurant.isOpen,
       'delivery_fee': restaurant.deliveryFee,
       'avg_prep_minutes': restaurant.avgPrepMinutes,
@@ -320,7 +257,8 @@ class SupabaseBackendService implements BackendService {
     await _client.storage.from('meal-images').uploadBinary(
           path,
           bytes,
-          fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+          fileOptions:
+              const FileOptions(upsert: true, contentType: 'image/jpeg'),
         );
     return _client.storage.from('meal-images').getPublicUrl(path);
   }
@@ -355,15 +293,11 @@ class SupabaseBackendService implements BackendService {
       List<Map<String, dynamic>> rawOrders) async {
     if (rawOrders.isEmpty) return [];
     final orderIds = rawOrders.map((e) => e['id'] as String).toList();
-    final restIds = rawOrders
-        .map((e) => e['restaurant_id'] as String)
-        .toSet()
-        .toList();
+    final restIds =
+        rawOrders.map((e) => e['restaurant_id'] as String).toSet().toList();
     final profileIds = <String>{
       ...rawOrders.map((e) => e['customer_id'] as String),
-      ...rawOrders
-          .map((e) => e['driver_id'] as String?)
-          .whereType<String>(),
+      ...rawOrders.map((e) => e['driver_id'] as String?).whereType<String>(),
     }.toList();
 
     final itemsRows = await _client
@@ -420,15 +354,11 @@ class SupabaseBackendService implements BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
-    Coupon? coupon,
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
-    final discount =
-        coupon != null ? subtotal * coupon.discountPercent / 100.0 : 0.0;
-    final total =
-        (subtotal - discount + restaurant.deliveryFee).clamp(0.0, 999999.0);
+    final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
 
     final orderRow = await _client
         .from('orders')
@@ -443,8 +373,7 @@ class SupabaseBackendService implements BackendService {
           'notes': notes,
           'subtotal': subtotal,
           'delivery_fee': restaurant.deliveryFee,
-          'discount_amount': discount,
-          'coupon_code': coupon?.code,
+          'discount_amount': 0,
           'total': total,
           'payment_method': 'cash_on_delivery',
         })
@@ -649,7 +578,7 @@ class SupabaseBackendService implements BackendService {
 
   @override
   Future<void> submitReview({
-    String? orderId,
+    required String orderId,
     required String targetType,
     required String targetId,
     required int rating,
@@ -664,6 +593,7 @@ class SupabaseBackendService implements BackendService {
       'target_id': targetId,
       'rating': rating,
       'comment': comment.trim(),
+      'is_verified': true,
     });
   }
 

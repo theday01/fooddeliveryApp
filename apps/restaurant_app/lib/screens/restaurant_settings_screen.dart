@@ -21,6 +21,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
   final _addressCtrl = TextEditingController();
   final _feeCtrl = TextEditingController();
   final _prepCtrl = TextEditingController();
+  final _keywordsCtrl = TextEditingController();
   LatLng _location = const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
   bool _saving = false;
   bool _initialized = false;
@@ -37,6 +38,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
         _addressCtrl.text = r.address;
         _feeCtrl.text = r.deliveryFee.toString();
         _prepCtrl.text = r.avgPrepMinutes.toString();
+        _keywordsCtrl.text = r.searchKeywords.join('، ');
         _location = LatLng(r.latitude, r.longitude);
         _initialized = true;
       }
@@ -51,21 +53,29 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
     _addressCtrl.dispose();
     _feeCtrl.dispose();
     _prepCtrl.dispose();
+    _keywordsCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final state = context.read<RestaurantState>();
     final r = state.restaurant;
     if (r == null) return;
     setState(() => _saving = true);
     try {
+      final keywords = _keywordsCtrl.text
+          .split(RegExp(r'[,،]'))
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
       await state.saveRestaurant(
         r.copyWith(
           name: _nameCtrl.text.trim(),
           description: _descCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           address: _addressCtrl.text.trim(),
+          searchKeywords: keywords,
           deliveryFee: double.tryParse(_feeCtrl.text.trim()) ?? r.deliveryFee,
           avgPrepMinutes:
               int.tryParse(_prepCtrl.text.trim()) ?? r.avgPrepMinutes,
@@ -94,13 +104,19 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
         children: [
           if (r != null)
             Card(
-              color: r.isOpen ? AppTheme.successSoft : AppTheme.surfaceMuted,
+              color: r.isOpen
+                  ? AppTheme.softSuccess(context)
+                  : AppTheme.mutedSurface(context),
               child: SwitchListTile(
                 value: r.isOpen,
                 onChanged: state.toggleOpen,
                 secondary: Icon(
-                  r.isOpen ? Icons.storefront_rounded : Icons.lock_clock_rounded,
-                  color: r.isOpen ? AppTheme.success : AppTheme.inkSecondary,
+                  r.isOpen
+                      ? Icons.storefront_rounded
+                      : Icons.lock_clock_rounded,
+                  color: r.isOpen
+                      ? AppTheme.success
+                      : AppTheme.textSecondary(context),
                 ),
                 title: Text(
                   r.isOpen ? 'المطعم مفتوح للطلبات' : 'المطعم مغلق مؤقتاً',
@@ -109,7 +125,12 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                 subtitle: RatingPill(rating: r.ratingAvg, count: r.ratingCount),
               ),
             ),
+          const SizedBox(height: 12),
+
+          // Theme Mode Setting (Light / Dark / System)
+          const ThemeModeSettingsCard(),
           const SizedBox(height: 14),
+
           TextField(
             controller: _nameCtrl,
             decoration: const InputDecoration(
@@ -124,6 +145,15 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
             decoration: const InputDecoration(
               labelText: 'نبذة عن المطعم',
               prefixIcon: Icon(Icons.description_outlined),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _keywordsCtrl,
+            decoration: const InputDecoration(
+              labelText: 'كلمات البحث للمطعم (بكل اللغات واللهجات)',
+              hintText: 'مثال: مشاوي، grill، بيتزا، pizza، المعاريف',
+              prefixIcon: Icon(Icons.translate_rounded),
             ),
           ),
           const SizedBox(height: 12),
@@ -169,14 +199,20 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           ),
           const SizedBox(height: 14),
           const Text(
-            'موقع المطعم على الخريطة (اضغط للتحديد)',
+            'موقع المطعم على الخريطة الذكية',
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          TrackingMapWidget(
-            height: 200,
-            pickedPoint: _location,
-            onTapLocation: (pt) => setState(() => _location = pt),
+          SmartMapPicker(
+            initialPoint: _location,
+            initialAddress: _addressCtrl.text,
+            mapHeight: 220,
+            onChanged: (place) {
+              setState(() {
+                _location = place.point;
+                _addressCtrl.text = place.address;
+              });
+            },
           ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
@@ -187,7 +223,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           if (state.reviews.isNotEmpty) ...[
             const SizedBox(height: 22),
             const Text(
-              'آخر تقييمات الزبناء',
+              'آخر التقييمات الموثقة',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 10),
@@ -203,10 +239,19 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              rev.reviewerName ?? 'زبون',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
+                            Row(
+                              children: [
+                                Text(
+                                  rev.reviewerName ?? 'زبون',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
+                                ),
+                                if (rev.isVerified) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.verified_rounded,
+                                      size: 14, color: AppTheme.success),
+                                ],
+                              ],
                             ),
                             RatingPill(rating: rev.rating.toDouble()),
                           ],

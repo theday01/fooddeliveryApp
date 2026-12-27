@@ -10,8 +10,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ServiceLocator.initialize();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppState(ServiceLocator.backend),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => AppState(ServiceLocator.backend),
+        ),
+        ChangeNotifierProvider.value(
+          value: ServiceLocator.connectivity,
+        ),
+      ],
       child: const YallaEatApp(),
     ),
   );
@@ -22,18 +29,25 @@ class YallaEatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConfig.brandName,
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme(),
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: const SplashScreen(),
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          title: AppConfig.brandName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme(),
+          darkTheme: AppTheme.darkTheme(),
+          themeMode: ThemeController.instance.mode,
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

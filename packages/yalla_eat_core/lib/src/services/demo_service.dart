@@ -5,7 +5,6 @@ import 'package:uuid/uuid.dart';
 
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
-import '../models/coupon.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -16,9 +15,6 @@ import '../models/review_model.dart';
 import '../models/user_profile.dart';
 import 'backend_service.dart';
 
-/// Full interactive offline demo repository used when SUPABASE_URL is not yet
-/// provided via --dart-define / GitHub Secrets. Lets the user explore every
-/// screen, live map movement, shared confirmation, and partner CRUD immediately.
 class DemoBackendService implements BackendService {
   DemoBackendService() {
     _seedInitialData();
@@ -30,7 +26,6 @@ class DemoBackendService implements BackendService {
   final List<MealCategory> _categories = [];
   final List<Restaurant> _restaurants = [];
   final List<Meal> _meals = [];
-  final List<Coupon> _coupons = [];
   final List<OrderModel> _orders = [];
   final List<ReviewModel> _reviews = [];
   final List<AppNotification> _notifications = [];
@@ -77,6 +72,7 @@ class DemoBackendService implements BackendService {
         longitude: -7.6320,
         imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80',
         coverUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=80',
+        searchKeywords: ['مغربي', 'طاجين', 'مشاوي', 'tajine', 'grill', 'marocain', 'معاريف'],
         isOpen: true,
         deliveryFee: 15,
         avgPrepMinutes: 25,
@@ -94,6 +90,7 @@ class DemoBackendService implements BackendService {
         longitude: -7.6200,
         imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80',
         coverUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&q=80',
+        searchKeywords: ['pizza', 'بيزا', 'بيتزا', 'italien', 'italian', 'نابولي'],
         isOpen: true,
         deliveryFee: 12,
         avgPrepMinutes: 20,
@@ -111,6 +108,7 @@ class DemoBackendService implements BackendService {
         longitude: -7.6295,
         imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
         coverUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=1200&q=80',
+        searchKeywords: ['burger', 'برجر', 'برغر', 'همبرغر', 'smash', 'fast food', 'غوتييه'],
         isOpen: true,
         deliveryFee: 15,
         avgPrepMinutes: 18,
@@ -128,6 +126,7 @@ class DemoBackendService implements BackendService {
         longitude: -7.6650,
         imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=80',
         coverUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=1200&q=80',
+        searchKeywords: ['sushi', 'سوشي', 'ياباني', 'asian', 'ramen', 'كورنيش', 'عين دياب'],
         isOpen: true,
         deliveryFee: 20,
         avgPrepMinutes: 30,
@@ -136,7 +135,8 @@ class DemoBackendService implements BackendService {
       ),
     ]);
 
-    _meals.addAll(const [
+    final now = DateTime.now();
+    _meals.addAll([
       Meal(
         id: 'meal-1',
         restaurantId: 'rest-1',
@@ -146,11 +146,18 @@ class DemoBackendService implements BackendService {
         price: 95,
         discountPercent: 15,
         imageUrl: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=800&q=80',
+          'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80',
+          'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
+        ],
+        searchKeywords: const ['طاجين', 'طاجن', 'tajine', 'tagine', 'برقوق', 'لحم', 'lham', 'barkouk', 'مغربي'],
         prepMinutes: 25,
         isAvailable: true,
         isFeatured: true,
         ratingAvg: 4.9,
         ratingCount: 64,
+        createdAt: now.subtract(const Duration(hours: 2)),
       ),
       Meal(
         id: 'meal-2',
@@ -161,11 +168,17 @@ class DemoBackendService implements BackendService {
         price: 130,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
+          'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80',
+        ],
+        searchKeywords: const ['مشاوي', 'شواء', 'كفتة', 'kefta', 'grill', 'grillade', 'bbq', 'chwa', 'شقف'],
         prepMinutes: 22,
         isAvailable: true,
         isFeatured: true,
         ratingAvg: 4.8,
         ratingCount: 41,
+        createdAt: now.subtract(const Duration(hours: 5)),
       ),
       Meal(
         id: 'meal-3',
@@ -176,11 +189,15 @@ class DemoBackendService implements BackendService {
         price: 85,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+        ],
+        searchKeywords: const ['كسكس', 'كسكسو', 'سكسو', 'couscous', 'sekssou', 'تفاية', 'tfaya'],
         prepMinutes: 20,
         isAvailable: true,
-        isFeatured: false,
         ratingAvg: 4.9,
         ratingCount: 38,
+        createdAt: now.subtract(const Duration(days: 1)),
       ),
       Meal(
         id: 'meal-4',
@@ -191,11 +208,17 @@ class DemoBackendService implements BackendService {
         price: 75,
         discountPercent: 20,
         imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800&q=80',
+          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80',
+        ],
+        searchKeywords: const ['بيتزا', 'بيزا', 'pizza', 'margherita', 'فرماج', 'fromage', 'cheese'],
         prepMinutes: 15,
         isAvailable: true,
         isFeatured: true,
         ratingAvg: 4.8,
         ratingCount: 53,
+        createdAt: now.subtract(const Duration(hours: 1)),
       ),
       Meal(
         id: 'meal-5',
@@ -206,11 +229,15 @@ class DemoBackendService implements BackendService {
         price: 92,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=800&q=80',
+        ],
+        searchKeywords: const ['بيتزا', 'بيزا', 'pizza', 'pepperoni', 'بيبروني'],
         prepMinutes: 18,
         isAvailable: true,
-        isFeatured: false,
         ratingAvg: 4.7,
         ratingCount: 31,
+        createdAt: now.subtract(const Duration(days: 2)),
       ),
       Meal(
         id: 'meal-6',
@@ -221,11 +248,17 @@ class DemoBackendService implements BackendService {
         price: 68,
         discountPercent: 10,
         imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
+          'https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&q=80',
+        ],
+        searchKeywords: const ['برجر', 'برغر', 'همبرغر', 'burger', 'smash', 'cheeseburger', 'فرماج'],
         prepMinutes: 14,
         isAvailable: true,
         isFeatured: true,
         ratingAvg: 4.9,
         ratingCount: 89,
+        createdAt: now.subtract(const Duration(minutes: 45)),
       ),
       Meal(
         id: 'meal-7',
@@ -236,11 +269,15 @@ class DemoBackendService implements BackendService {
         price: 48,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=800&q=80',
+        ],
+        searchKeywords: const ['شاورما', 'شوارما', 'دجاج', 'جاج', 'shawarma', 'tacos', 'wrap', 'poulet', 'chicken'],
         prepMinutes: 12,
         isAvailable: true,
-        isFeatured: false,
         ratingAvg: 4.6,
         ratingCount: 44,
+        createdAt: now.subtract(const Duration(hours: 12)),
       ),
       Meal(
         id: 'meal-8',
@@ -251,11 +288,17 @@ class DemoBackendService implements BackendService {
         price: 165,
         discountPercent: 15,
         imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=80',
+        imageUrls: const [
+          'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=80',
+          'https://images.unsplash.com/photo-1553621042-f6e147245754?w=800&q=80',
+        ],
+        searchKeywords: const ['سوشي', 'sushi', 'ماكي', 'maki', 'salmon', 'سلمون', 'ياباني', 'حوت'],
         prepMinutes: 25,
         isAvailable: true,
         isFeatured: true,
         ratingAvg: 4.9,
         ratingCount: 61,
+        createdAt: now.subtract(const Duration(hours: 3)),
       ),
       Meal(
         id: 'meal-9',
@@ -266,11 +309,12 @@ class DemoBackendService implements BackendService {
         price: 42,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=800&q=80',
+        searchKeywords: const ['بسطيلة', 'حلويات', 'حلوة', 'dessert', 'pastilla', 'لوز'],
         prepMinutes: 10,
         isAvailable: true,
-        isFeatured: false,
         ratingAvg: 4.8,
         ratingCount: 25,
+        createdAt: now.subtract(const Duration(days: 3)),
       ),
       Meal(
         id: 'meal-10',
@@ -281,43 +325,15 @@ class DemoBackendService implements BackendService {
         price: 25,
         discountPercent: 0,
         imageUrl: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=800&q=80',
+        searchKeywords: const ['موهيتو', 'عصير', 'مشروب', 'mojito', 'drink', 'jus', 'نعناع'],
         prepMinutes: 5,
         isAvailable: true,
-        isFeatured: false,
         ratingAvg: 4.7,
         ratingCount: 19,
+        createdAt: now.subtract(const Duration(days: 4)),
       ),
     ]);
 
-    _coupons.addAll([
-      Coupon(
-        id: 'cp-1',
-        code: 'YALLA10',
-        discountPercent: 10,
-        minOrderAmount: 50,
-        isActive: true,
-        expiresAt: DateTime.now().add(const Duration(days: 180)),
-      ),
-      Coupon(
-        id: 'cp-2',
-        code: 'WELCOME20',
-        discountPercent: 20,
-        minOrderAmount: 100,
-        isActive: true,
-        expiresAt: DateTime.now().add(const Duration(days: 180)),
-      ),
-      Coupon(
-        id: 'cp-3',
-        restaurantId: 'rest-1',
-        code: 'CASA15',
-        discountPercent: 15,
-        minOrderAmount: 75,
-        isActive: true,
-        expiresAt: DateTime.now().add(const Duration(days: 90)),
-      ),
-    ]);
-
-    // Active demo order (in transit) so customer & restaurant immediately see live map tracking.
     _orders.addAll([
       OrderModel(
         id: 'ord-demo-1',
@@ -333,9 +349,7 @@ class DemoBackendService implements BackendService {
         notes: 'الطابق الثالث - شقة 8',
         subtotal: 210.75,
         deliveryFee: 15,
-        discountAmount: 21.08,
-        couponCode: 'YALLA10',
-        total: 204.67,
+        total: 225.75,
         createdAt: DateTime.now().subtract(const Duration(minutes: 18)),
         items: const [
           OrderItem(
@@ -445,22 +459,26 @@ class DemoBackendService implements BackendService {
     _reviews.addAll([
       ReviewModel(
         id: 'rev-1',
+        orderId: 'ord-verified-1',
         reviewerId: 'demo-customer-2',
         reviewerName: 'سلمى التازي',
         targetType: 'restaurant',
         targetId: 'rest-1',
         rating: 5,
         comment: 'الأكل وصل ساخناً والمذاق رائع جداً. توصيل سريع واحترافي.',
+        isVerified: true,
         createdAt: DateTime.now().subtract(const Duration(days: 2)),
       ),
       ReviewModel(
         id: 'rev-2',
+        orderId: 'ord-verified-2',
         reviewerId: 'demo-customer-3',
         reviewerName: 'يوسف الإدريسي',
         targetType: 'restaurant',
         targetId: 'rest-1',
         rating: 5,
         comment: 'أفضل طاجين في الدار البيضاء بلا منازع.',
+        isVerified: true,
         createdAt: DateTime.now().subtract(const Duration(days: 5)),
       ),
     ]);
@@ -593,6 +611,9 @@ class DemoBackendService implements BackendService {
     String? phone,
     UserRole? role,
     bool? isDriverOnline,
+    String? defaultAddress,
+    double? defaultLat,
+    double? defaultLng,
   }) async {
     _currentUser = (_currentUser ??
             const UserProfile(
@@ -606,15 +627,20 @@ class DemoBackendService implements BackendService {
       phone: phone,
       role: role,
       isDriverOnline: isDriverOnline,
+      defaultAddress: defaultAddress,
+      defaultLat: defaultLat,
+      defaultLng: defaultLng,
     );
     return _currentUser!;
   }
 
   @override
-  Future<List<MealCategory>> getCategories() async => List.unmodifiable(_categories);
+  Future<List<MealCategory>> getCategories() async =>
+      List.unmodifiable(_categories);
 
   @override
-  Future<List<Restaurant>> getRestaurants() async => List.unmodifiable(_restaurants);
+  Future<List<Restaurant>> getRestaurants() async =>
+      List.unmodifiable(_restaurants);
 
   @override
   Future<List<Meal>> getMeals({String? restaurantId}) async {
@@ -627,72 +653,6 @@ class DemoBackendService implements BackendService {
 
   @override
   Stream<List<Restaurant>> watchRestaurants() => _restaurantsCtrl.stream;
-
-  @override
-  Future<List<Coupon>> getCoupons({String? restaurantId}) async {
-    if (restaurantId == null) return List.unmodifiable(_coupons);
-    return _coupons
-        .where((c) => c.restaurantId == null || c.restaurantId == restaurantId)
-        .toList();
-  }
-
-  @override
-  Future<Coupon?> validateCoupon({
-    required String code,
-    required String restaurantId,
-    required double subtotal,
-  }) async {
-    final normalized = code.trim().toUpperCase();
-    for (final c in _coupons) {
-      final matchesScope =
-          c.restaurantId == null || c.restaurantId == restaurantId;
-      if (c.code == normalized &&
-          c.isActive &&
-          !c.isExpired &&
-          matchesScope &&
-          subtotal >= c.minOrderAmount) {
-        return c;
-      }
-    }
-    return null;
-  }
-
-  @override
-  Future<Coupon> createCoupon({
-    required String restaurantId,
-    required String code,
-    required int discountPercent,
-    required double minOrderAmount,
-  }) async {
-    final coupon = Coupon(
-      id: _uuid.v4(),
-      restaurantId: restaurantId,
-      code: code.trim().toUpperCase(),
-      discountPercent: discountPercent,
-      minOrderAmount: minOrderAmount,
-      isActive: true,
-      expiresAt: DateTime.now().add(const Duration(days: 90)),
-    );
-    _coupons.insert(0, coupon);
-    return coupon;
-  }
-
-  @override
-  Future<void> toggleCoupon(String couponId, bool isActive) async {
-    final idx = _coupons.indexWhere((c) => c.id == couponId);
-    if (idx >= 0) {
-      final old = _coupons[idx];
-      _coupons[idx] = Coupon(
-        id: old.id,
-        restaurantId: old.restaurantId,
-        code: old.code,
-        discountPercent: old.discountPercent,
-        minOrderAmount: old.minOrderAmount,
-        isActive: isActive,
-        expiresAt: old.expiresAt,
-      );
-    }
-  }
 
   @override
   Future<Restaurant?> getMyRestaurant(String ownerId) async {
@@ -716,12 +676,14 @@ class DemoBackendService implements BackendService {
 
   @override
   Future<String?> uploadMealImage(Uint8List bytes, String fileName) async {
-    // In demo mode, keep a clean placeholder URL.
     return 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80';
   }
 
   @override
   Future<Meal> addMeal(Meal meal) async {
+    final gallery = meal.allImages.isNotEmpty
+        ? meal.allImages
+        : ['https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80'];
     final created = Meal(
       id: _uuid.v4(),
       restaurantId: meal.restaurantId,
@@ -730,11 +692,13 @@ class DemoBackendService implements BackendService {
       description: meal.description,
       price: meal.price,
       discountPercent: meal.discountPercent,
-      imageUrl: meal.imageUrl ??
-          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80',
+      imageUrl: gallery.first,
+      imageUrls: gallery,
+      searchKeywords: meal.searchKeywords,
       prepMinutes: meal.prepMinutes,
       isAvailable: meal.isAvailable,
       isFeatured: meal.isFeatured,
+      createdAt: DateTime.now(),
     );
     _meals.insert(0, created);
     _mealsCtrl.add(List.unmodifiable(_meals));
@@ -764,13 +728,10 @@ class DemoBackendService implements BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
-    Coupon? coupon,
   }) async {
     final orderId = _uuid.v4();
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
-    final discount =
-        coupon != null ? subtotal * coupon.discountPercent / 100.0 : 0.0;
-    final total = (subtotal - discount + restaurant.deliveryFee).clamp(0.0, 999999.0);
+    final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
     final numSuffix = 300000 + _orders.length * 17;
 
     final order = OrderModel(
@@ -786,8 +747,6 @@ class DemoBackendService implements BackendService {
       notes: notes,
       subtotal: subtotal,
       deliveryFee: restaurant.deliveryFee,
-      discountAmount: discount,
-      couponCode: coupon?.code,
       total: total,
       createdAt: DateTime.now(),
       items: items
@@ -954,7 +913,8 @@ class DemoBackendService implements BackendService {
 
   @override
   Stream<DriverLocation?> watchDriverLocation(String driverId) =>
-      _locationCtrl.stream.where((loc) => loc == null || loc.driverId == driverId);
+      _locationCtrl.stream
+          .where((loc) => loc == null || loc.driverId == driverId);
 
   @override
   Future<DriverLocation?> getDriverLocation(String driverId) async =>
@@ -972,12 +932,25 @@ class DemoBackendService implements BackendService {
 
   @override
   Future<void> submitReview({
-    String? orderId,
+    required String orderId,
     required String targetType,
     required String targetId,
     required int rating,
     String comment = '',
   }) async {
+    final order = await getOrderById(orderId);
+    if (order == null || order.status != OrderStatus.delivered) {
+      throw StateError('يمكن التقييم فقط بعد تأكيد تسليم الطلب.');
+    }
+    final duplicate = _reviews.any(
+      (r) =>
+          r.orderId == orderId &&
+          r.targetType == targetType &&
+          r.targetId == targetId,
+    );
+    if (duplicate) {
+      throw StateError('لقد قمت بتقييم هذا الطلب مسبقاً.');
+    }
     _reviews.insert(
       0,
       ReviewModel(
@@ -988,7 +961,8 @@ class DemoBackendService implements BackendService {
         targetType: targetType,
         targetId: targetId,
         rating: rating,
-        comment: comment,
+        comment: comment.trim(),
+        isVerified: true,
         createdAt: DateTime.now(),
       ),
     );

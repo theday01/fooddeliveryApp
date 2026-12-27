@@ -5,6 +5,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 import '../app_state.dart';
 import 'customer/customer_shell.dart';
 import 'driver/driver_shell.dart';
+import 'location_onboarding_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -55,7 +56,15 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       }
       if (!mounted) return;
-      _goHome(state.activeMode);
+      if (_isSignUp && state.activeMode == UserRole.customer) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const LocationOnboardingScreen(),
+          ),
+        );
+      } else {
+        _goHome(state.activeMode);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

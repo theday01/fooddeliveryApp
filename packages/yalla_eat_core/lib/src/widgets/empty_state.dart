@@ -39,10 +39,10 @@ class EmptyStateView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.ink,
+                color: AppTheme.textPrimary(context),
               ),
             ),
             if (subtitle != null) ...[
@@ -50,9 +50,9 @@ class EmptyStateView extends StatelessWidget {
               Text(
                 subtitle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
-                  color: AppTheme.inkSecondary,
+                  color: AppTheme.textSecondary(context),
                 ),
               ),
             ],

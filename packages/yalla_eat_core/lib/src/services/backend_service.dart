@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import '../models/app_notification.dart';
-import '../models/coupon.dart';
+import '../models/cart_item.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -9,7 +9,6 @@ import '../models/order_model.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
-import '../models/cart_item.dart';
 
 abstract class BackendService {
   bool get isDemoMode;
@@ -19,7 +18,7 @@ abstract class BackendService {
   /// Auth
   Future<UserProfile?> restoreSession();
   Future<UserProfile> signIn({
-    required String identifier, // email or phone
+    required String identifier,
     required String password,
     UserRole? preferredRole,
   });
@@ -38,6 +37,9 @@ abstract class BackendService {
     String? phone,
     UserRole? role,
     bool? isDriverOnline,
+    String? defaultAddress,
+    double? defaultLat,
+    double? defaultLng,
   });
 
   /// Catalog
@@ -46,21 +48,6 @@ abstract class BackendService {
   Future<List<Meal>> getMeals({String? restaurantId});
   Stream<List<Meal>> watchMeals();
   Stream<List<Restaurant>> watchRestaurants();
-
-  /// Coupons
-  Future<List<Coupon>> getCoupons({String? restaurantId});
-  Future<Coupon?> validateCoupon({
-    required String code,
-    required String restaurantId,
-    required double subtotal,
-  });
-  Future<Coupon> createCoupon({
-    required String restaurantId,
-    required String code,
-    required int discountPercent,
-    required double minOrderAmount,
-  });
-  Future<void> toggleCoupon(String couponId, bool isActive);
 
   /// Restaurant Owner Operations
   Future<Restaurant?> getMyRestaurant(String ownerId);
@@ -79,7 +66,6 @@ abstract class BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
-    Coupon? coupon,
   });
   Future<List<OrderModel>> getOrdersForCustomer(String customerId);
   Future<List<OrderModel>> getOrdersForRestaurant(String restaurantId);
@@ -114,13 +100,13 @@ abstract class BackendService {
   Stream<DriverLocation?> watchDriverLocation(String driverId);
   Future<DriverLocation?> getDriverLocation(String driverId);
 
-  /// Reviews
+  /// Verified Anti-Fake Reviews (strictly tied to a delivered order)
   Future<List<ReviewModel>> getReviews({
     required String targetType,
     required String targetId,
   });
   Future<void> submitReview({
-    String? orderId,
+    required String orderId,
     required String targetType,
     required String targetId,
     required int rating,

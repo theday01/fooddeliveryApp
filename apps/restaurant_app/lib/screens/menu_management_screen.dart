@@ -60,11 +60,36 @@ class MenuManagementScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(10),
                     child: Row(
                       children: [
-                        NetworkMealImage(
-                          imageUrl: meal.imageUrl,
-                          width: 78,
-                          height: 78,
-                          borderRadius: 12,
+                        Stack(
+                          children: [
+                            NetworkMealImage(
+                              imageUrl: meal.primaryImage,
+                              width: 78,
+                              height: 78,
+                              borderRadius: 12,
+                            ),
+                            if (meal.allImages.length > 1)
+                              Positioned(
+                                bottom: 4,
+                                left: 4,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 5, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withAlpha(160),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${meal.allImages.length} صور',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(width: 12),
                         Expanded(

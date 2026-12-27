@@ -24,13 +24,16 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   final _discountCtrl = TextEditingController(text: '0');
   final _prepCtrl = TextEditingController(text: '20');
   final _imageUrlCtrl = TextEditingController();
+  final _keywordCtrl = TextEditingController();
+
+  final List<String> _imageUrls = [];
+  final List<({Uint8List bytes, String name})> _pickedImages = [];
+  final List<String> _keywords = [];
 
   String? _categoryId;
   bool _isAvailable = true;
   bool _isFeatured = false;
   bool _saving = false;
-  Uint8List? _pickedImageBytes;
-  String? _pickedImageName;
 
   @override
   void initState() {
@@ -42,7 +45,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
       _priceCtrl.text = m.price.toString();
       _discountCtrl.text = m.discountPercent.toString();
       _prepCtrl.text = m.prepMinutes.toString();
-      _imageUrlCtrl.text = m.imageUrl ?? '';
+      _imageUrls.addAll(m.allImages);
+      _keywords.addAll(m.searchKeywords);
       _categoryId = m.categoryId;
       _isAvailable = m.isAvailable;
       _isFeatured = m.isFeatured;
@@ -57,26 +61,50 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     _discountCtrl.dispose();
     _prepCtrl.dispose();
     _imageUrlCtrl.dispose();
+    _keywordCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
+  Future<void> _pickMultipleImages() async {
     final picker = ImagePicker();
-    final file = await picker.pickImage(
-      source: ImageSource.gallery,
+    final files = await picker.pickMultiImage(
       maxWidth: 1200,
       imageQuality: 82,
     );
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
+    if (files.isEmpty) return;
+    for (final file in files) {
+      final bytes = await file.readAsBytes();
+      _pickedImages.add((bytes: bytes, name: file.name));
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _addImageUrl() {
+    final url = _imageUrlCtrl.text.trim();
+    if (url.isEmpty || _imageUrls.contains(url)) return;
     setState(() {
-      _pickedImageBytes = bytes;
-      _pickedImageName = file.name;
+      _imageUrls.add(url);
+      _imageUrlCtrl.clear();
+    });
+  }
+
+  void _addKeyword() {
+    final raw = _keywordCtrl.text.trim();
+    if (raw.isEmpty) return;
+    final parts = raw
+        .split(RegExp(r'[,،]'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty);
+    setState(() {
+      for (final p in parts) {
+        if (!_keywords.contains(p)) _keywords.add(p);
+      }
+      _keywordCtrl.clear();
     });
   }
 
   Future<void> _save() async {
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final state = context.read<RestaurantState>();
     if (state.restaurant == null) {
@@ -86,16 +114,20 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
       return;
     }
 
+    // Add any pending keyword typed without pressing '+'
+    if (_keywordCtrl.text.trim().isNotEmpty) {
+      _addKeyword();
+    }
+
     setState(() => _saving = true);
     try {
-      String? imageUrl = _imageUrlCtrl.text.trim().isEmpty
-          ? null
-          : _imageUrlCtrl.text.trim();
-      if (_pickedImageBytes != null) {
-        imageUrl = await state.uploadMealImage(
-          _pickedImageBytes!,
-          _pickedImageName ?? 'meal.jpg',
-        );
+      final allUrls = List<String>.from(_imageUrls);
+      for (final item in _pickedImages) {
+        final uploaded =
+            await state.uploadMealImage(item.bytes, item.name);
+        if (uploaded != null && uploaded.isNotEmpty) {
+          allUrls.add(uploaded);
+        }
       }
 
       final meal = Meal(
@@ -107,7 +139,9 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         price: double.tryParse(_priceCtrl.text.trim()) ?? 0,
         discountPercent:
             (int.tryParse(_discountCtrl.text.trim()) ?? 0).clamp(0, 90),
-        imageUrl: imageUrl,
+        imageUrl: allUrls.isNotEmpty ? allUrls.first : null,
+        imageUrls: allUrls,
+        searchKeywords: _keywords,
         prepMinutes: (int.tryParse(_prepCtrl.text.trim()) ?? 20).clamp(5, 180),
         isAvailable: _isAvailable,
         isFeatured: _isFeatured,
@@ -119,7 +153,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         SnackBar(
           content: Text(
             widget.existingMeal == null
-                ? 'تمت إضافة الوجبة وستظهر فوراً في تطبيق الزبناء!'
+                ? 'تمت إضافة الوجبة (${allUrls.length} صور) وستظهر فوراً للزبناء!'
                 : 'تم تحديث الوجبة بنجاح.',
           ),
         ),
@@ -139,6 +173,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<RestaurantState>();
     final isEdit = widget.existingMeal != null;
+    final totalPhotos = _imageUrls.length + _pickedImages.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -151,50 +186,126 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              InkWell(
-                onTap: _pickImage,
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  height: 170,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primarySoft,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.border),
+              // Multi-photo Gallery Picker
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'صور الوجبة ($totalPhotos)',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w800, fontSize: 15),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _pickedImageBytes != null
-                      ? Image.memory(_pickedImageBytes!, fit: BoxFit.cover)
-                      : (_imageUrlCtrl.text.trim().isNotEmpty
-                          ? NetworkMealImage(
-                              imageUrl: _imageUrlCtrl.text.trim(),
-                              borderRadius: 0,
-                            )
-                          : const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.add_a_photo_rounded,
-                                    size: 40, color: AppTheme.primary),
-                                SizedBox(height: 8),
-                                Text(
-                                  'اضغط لاختيار صورة الوجبة من الهاتف',
-                                  style: TextStyle(
-                                    color: AppTheme.primaryDark,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            )),
-                ),
+                  TextButton.icon(
+                    onPressed: _pickMultipleImages,
+                    icon: const Icon(Icons.add_photo_alternate_rounded),
+                    label: const Text('إضافة صور متعددة'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _imageUrlCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'أو ضع رابط صورة (اختياري)',
-                  prefixIcon: Icon(Icons.link_rounded),
+              if (totalPhotos == 0)
+                InkWell(
+                  onTap: _pickMultipleImages,
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    height: 140,
+                    decoration: BoxDecoration(
+                      color: AppTheme.softPrimary(context),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AppTheme.borderColor(context)),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_a_photo_rounded,
+                            size: 38, color: AppTheme.primary),
+                        SizedBox(height: 8),
+                        Text(
+                          'اضغط لاختيار صورة واحدة أو عدة صور للوجبة',
+                          style: TextStyle(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 108,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      ..._imageUrls.asMap().entries.map((entry) {
+                        return _PhotoThumb(
+                          child: NetworkMealImage(
+                            imageUrl: entry.value,
+                            width: 100,
+                            height: 100,
+                            borderRadius: 12,
+                          ),
+                          onRemove: () =>
+                              setState(() => _imageUrls.removeAt(entry.key)),
+                        );
+                      }),
+                      ..._pickedImages.asMap().entries.map((entry) {
+                        return _PhotoThumb(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              entry.value.bytes,
+                              width: 100,
+                              height: 100,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          onRemove: () =>
+                              setState(() => _pickedImages.removeAt(entry.key)),
+                        );
+                      }),
+                      InkWell(
+                        onTap: _pickMultipleImages,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          width: 100,
+                          height: 100,
+                          margin: const EdgeInsets.only(left: 8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.softPrimary(context),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.primary),
+                          ),
+                          child: const Icon(Icons.add_rounded,
+                              color: AppTheme.primary, size: 32),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _imageUrlCtrl,
+                      decoration: const InputDecoration(
+                        hintText: 'أو أضف رابط صورة مباشر...',
+                        prefixIcon: Icon(Icons.link_rounded),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      minimumSize: const Size(50, 50),
+                    ),
+                    onPressed: _addImageUrl,
+                    icon: const Icon(Icons.add_rounded, color: Colors.white),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: const InputDecoration(
@@ -214,7 +325,59 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   prefixIcon: Icon(Icons.description_outlined),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
+
+              // Multi-language & multi-dialect Search Keywords
+              const Text(
+                'كلمات البحث بكل اللغات واللهجات',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'مثال: بيتزا، بيزا، pizza، فرماج، fromage، cheese (افصل بينها بفاصلة)',
+                style: TextStyle(
+                    fontSize: 11.5, color: AppTheme.textSecondary(context)),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _keywordCtrl,
+                      onSubmitted: (_) => _addKeyword(),
+                      decoration: const InputDecoration(
+                        hintText: 'أضف كلمات مفتاحية بالدارجة/الفرنسية/الإنجليزية...',
+                        prefixIcon: Icon(Icons.translate_rounded),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      minimumSize: const Size(50, 50),
+                    ),
+                    onPressed: _addKeyword,
+                    icon: const Icon(Icons.add_rounded, color: Colors.white),
+                  ),
+                ],
+              ),
+              if (_keywords.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: _keywords
+                      .map(
+                        (k) => Chip(
+                          label: Text(k),
+                          onDeleted: () => setState(() => _keywords.remove(k)),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 value: _categoryId,
                 decoration: const InputDecoration(
@@ -304,12 +467,47 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 onPressed: _saving ? null : _save,
                 icon: const Icon(Icons.save_rounded),
                 label: Text(_saving
-                    ? 'جاري الحفظ...'
+                    ? 'جاري الحفظ ورفع الصور...'
                     : (isEdit ? 'حفظ التعديلات' : 'نشر الوجبة للعموم')),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PhotoThumb extends StatelessWidget {
+  const _PhotoThumb({required this.child, required this.onRemove});
+
+  final Widget child;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(left: 8),
+      child: Stack(
+        children: [
+          child,
+          Positioned(
+            top: 4,
+            right: 4,
+            child: InkWell(
+              onTap: onRemove,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: const BoxDecoration(
+                  color: Colors.black87,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close_rounded,
+                    size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

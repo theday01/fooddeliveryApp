@@ -264,10 +264,44 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      rev.reviewerName ?? 'زبون',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          rev.reviewerName ?? 'زبون',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                        if (rev.isVerified) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color:
+                                                  AppTheme.softSuccess(context),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: const Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(Icons.verified_rounded,
+                                                    size: 11,
+                                                    color: AppTheme.success),
+                                                SizedBox(width: 3),
+                                                Text(
+                                                  'طلب موثق',
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppTheme.success,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     RatingPill(rating: rev.rating.toDouble()),
                                   ],
