@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:yalla_eat_core/yalla_eat_core.dart';
+
+import '../../app_state.dart';
+import 'order_tracking_screen.dart';
+
+class CustomerOrdersScreen extends StatelessWidget {
+  const CustomerOrdersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final orders = state.customerOrders;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('طلباتي')),
+      body: RefreshIndicator(
+        onRefresh: state.refreshUserData,
+        child: orders.isEmpty
+            ? const EmptyStateView(
+                icon: Icons.receipt_long_outlined,
+                title: 'لا توجد طلبات حتى الآن',
+                subtitle: 'اختر وجبتك المفضلة من الصفحة الرئيسية وابدأ الطلب.',
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: orders.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, idx) {
+                  final order = orders[idx];
+                  return Card(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                OrderTrackingScreen(orderId: order.id),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    order.restaurantName ?? 'مطعم',
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                OrderStatusBadge(status: order.status),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'رقم الطلب: ${order.orderNumber} • ${order.items.length} وجبات',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.inkSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  AppConfig.formatPrice(order.total),
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      order.status.isActive
+                                          ? 'تتبع مباشر'
+                                          : 'التفاصيل',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.primary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: 13,
+                                      color: AppTheme.primary,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}

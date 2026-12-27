@@ -1,0 +1,716 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/app_notification.dart';
+import '../models/cart_item.dart';
+import '../models/coupon.dart';
+import '../models/driver_location.dart';
+import '../models/meal.dart';
+import '../models/meal_category.dart';
+import '../models/order_item.dart';
+import '../models/order_model.dart';
+import '../models/restaurant.dart';
+import '../models/review_model.dart';
+import '../models/user_profile.dart';
+import 'backend_service.dart';
+
+class SupabaseBackendService implements BackendService {
+  SupabaseBackendService(this._client);
+
+  final SupabaseClient _client;
+  UserProfile? _currentUser;
+
+  @override
+  bool get isDemoMode => false;
+
+  @override
+  UserProfile? get currentUser => _currentUser;
+
+  String _phoneToSyntheticEmail(String input) {
+    final digits = input.replaceAll(RegExp(r'[^0-9+]'), '');
+    return '${digits.replaceAll('+', '')}@phone.yallaeat.app';
+  }
+
+  String _normalizeIdentifier(String identifier) {
+    final trimmed = identifier.trim();
+    return trimmed.contains('@') ? trimmed : _phoneToSyntheticEmail(trimmed);
+  }
+
+  @override
+  Future<UserProfile?> restoreSession() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return null;
+    final data = await _client
+        .from('profiles')
+        .select()
+        .eq('id', user.id)
+        .maybeSingle();
+    if (data == null) return null;
+    _currentUser = UserProfile.fromJson(data);
+    return _currentUser;
+  }
+
+  @override
+  Future<UserProfile> signIn({
+    required String identifier,
+    required String password,
+    UserRole? preferredRole,
+  }) async {
+    final email = _normalizeIdentifier(identifier);
+    final res = await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+    final user = res.user;
+    if (user == null) {
+      throw const AuthException('فشل تسجيل الدخول');
+    }
+    final data = await _client
+        .from('profiles')
+        .select()
+        .eq('id', user.id)
+        .single();
+    _currentUser = UserProfile.fromJson(data);
+    return _currentUser!;
+  }
+
+  @override
+  Future<UserProfile> signUp({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String password,
+    required UserRole role,
+    String? restaurantName,
+    String? restaurantAddress,
+  }) async {
+    final resolvedEmail =
+        email.trim().isNotEmpty ? email.trim() : _phoneToSyntheticEmail(phone);
+    final res = await _client.auth.signUp(
+      email: resolvedEmail,
+      password: password,
+    );
+    final user = res.user;
+    if (user == null) {
+      throw const AuthException('فشل إنشاء الحساب');
+    }
+
+    final profilePayload = {
+      'id': user.id,
+      'full_name': fullName.trim(),
+      'phone': phone.trim(),
+      'email': resolvedEmail,
+      'role': role.value,
+      'is_driver_online': role == UserRole.driver,
+    };
+    await _client.from('profiles').upsert(profilePayload);
+
+    if (role == UserRole.restaurant &&
+        restaurantName != null &&
+        restaurantName.trim().isNotEmpty) {
+      await _client.from('restaurants').insert({
+        'owner_id': user.id,
+        'name': restaurantName.trim(),
+        'phone': phone.trim(),
+        'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
+      });
+    }
+
+    _currentUser = UserProfile.fromJson(profilePayload);
+    return _currentUser!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    await _client.auth.signOut();
+    _currentUser = null;
+  }
+
+  @override
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? phone,
+    UserRole? role,
+    bool? isDriverOnline,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('يرجى تسجيل الدخول');
+    final updates = <String, dynamic>{};
+    if (fullName != null) updates['full_name'] = fullName;
+    if (phone != null) updates['phone'] = phone;
+    if (role != null) updates['role'] = role.value;
+    if (isDriverOnline != null) updates['is_driver_online'] = isDriverOnline;
+
+    final data = await _client
+        .from('profiles')
+        .update(updates)
+        .eq('id', user.id)
+        .select()
+        .single();
+    _currentUser = UserProfile.fromJson(data);
+    return _currentUser!;
+  }
+
+  @override
+  Future<List<MealCategory>> getCategories() async {
+    final rows = await _client
+        .from('meal_categories')
+        .select()
+        .order('sort_order', ascending: true);
+    return rows.map<MealCategory>((e) => MealCategory.fromJson(e)).toList();
+  }
+
+  @override
+  Future<List<Restaurant>> getRestaurants() async {
+    final rows = await _client
+        .from('restaurants')
+        .select()
+        .order('created_at', ascending: false);
+    return rows.map<Restaurant>((e) => Restaurant.fromJson(e)).toList();
+  }
+
+  @override
+  Future<List<Meal>> getMeals({String? restaurantId}) async {
+    final rows = restaurantId != null
+        ? await _client
+            .from('meals')
+            .select()
+            .eq('restaurant_id', restaurantId)
+            .order('created_at', ascending: false)
+        : await _client
+            .from('meals')
+            .select()
+            .order('created_at', ascending: false);
+    return rows.map<Meal>((e) => Meal.fromJson(e)).toList();
+  }
+
+  @override
+  Stream<List<Meal>> watchMeals() {
+    return _client
+        .from('meals')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false)
+        .map((rows) => rows.map(Meal.fromJson).toList());
+  }
+
+  @override
+  Stream<List<Restaurant>> watchRestaurants() {
+    return _client
+        .from('restaurants')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false)
+        .map((rows) => rows.map(Restaurant.fromJson).toList());
+  }
+
+  @override
+  Future<List<Coupon>> getCoupons({String? restaurantId}) async {
+    final rows = await _client
+        .from('coupons')
+        .select()
+        .order('created_at', ascending: false);
+    final all = rows.map<Coupon>((e) => Coupon.fromJson(e)).toList();
+    if (restaurantId == null) return all;
+    return all
+        .where((c) => c.restaurantId == null || c.restaurantId == restaurantId)
+        .toList();
+  }
+
+  @override
+  Future<Coupon?> validateCoupon({
+    required String code,
+    required String restaurantId,
+    required double subtotal,
+  }) async {
+    final normalized = code.trim().toUpperCase();
+    final row = await _client
+        .from('coupons')
+        .select()
+        .eq('code', normalized)
+        .eq('is_active', true)
+        .maybeSingle();
+    if (row == null) return null;
+    final c = Coupon.fromJson(row);
+    final matchesScope =
+        c.restaurantId == null || c.restaurantId == restaurantId;
+    if (!matchesScope || c.isExpired || subtotal < c.minOrderAmount) {
+      return null;
+    }
+    return c;
+  }
+
+  @override
+  Future<Coupon> createCoupon({
+    required String restaurantId,
+    required String code,
+    required int discountPercent,
+    required double minOrderAmount,
+  }) async {
+    final row = await _client
+        .from('coupons')
+        .insert({
+          'restaurant_id': restaurantId,
+          'code': code.trim().toUpperCase(),
+          'discount_percent': discountPercent,
+          'min_order_amount': minOrderAmount,
+          'is_active': true,
+        })
+        .select()
+        .single();
+    return Coupon.fromJson(row);
+  }
+
+  @override
+  Future<void> toggleCoupon(String couponId, bool isActive) async {
+    await _client
+        .from('coupons')
+        .update({'is_active': isActive})
+        .eq('id', couponId);
+  }
+
+  @override
+  Future<Restaurant?> getMyRestaurant(String ownerId) async {
+    final row = await _client
+        .from('restaurants')
+        .select()
+        .eq('owner_id', ownerId)
+        .limit(1)
+        .maybeSingle();
+    if (row == null) return null;
+    return Restaurant.fromJson(row);
+  }
+
+  @override
+  Future<Restaurant> saveRestaurant(Restaurant restaurant) async {
+    final payload = {
+      'owner_id': restaurant.ownerId,
+      'name': restaurant.name,
+      'description': restaurant.description,
+      'phone': restaurant.phone,
+      'address': restaurant.address,
+      'latitude': restaurant.latitude,
+      'longitude': restaurant.longitude,
+      'image_url': restaurant.imageUrl,
+      'cover_url': restaurant.coverUrl,
+      'is_open': restaurant.isOpen,
+      'delivery_fee': restaurant.deliveryFee,
+      'avg_prep_minutes': restaurant.avgPrepMinutes,
+    };
+    if (restaurant.id.isEmpty) {
+      final row = await _client
+          .from('restaurants')
+          .insert(payload)
+          .select()
+          .single();
+      return Restaurant.fromJson(row);
+    }
+    final row = await _client
+        .from('restaurants')
+        .update(payload)
+        .eq('id', restaurant.id)
+        .select()
+        .single();
+    return Restaurant.fromJson(row);
+  }
+
+  @override
+  Future<String?> uploadMealImage(Uint8List bytes, String fileName) async {
+    final path = 'meals/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    await _client.storage.from('meal-images').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+        );
+    return _client.storage.from('meal-images').getPublicUrl(path);
+  }
+
+  @override
+  Future<Meal> addMeal(Meal meal) async {
+    final row = await _client
+        .from('meals')
+        .insert(meal.toJson())
+        .select()
+        .single();
+    return Meal.fromJson(row);
+  }
+
+  @override
+  Future<Meal> updateMeal(Meal meal) async {
+    final row = await _client
+        .from('meals')
+        .update(meal.toJson())
+        .eq('id', meal.id)
+        .select()
+        .single();
+    return Meal.fromJson(row);
+  }
+
+  @override
+  Future<void> deleteMeal(String mealId) async {
+    await _client.from('meals').delete().eq('id', mealId);
+  }
+
+  Future<List<OrderModel>> _hydrateOrders(
+      List<Map<String, dynamic>> rawOrders) async {
+    if (rawOrders.isEmpty) return [];
+    final orderIds = rawOrders.map((e) => e['id'] as String).toList();
+    final restIds = rawOrders
+        .map((e) => e['restaurant_id'] as String)
+        .toSet()
+        .toList();
+    final profileIds = <String>{
+      ...rawOrders.map((e) => e['customer_id'] as String),
+      ...rawOrders
+          .map((e) => e['driver_id'] as String?)
+          .whereType<String>(),
+    }.toList();
+
+    final itemsRows = await _client
+        .from('order_items')
+        .select()
+        .inFilter('order_id', orderIds);
+    final restRows = await _client
+        .from('restaurants')
+        .select('id, name, phone, address, latitude, longitude')
+        .inFilter('id', restIds);
+    final profileRows = profileIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : await _client
+            .from('profiles')
+            .select('id, full_name, phone')
+            .inFilter('id', profileIds);
+
+    final itemsByOrder = <String, List<OrderItem>>{};
+    for (final row in itemsRows) {
+      final item = OrderItem.fromJson(row);
+      itemsByOrder.putIfAbsent(item.orderId, () => []).add(item);
+    }
+
+    final restMap = {for (final r in restRows) r['id'] as String: r};
+    final profMap = {for (final p in profileRows) p['id'] as String: p};
+
+    return rawOrders.map((row) {
+      final id = row['id'] as String;
+      final rest = restMap[row['restaurant_id'] as String];
+      final cust = profMap[row['customer_id'] as String];
+      final drv =
+          row['driver_id'] != null ? profMap[row['driver_id'] as String] : null;
+      return OrderModel.fromJson(
+        row,
+        items: itemsByOrder[id] ?? const [],
+        restaurantName: rest?['name'] as String?,
+        restaurantPhone: rest?['phone'] as String?,
+        restaurantAddress: rest?['address'] as String?,
+        restaurantLat: (rest?['latitude'] as num?)?.toDouble(),
+        restaurantLng: (rest?['longitude'] as num?)?.toDouble(),
+        customerName: cust?['full_name'] as String?,
+        driverName: drv?['full_name'] as String?,
+        driverPhone: drv?['phone'] as String?,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<OrderModel> createOrder({
+    required Restaurant restaurant,
+    required List<CartItem> items,
+    required String deliveryAddress,
+    required double deliveryLat,
+    required double deliveryLng,
+    required String customerPhone,
+    String notes = '',
+    Coupon? coupon,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
+    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
+    final discount =
+        coupon != null ? subtotal * coupon.discountPercent / 100.0 : 0.0;
+    final total =
+        (subtotal - discount + restaurant.deliveryFee).clamp(0.0, 999999.0);
+
+    final orderRow = await _client
+        .from('orders')
+        .insert({
+          'customer_id': userId,
+          'restaurant_id': restaurant.id,
+          'status': OrderStatus.pending.dbValue,
+          'delivery_address': deliveryAddress,
+          'delivery_lat': deliveryLat,
+          'delivery_lng': deliveryLng,
+          'customer_phone': customerPhone,
+          'notes': notes,
+          'subtotal': subtotal,
+          'delivery_fee': restaurant.deliveryFee,
+          'discount_amount': discount,
+          'coupon_code': coupon?.code,
+          'total': total,
+          'payment_method': 'cash_on_delivery',
+        })
+        .select()
+        .single();
+
+    final orderId = orderRow['id'] as String;
+    final orderItemsPayload = items
+        .map((i) => {
+              'order_id': orderId,
+              'meal_id': i.meal.id,
+              'meal_name': i.meal.name,
+              'unit_price': i.meal.finalPrice,
+              'quantity': i.quantity,
+              'line_total': i.lineTotal,
+            })
+        .toList();
+    await _client.from('order_items').insert(orderItemsPayload);
+
+    final hydrated = await _hydrateOrders([orderRow]);
+    return hydrated.first;
+  }
+
+  @override
+  Future<List<OrderModel>> getOrdersForCustomer(String customerId) async {
+    final rows = await _client
+        .from('orders')
+        .select()
+        .eq('customer_id', customerId)
+        .order('created_at', ascending: false);
+    return _hydrateOrders(rows);
+  }
+
+  @override
+  Future<List<OrderModel>> getOrdersForRestaurant(String restaurantId) async {
+    final rows = await _client
+        .from('orders')
+        .select()
+        .eq('restaurant_id', restaurantId)
+        .order('created_at', ascending: false);
+    return _hydrateOrders(rows);
+  }
+
+  @override
+  Future<List<OrderModel>> getAvailableOrdersForDriver() async {
+    final rows = await _client
+        .from('orders')
+        .select()
+        .eq('status', OrderStatus.readyForPickup.dbValue)
+        .isFilter('driver_id', null)
+        .order('created_at', ascending: false);
+    return _hydrateOrders(rows);
+  }
+
+  @override
+  Future<List<OrderModel>> getOrdersForDriver(String driverId) async {
+    final rows = await _client
+        .from('orders')
+        .select()
+        .eq('driver_id', driverId)
+        .order('created_at', ascending: false);
+    return _hydrateOrders(rows);
+  }
+
+  @override
+  Future<OrderModel?> getOrderById(String orderId) async {
+    final row = await _client
+        .from('orders')
+        .select()
+        .eq('id', orderId)
+        .maybeSingle();
+    if (row == null) return null;
+    final hydrated = await _hydrateOrders([row]);
+    return hydrated.first;
+  }
+
+  @override
+  Stream<List<OrderModel>> watchOrders() {
+    return _client
+        .from('orders')
+        .stream(primaryKey: ['id'])
+        .order('created_at', ascending: false)
+        .asyncMap((rows) => _hydrateOrders(rows));
+  }
+
+  @override
+  Future<OrderModel> updateOrderStatus({
+    required String orderId,
+    required OrderStatus status,
+  }) async {
+    final row = await _client
+        .from('orders')
+        .update({'status': status.dbValue})
+        .eq('id', orderId)
+        .select()
+        .single();
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
+  Future<OrderModel> acceptOrderAsDriver({
+    required String orderId,
+    required String driverId,
+  }) async {
+    final row = await _client
+        .from('orders')
+        .update({
+          'driver_id': driverId,
+          'status': OrderStatus.onTheWay.dbValue,
+        })
+        .eq('id', orderId)
+        .isFilter('driver_id', null)
+        .select()
+        .single();
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
+  Future<OrderModel> confirmDelivery({
+    required String orderId,
+    required UserRole confirmedBy,
+  }) async {
+    final row = await _client
+        .from('orders')
+        .update({
+          'status': OrderStatus.delivered.dbValue,
+          'confirmed_by_role': confirmedBy.value,
+          'confirmed_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId)
+        .select()
+        .single();
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
+  Future<void> updateDriverLocation({
+    required String driverId,
+    String? orderId,
+    required double latitude,
+    required double longitude,
+    double heading = 0,
+  }) async {
+    await _client.from('driver_locations').upsert({
+      'driver_id': driverId,
+      'order_id': orderId,
+      'latitude': latitude,
+      'longitude': longitude,
+      'heading': heading,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  @override
+  Stream<DriverLocation?> watchDriverLocation(String driverId) {
+    return _client
+        .from('driver_locations')
+        .stream(primaryKey: ['driver_id'])
+        .eq('driver_id', driverId)
+        .map((rows) => rows.isEmpty ? null : DriverLocation.fromJson(rows.first));
+  }
+
+  @override
+  Future<DriverLocation?> getDriverLocation(String driverId) async {
+    final row = await _client
+        .from('driver_locations')
+        .select()
+        .eq('driver_id', driverId)
+        .maybeSingle();
+    if (row == null) return null;
+    return DriverLocation.fromJson(row);
+  }
+
+  @override
+  Future<List<ReviewModel>> getReviews({
+    required String targetType,
+    required String targetId,
+  }) async {
+    final rows = await _client
+        .from('reviews')
+        .select()
+        .eq('target_type', targetType)
+        .eq('target_id', targetId)
+        .order('created_at', ascending: false);
+    if (rows.isEmpty) return [];
+    final reviewerIds =
+        rows.map((e) => e['reviewer_id'] as String).toSet().toList();
+    final profRows = await _client
+        .from('profiles')
+        .select('id, full_name')
+        .inFilter('id', reviewerIds);
+    final names = {
+      for (final p in profRows) p['id'] as String: p['full_name'] as String
+    };
+    return rows
+        .map((r) => ReviewModel.fromJson(
+              r,
+              reviewerName: names[r['reviewer_id'] as String],
+            ))
+        .toList();
+  }
+
+  @override
+  Future<void> submitReview({
+    String? orderId,
+    required String targetType,
+    required String targetId,
+    required int rating,
+    String comment = '',
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
+    await _client.from('reviews').insert({
+      'order_id': orderId,
+      'reviewer_id': userId,
+      'target_type': targetType,
+      'target_id': targetId,
+      'rating': rating,
+      'comment': comment.trim(),
+    });
+  }
+
+  @override
+  Future<void> markOrderRated(String orderId) async {
+    await _client
+        .from('orders')
+        .update({'customer_rated': true})
+        .eq('id', orderId);
+  }
+
+  @override
+  Future<List<AppNotification>> getNotifications(String userId) async {
+    final rows = await _client
+        .from('notifications')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false);
+    return rows
+        .map<AppNotification>((e) => AppNotification.fromJson(e))
+        .toList();
+  }
+
+  @override
+  Stream<List<AppNotification>> watchNotifications(String userId) {
+    return _client
+        .from('notifications')
+        .stream(primaryKey: ['id'])
+        .eq('user_id', userId)
+        .order('created_at', ascending: false)
+        .map((rows) => rows.map(AppNotification.fromJson).toList());
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    await _client
+        .from('notifications')
+        .update({'is_read': true})
+        .eq('id', notificationId);
+  }
+
+  @override
+  Future<void> markAllNotificationsRead(String userId) async {
+    await _client
+        .from('notifications')
+        .update({'is_read': true})
+        .eq('user_id', userId)
+        .eq('is_read', false);
+  }
+}

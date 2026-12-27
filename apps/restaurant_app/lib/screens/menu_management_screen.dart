@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:yalla_eat_core/yalla_eat_core.dart';
+
+import '../restaurant_state.dart';
+import 'add_edit_meal_screen.dart';
+
+class MenuManagementScreen extends StatelessWidget {
+  const MenuManagementScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<RestaurantState>();
+    final meals = state.meals;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('إدارة الوجبات'),
+        actions: [
+          IconButton(
+            onPressed: state.loadPartnerData,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppTheme.primary,
+        foregroundColor: Colors.white,
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AddEditMealScreen()),
+          );
+        },
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'إضافة وجبة',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: meals.isEmpty
+          ? EmptyStateView(
+              icon: Icons.restaurant_menu_rounded,
+              title: 'قائمة وجباتك فارغة',
+              subtitle: 'أضف أول وجبة لتظهر فوراً في تطبيق الزبناء.',
+              actionLabel: 'إضافة وجبة الآن',
+              onAction: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AddEditMealScreen()),
+                );
+              },
+            )
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
+              itemCount: meals.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, idx) {
+                final meal = meals[idx];
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        NetworkMealImage(
+                          imageUrl: meal.imageUrl,
+                          width: 78,
+                          height: 78,
+                          borderRadius: 12,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                meal.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                children: [
+                                  Text(
+                                    AppConfig.formatPrice(meal.finalPrice),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: AppTheme.primary,
+                                    ),
+                                  ),
+                                  if (meal.hasDiscount) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.accent.withAlpha(25),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '-${meal.discountPercent}%',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Switch(
+                                    value: meal.isAvailable,
+                                    onChanged: (v) =>
+                                        state.toggleMealAvailability(meal, v),
+                                  ),
+                                  Text(
+                                    meal.isAvailable ? 'متاحة للطلب' : 'مخفية',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: meal.isAvailable
+                                          ? AppTheme.success
+                                          : AppTheme.inkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          children: [
+                            IconButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        AddEditMealScreen(existingMeal: meal),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.edit_outlined,
+                                  color: AppTheme.info),
+                            ),
+                            IconButton(
+                              onPressed: () async {
+                                final confirm = await showDialog<bool>(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: const Text('حذف الوجبة'),
+                                    content: Text(
+                                        'هل تريد حذف "${meal.name}" نهائياً؟'),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: const Text('إلغاء'),
+                                      ),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppTheme.accent),
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: const Text('حذف'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirm == true) {
+                                  await state.deleteMeal(meal.id);
+                                }
+                              },
+                              icon: const Icon(Icons.delete_outline_rounded,
+                                  color: AppTheme.accent),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}

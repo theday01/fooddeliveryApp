@@ -1,0 +1,27 @@
+# Flutter / Dart build artifacts
+.dart_tool/
+.packages
+build/
+**/build/
+**/.dart_tool/
+**/*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+
+# Generated Android shells (created fresh on CI by flutter create)
+apps/*/android/
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.env
+*.jks
+*.keystore
+key.properties

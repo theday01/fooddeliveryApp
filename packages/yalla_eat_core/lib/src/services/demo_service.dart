@@ -1,0 +1,1033 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:uuid/uuid.dart';
+
+import '../models/app_notification.dart';
+import '../models/cart_item.dart';
+import '../models/coupon.dart';
+import '../models/driver_location.dart';
+import '../models/meal.dart';
+import '../models/meal_category.dart';
+import '../models/order_item.dart';
+import '../models/order_model.dart';
+import '../models/restaurant.dart';
+import '../models/review_model.dart';
+import '../models/user_profile.dart';
+import 'backend_service.dart';
+
+/// Full interactive offline demo repository used when SUPABASE_URL is not yet
+/// provided via --dart-define / GitHub Secrets. Lets the user explore every
+/// screen, live map movement, shared confirmation, and partner CRUD immediately.
+class DemoBackendService implements BackendService {
+  DemoBackendService() {
+    _seedInitialData();
+  }
+
+  final _uuid = const Uuid();
+  UserProfile? _currentUser;
+
+  final List<MealCategory> _categories = [];
+  final List<Restaurant> _restaurants = [];
+  final List<Meal> _meals = [];
+  final List<Coupon> _coupons = [];
+  final List<OrderModel> _orders = [];
+  final List<ReviewModel> _reviews = [];
+  final List<AppNotification> _notifications = [];
+  final Map<String, DriverLocation> _driverLocations = {};
+
+  final _mealsCtrl = StreamController<List<Meal>>.broadcast();
+  final _restaurantsCtrl = StreamController<List<Restaurant>>.broadcast();
+  final _ordersCtrl = StreamController<List<OrderModel>>.broadcast();
+  final _notificationsCtrl =
+      StreamController<List<AppNotification>>.broadcast();
+  final _locationCtrl = StreamController<DriverLocation?>.broadcast();
+
+  static const String _demoDriverId = 'demo-driver-1';
+  static const String _demoCustomerId = 'demo-customer-1';
+  static const String _demoOwnerId = 'demo-owner-1';
+
+  @override
+  bool get isDemoMode => true;
+
+  @override
+  UserProfile? get currentUser => _currentUser;
+
+  void _seedInitialData() {
+    _categories.addAll(const [
+      MealCategory(id: 'cat-1', name: 'برجر', iconName: 'lunch_dining', sortOrder: 1),
+      MealCategory(id: 'cat-2', name: 'بيتزا', iconName: 'local_pizza', sortOrder: 2),
+      MealCategory(id: 'cat-3', name: 'مشاوي', iconName: 'outdoor_grill', sortOrder: 3),
+      MealCategory(id: 'cat-4', name: 'أطباق مغربية', iconName: 'soup_kitchen', sortOrder: 4),
+      MealCategory(id: 'cat-5', name: 'سوشي وآسيوي', iconName: 'ramen_dining', sortOrder: 5),
+      MealCategory(id: 'cat-6', name: 'شاورما', iconName: 'bakery_dining', sortOrder: 6),
+      MealCategory(id: 'cat-7', name: 'حلويات', iconName: 'cake', sortOrder: 7),
+      MealCategory(id: 'cat-8', name: 'مشروبات', iconName: 'local_cafe', sortOrder: 8),
+    ]);
+
+    _restaurants.addAll(const [
+      Restaurant(
+        id: 'rest-1',
+        ownerId: _demoOwnerId,
+        name: 'مطعم دار الضيافة',
+        description: 'أشهى الأطباق المغربية التقليدية والمشاوي الفاخرة المحضرة يومياً على الفحم.',
+        phone: '0661123456',
+        address: 'شارع أنفا، المعاريف، الدار البيضاء',
+        latitude: 33.5883,
+        longitude: -7.6320,
+        imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80',
+        coverUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=80',
+        isOpen: true,
+        deliveryFee: 15,
+        avgPrepMinutes: 25,
+        ratingAvg: 4.9,
+        ratingCount: 142,
+      ),
+      Restaurant(
+        id: 'rest-2',
+        ownerId: 'demo-owner-2',
+        name: 'بيتزا نابولي رويال',
+        description: 'بيتزا إيطالية أصلية بعجينة مخمرة 48 ساعة ومكونات طازجة من الفرن الحجري.',
+        phone: '0662234567',
+        address: 'شارع المسيرة الخضراء، الدار البيضاء',
+        latitude: 33.5805,
+        longitude: -7.6200,
+        imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80',
+        coverUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200&q=80',
+        isOpen: true,
+        deliveryFee: 12,
+        avgPrepMinutes: 20,
+        ratingAvg: 4.8,
+        ratingCount: 98,
+      ),
+      Restaurant(
+        id: 'rest-3',
+        ownerId: 'demo-owner-3',
+        name: 'سماش برجر هاوس',
+        description: 'برجر لحم أنجوس طازج مع صلصات خاصة وبطاطس مقرمشة.',
+        phone: '0663345678',
+        address: 'حي غوتييه، الدار البيضاء',
+        latitude: 33.5841,
+        longitude: -7.6295,
+        imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
+        coverUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=1200&q=80',
+        isOpen: true,
+        deliveryFee: 15,
+        avgPrepMinutes: 18,
+        ratingAvg: 4.7,
+        ratingCount: 215,
+      ),
+      Restaurant(
+        id: 'rest-4',
+        ownerId: 'demo-owner-4',
+        name: 'طوكيو لاونج سوشي',
+        description: 'سوشي طازج ورامن ياباني فاخر محضر على يد طهاة محترفين.',
+        phone: '0664456789',
+        address: 'عين الذياب، كورنيش الدار البيضاء',
+        latitude: 33.5950,
+        longitude: -7.6650,
+        imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=80',
+        coverUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=1200&q=80',
+        isOpen: true,
+        deliveryFee: 20,
+        avgPrepMinutes: 30,
+        ratingAvg: 4.9,
+        ratingCount: 74,
+      ),
+    ]);
+
+    _meals.addAll(const [
+      Meal(
+        id: 'meal-1',
+        restaurantId: 'rest-1',
+        categoryId: 'cat-4',
+        name: 'طاجين اللحم بالبرقوق واللوز',
+        description: 'لحم عجل طري مطهو على نار هادئة مع البرقوق المعسل واللوز المحمص والسمسم.',
+        price: 95,
+        discountPercent: 15,
+        imageUrl: 'https://images.unsplash.com/photo-1541518763669-27fef04b14ea?w=800&q=80',
+        prepMinutes: 25,
+        isAvailable: true,
+        isFeatured: true,
+        ratingAvg: 4.9,
+        ratingCount: 64,
+      ),
+      Meal(
+        id: 'meal-2',
+        restaurantId: 'rest-1',
+        categoryId: 'cat-3',
+        name: 'طبق مشاوي ملكي مشكل',
+        description: 'تشكيلة فاخرة من الكفتة، الشقف، ريش الغنم والدجاج المتبل مع الخضار المشوية.',
+        price: 130,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
+        prepMinutes: 22,
+        isAvailable: true,
+        isFeatured: true,
+        ratingAvg: 4.8,
+        ratingCount: 41,
+      ),
+      Meal(
+        id: 'meal-3',
+        restaurantId: 'rest-1',
+        categoryId: 'cat-4',
+        name: 'كسكس ملكي بسبع خضار',
+        description: 'كسكس تقليدي مع سبع خضار موسمية وتفاية البصل والزبيب المعسل.',
+        price: 85,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=800&q=80',
+        prepMinutes: 20,
+        isAvailable: true,
+        isFeatured: false,
+        ratingAvg: 4.9,
+        ratingCount: 38,
+      ),
+      Meal(
+        id: 'meal-4',
+        restaurantId: 'rest-2',
+        categoryId: 'cat-2',
+        name: 'بيتزا مارغريتا بوفالا',
+        description: 'صلصة طماطم سان مارزانو، موزاريلا بوفالا طازجة، ريحان وزيت زيتون بكر.',
+        price: 75,
+        discountPercent: 20,
+        imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800&q=80',
+        prepMinutes: 15,
+        isAvailable: true,
+        isFeatured: true,
+        ratingAvg: 4.8,
+        ratingCount: 53,
+      ),
+      Meal(
+        id: 'meal-5',
+        restaurantId: 'rest-2',
+        categoryId: 'cat-2',
+        name: 'بيتزا بيبروني سوبريم',
+        description: 'شرائح بيبروني فاخرة، جبنة موزاريلا مضاعفة وفلفل حلو مشوي.',
+        price: 92,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=800&q=80',
+        prepMinutes: 18,
+        isAvailable: true,
+        isFeatured: false,
+        ratingAvg: 4.7,
+        ratingCount: 31,
+      ),
+      Meal(
+        id: 'meal-6',
+        restaurantId: 'rest-3',
+        categoryId: 'cat-1',
+        name: 'دبل سماش برجر بالجبن',
+        description: 'شريحتا لحم أنجوس مشوية، جبنة شيدر مذابة، مخلل وصوص YALLA الخاص.',
+        price: 68,
+        discountPercent: 10,
+        imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80',
+        prepMinutes: 14,
+        isAvailable: true,
+        isFeatured: true,
+        ratingAvg: 4.9,
+        ratingCount: 89,
+      ),
+      Meal(
+        id: 'meal-7',
+        restaurantId: 'rest-3',
+        categoryId: 'cat-6',
+        name: 'راب شاورما دجاج مقرمش',
+        description: 'دجاج متبل على الطريقة الشامية مع ثومية، مخلل وبطاطس داخل خبز صاج محمص.',
+        price: 48,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=800&q=80',
+        prepMinutes: 12,
+        isAvailable: true,
+        isFeatured: false,
+        ratingAvg: 4.6,
+        ratingCount: 44,
+      ),
+      Meal(
+        id: 'meal-8',
+        restaurantId: 'rest-4',
+        categoryId: 'cat-5',
+        name: 'بوكس سوشي بريميوم (24 قطعة)',
+        description: 'تشكيلة سلمون، تونة، كرانشي رول وأفوكادو مع صويا وواسابي وزنجبيل.',
+        price: 165,
+        discountPercent: 15,
+        imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800&q=80',
+        prepMinutes: 25,
+        isAvailable: true,
+        isFeatured: true,
+        ratingAvg: 4.9,
+        ratingCount: 61,
+      ),
+      Meal(
+        id: 'meal-9',
+        restaurantId: 'rest-1',
+        categoryId: 'cat-7',
+        name: 'بسطيلة بالحليب واللوز',
+        description: 'رقائق مقرمشة محشوة باللوز المحمص وكريمة ماء الزهر.',
+        price: 42,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?w=800&q=80',
+        prepMinutes: 10,
+        isAvailable: true,
+        isFeatured: false,
+        ratingAvg: 4.8,
+        ratingCount: 25,
+      ),
+      Meal(
+        id: 'meal-10',
+        restaurantId: 'rest-2',
+        categoryId: 'cat-8',
+        name: 'موهيتو ليمون ونعناع طازج',
+        description: 'مشروب منعش بالليمون الحامض وأوراق النعناع الطازجة.',
+        price: 25,
+        discountPercent: 0,
+        imageUrl: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=800&q=80',
+        prepMinutes: 5,
+        isAvailable: true,
+        isFeatured: false,
+        ratingAvg: 4.7,
+        ratingCount: 19,
+      ),
+    ]);
+
+    _coupons.addAll([
+      Coupon(
+        id: 'cp-1',
+        code: 'YALLA10',
+        discountPercent: 10,
+        minOrderAmount: 50,
+        isActive: true,
+        expiresAt: DateTime.now().add(const Duration(days: 180)),
+      ),
+      Coupon(
+        id: 'cp-2',
+        code: 'WELCOME20',
+        discountPercent: 20,
+        minOrderAmount: 100,
+        isActive: true,
+        expiresAt: DateTime.now().add(const Duration(days: 180)),
+      ),
+      Coupon(
+        id: 'cp-3',
+        restaurantId: 'rest-1',
+        code: 'CASA15',
+        discountPercent: 15,
+        minOrderAmount: 75,
+        isActive: true,
+        expiresAt: DateTime.now().add(const Duration(days: 90)),
+      ),
+    ]);
+
+    // Active demo order (in transit) so customer & restaurant immediately see live map tracking.
+    _orders.addAll([
+      OrderModel(
+        id: 'ord-demo-1',
+        orderNumber: 'YE-204810',
+        customerId: _demoCustomerId,
+        restaurantId: 'rest-1',
+        driverId: _demoDriverId,
+        status: OrderStatus.onTheWay,
+        deliveryAddress: 'شارع الزرقطوني، قرب ساحة 16 نونبر، الدار البيضاء',
+        deliveryLat: 33.5710,
+        deliveryLng: -7.6140,
+        customerPhone: '0612345678',
+        notes: 'الطابق الثالث - شقة 8',
+        subtotal: 210.75,
+        deliveryFee: 15,
+        discountAmount: 21.08,
+        couponCode: 'YALLA10',
+        total: 204.67,
+        createdAt: DateTime.now().subtract(const Duration(minutes: 18)),
+        items: const [
+          OrderItem(
+            id: 'oi-1',
+            orderId: 'ord-demo-1',
+            mealId: 'meal-1',
+            mealName: 'طاجين اللحم بالبرقوق واللوز',
+            unitPrice: 80.75,
+            quantity: 1,
+            lineTotal: 80.75,
+          ),
+          OrderItem(
+            id: 'oi-2',
+            orderId: 'ord-demo-1',
+            mealId: 'meal-2',
+            mealName: 'طبق مشاوي ملكي مشكل',
+            unitPrice: 130,
+            quantity: 1,
+            lineTotal: 130,
+          ),
+        ],
+        restaurantName: 'مطعم دار الضيافة',
+        restaurantPhone: '0661123456',
+        restaurantAddress: 'شارع أنفا، المعاريف، الدار البيضاء',
+        restaurantLat: 33.5883,
+        restaurantLng: -7.6320,
+        customerName: 'حمزة العلمي',
+        driverName: 'كريم بنعلي',
+        driverPhone: '0677889900',
+      ),
+      OrderModel(
+        id: 'ord-demo-2',
+        orderNumber: 'YE-204811',
+        customerId: 'demo-customer-2',
+        restaurantId: 'rest-1',
+        status: OrderStatus.readyForPickup,
+        deliveryAddress: 'حي بوركون، شارع يعقوب المنصور، الدار البيضاء',
+        deliveryLat: 33.5912,
+        deliveryLng: -7.6410,
+        customerPhone: '0655443322',
+        notes: 'اتصل عند الوصول',
+        subtotal: 85,
+        deliveryFee: 15,
+        total: 100,
+        createdAt: DateTime.now().subtract(const Duration(minutes: 9)),
+        items: const [
+          OrderItem(
+            id: 'oi-3',
+            orderId: 'ord-demo-2',
+            mealId: 'meal-3',
+            mealName: 'كسكس ملكي بسبع خضار',
+            unitPrice: 85,
+            quantity: 1,
+            lineTotal: 85,
+          ),
+        ],
+        restaurantName: 'مطعم دار الضيافة',
+        restaurantPhone: '0661123456',
+        restaurantAddress: 'شارع أنفا، المعاريف، الدار البيضاء',
+        restaurantLat: 33.5883,
+        restaurantLng: -7.6320,
+        customerName: 'سلمى التازي',
+      ),
+      OrderModel(
+        id: 'ord-demo-3',
+        orderNumber: 'YE-204812',
+        customerId: 'demo-customer-3',
+        restaurantId: 'rest-1',
+        status: OrderStatus.pending,
+        deliveryAddress: 'شارع عبد المومن، الدار البيضاء',
+        deliveryLat: 33.5680,
+        deliveryLng: -7.6240,
+        customerPhone: '0699887766',
+        notes: 'بدون فلفل حار من فضلك',
+        subtotal: 130,
+        deliveryFee: 15,
+        total: 145,
+        createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
+        items: const [
+          OrderItem(
+            id: 'oi-4',
+            orderId: 'ord-demo-3',
+            mealId: 'meal-2',
+            mealName: 'طبق مشاوي ملكي مشكل',
+            unitPrice: 130,
+            quantity: 1,
+            lineTotal: 130,
+          ),
+        ],
+        restaurantName: 'مطعم دار الضيافة',
+        restaurantPhone: '0661123456',
+        restaurantAddress: 'شارع أنفا، المعاريف، الدار البيضاء',
+        restaurantLat: 33.5883,
+        restaurantLng: -7.6320,
+        customerName: 'يوسف الإدريسي',
+      ),
+    ]);
+
+    _driverLocations[_demoDriverId] = DriverLocation(
+      driverId: _demoDriverId,
+      orderId: 'ord-demo-1',
+      latitude: 33.5800,
+      longitude: -7.6230,
+      updatedAt: DateTime.now(),
+    );
+
+    _reviews.addAll([
+      ReviewModel(
+        id: 'rev-1',
+        reviewerId: 'demo-customer-2',
+        reviewerName: 'سلمى التازي',
+        targetType: 'restaurant',
+        targetId: 'rest-1',
+        rating: 5,
+        comment: 'الأكل وصل ساخناً والمذاق رائع جداً. توصيل سريع واحترافي.',
+        createdAt: DateTime.now().subtract(const Duration(days: 2)),
+      ),
+      ReviewModel(
+        id: 'rev-2',
+        reviewerId: 'demo-customer-3',
+        reviewerName: 'يوسف الإدريسي',
+        targetType: 'restaurant',
+        targetId: 'rest-1',
+        rating: 5,
+        comment: 'أفضل طاجين في الدار البيضاء بلا منازع.',
+        createdAt: DateTime.now().subtract(const Duration(days: 5)),
+      ),
+    ]);
+
+    _notifications.addAll([
+      AppNotification(
+        id: 'nt-1',
+        userId: _demoCustomerId,
+        title: 'الطلب في الطريق إليك YE-204810',
+        body: 'السائق كريم بنعلي في طريقه إليك الآن. يمكنك تتبع الموقع على الخريطة أو الاتصال مباشرة.',
+        orderId: 'ord-demo-1',
+        createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+      ),
+      AppNotification(
+        id: 'nt-2',
+        userId: _demoOwnerId,
+        title: 'طلب جديد YE-204812',
+        body: 'تم استلام طلب جديد من يوسف الإدريسي بقيمة 145 د.م',
+        orderId: 'ord-demo-3',
+        createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
+      ),
+    ]);
+  }
+
+  void _pushNotification(String userId, String title, String body, String? orderId) {
+    _notifications.insert(
+      0,
+      AppNotification(
+        id: _uuid.v4(),
+        userId: userId,
+        title: title,
+        body: body,
+        orderId: orderId,
+        createdAt: DateTime.now(),
+      ),
+    );
+    _notificationsCtrl.add(List.unmodifiable(_notifications));
+  }
+
+  @override
+  Future<UserProfile?> restoreSession() async => _currentUser;
+
+  @override
+  Future<UserProfile> signIn({
+    required String identifier,
+    required String password,
+    UserRole? preferredRole,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final role = preferredRole ?? UserRole.customer;
+    if (role == UserRole.restaurant) {
+      _currentUser = UserProfile(
+        id: _demoOwnerId,
+        fullName: 'أحمد صاحب المطعم',
+        phone: '0661123456',
+        email: identifier.contains('@') ? identifier : 'owner@yallaeat.ma',
+        role: UserRole.restaurant,
+      );
+    } else if (role == UserRole.driver) {
+      _currentUser = UserProfile(
+        id: _demoDriverId,
+        fullName: 'كريم بنعلي',
+        phone: '0677889900',
+        email: identifier.contains('@') ? identifier : 'driver@yallaeat.ma',
+        role: UserRole.driver,
+        isDriverOnline: true,
+        ratingAvg: 4.9,
+        ratingCount: 68,
+      );
+    } else {
+      _currentUser = UserProfile(
+        id: _demoCustomerId,
+        fullName: 'حمزة العلمي',
+        phone: '0612345678',
+        email: identifier.contains('@') ? identifier : 'customer@yallaeat.ma',
+        role: UserRole.customer,
+      );
+    }
+    return _currentUser!;
+  }
+
+  @override
+  Future<UserProfile> signUp({
+    required String fullName,
+    required String phone,
+    required String email,
+    required String password,
+    required UserRole role,
+    String? restaurantName,
+    String? restaurantAddress,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final id = role == UserRole.restaurant
+        ? _demoOwnerId
+        : (role == UserRole.driver ? _demoDriverId : _demoCustomerId);
+    _currentUser = UserProfile(
+      id: id,
+      fullName: fullName.trim().isEmpty ? 'مستخدم جديد' : fullName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      role: role,
+      isDriverOnline: role == UserRole.driver,
+    );
+    if (role == UserRole.restaurant &&
+        restaurantName != null &&
+        restaurantName.trim().isNotEmpty) {
+      final idx = _restaurants.indexWhere((r) => r.ownerId == _demoOwnerId);
+      if (idx >= 0) {
+        _restaurants[idx] = _restaurants[idx].copyWith(
+          name: restaurantName.trim(),
+          address: (restaurantAddress ?? '').trim().isNotEmpty
+              ? restaurantAddress!.trim()
+              : _restaurants[idx].address,
+          phone: phone.trim(),
+        );
+        _restaurantsCtrl.add(List.unmodifiable(_restaurants));
+      }
+    }
+    return _currentUser!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    _currentUser = null;
+  }
+
+  @override
+  Future<UserProfile> updateProfile({
+    String? fullName,
+    String? phone,
+    UserRole? role,
+    bool? isDriverOnline,
+  }) async {
+    _currentUser = (_currentUser ??
+            const UserProfile(
+              id: _demoCustomerId,
+              fullName: 'حمزة العلمي',
+              phone: '0612345678',
+              role: UserRole.customer,
+            ))
+        .copyWith(
+      fullName: fullName,
+      phone: phone,
+      role: role,
+      isDriverOnline: isDriverOnline,
+    );
+    return _currentUser!;
+  }
+
+  @override
+  Future<List<MealCategory>> getCategories() async => List.unmodifiable(_categories);
+
+  @override
+  Future<List<Restaurant>> getRestaurants() async => List.unmodifiable(_restaurants);
+
+  @override
+  Future<List<Meal>> getMeals({String? restaurantId}) async {
+    if (restaurantId == null) return List.unmodifiable(_meals);
+    return _meals.where((m) => m.restaurantId == restaurantId).toList();
+  }
+
+  @override
+  Stream<List<Meal>> watchMeals() => _mealsCtrl.stream;
+
+  @override
+  Stream<List<Restaurant>> watchRestaurants() => _restaurantsCtrl.stream;
+
+  @override
+  Future<List<Coupon>> getCoupons({String? restaurantId}) async {
+    if (restaurantId == null) return List.unmodifiable(_coupons);
+    return _coupons
+        .where((c) => c.restaurantId == null || c.restaurantId == restaurantId)
+        .toList();
+  }
+
+  @override
+  Future<Coupon?> validateCoupon({
+    required String code,
+    required String restaurantId,
+    required double subtotal,
+  }) async {
+    final normalized = code.trim().toUpperCase();
+    for (final c in _coupons) {
+      final matchesScope =
+          c.restaurantId == null || c.restaurantId == restaurantId;
+      if (c.code == normalized &&
+          c.isActive &&
+          !c.isExpired &&
+          matchesScope &&
+          subtotal >= c.minOrderAmount) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<Coupon> createCoupon({
+    required String restaurantId,
+    required String code,
+    required int discountPercent,
+    required double minOrderAmount,
+  }) async {
+    final coupon = Coupon(
+      id: _uuid.v4(),
+      restaurantId: restaurantId,
+      code: code.trim().toUpperCase(),
+      discountPercent: discountPercent,
+      minOrderAmount: minOrderAmount,
+      isActive: true,
+      expiresAt: DateTime.now().add(const Duration(days: 90)),
+    );
+    _coupons.insert(0, coupon);
+    return coupon;
+  }
+
+  @override
+  Future<void> toggleCoupon(String couponId, bool isActive) async {
+    final idx = _coupons.indexWhere((c) => c.id == couponId);
+    if (idx >= 0) {
+      final old = _coupons[idx];
+      _coupons[idx] = Coupon(
+        id: old.id,
+        restaurantId: old.restaurantId,
+        code: old.code,
+        discountPercent: old.discountPercent,
+        minOrderAmount: old.minOrderAmount,
+        isActive: isActive,
+        expiresAt: old.expiresAt,
+      );
+    }
+  }
+
+  @override
+  Future<Restaurant?> getMyRestaurant(String ownerId) async {
+    for (final r in _restaurants) {
+      if (r.ownerId == ownerId) return r;
+    }
+    return _restaurants.isNotEmpty ? _restaurants.first : null;
+  }
+
+  @override
+  Future<Restaurant> saveRestaurant(Restaurant restaurant) async {
+    final idx = _restaurants.indexWhere((r) => r.id == restaurant.id);
+    if (idx >= 0) {
+      _restaurants[idx] = restaurant;
+    } else {
+      _restaurants.add(restaurant);
+    }
+    _restaurantsCtrl.add(List.unmodifiable(_restaurants));
+    return restaurant;
+  }
+
+  @override
+  Future<String?> uploadMealImage(Uint8List bytes, String fileName) async {
+    // In demo mode, keep a clean placeholder URL.
+    return 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80';
+  }
+
+  @override
+  Future<Meal> addMeal(Meal meal) async {
+    final created = Meal(
+      id: _uuid.v4(),
+      restaurantId: meal.restaurantId,
+      categoryId: meal.categoryId,
+      name: meal.name,
+      description: meal.description,
+      price: meal.price,
+      discountPercent: meal.discountPercent,
+      imageUrl: meal.imageUrl ??
+          'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80',
+      prepMinutes: meal.prepMinutes,
+      isAvailable: meal.isAvailable,
+      isFeatured: meal.isFeatured,
+    );
+    _meals.insert(0, created);
+    _mealsCtrl.add(List.unmodifiable(_meals));
+    return created;
+  }
+
+  @override
+  Future<Meal> updateMeal(Meal meal) async {
+    final idx = _meals.indexWhere((m) => m.id == meal.id);
+    if (idx >= 0) _meals[idx] = meal;
+    _mealsCtrl.add(List.unmodifiable(_meals));
+    return meal;
+  }
+
+  @override
+  Future<void> deleteMeal(String mealId) async {
+    _meals.removeWhere((m) => m.id == mealId);
+    _mealsCtrl.add(List.unmodifiable(_meals));
+  }
+
+  @override
+  Future<OrderModel> createOrder({
+    required Restaurant restaurant,
+    required List<CartItem> items,
+    required String deliveryAddress,
+    required double deliveryLat,
+    required double deliveryLng,
+    required String customerPhone,
+    String notes = '',
+    Coupon? coupon,
+  }) async {
+    final orderId = _uuid.v4();
+    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
+    final discount =
+        coupon != null ? subtotal * coupon.discountPercent / 100.0 : 0.0;
+    final total = (subtotal - discount + restaurant.deliveryFee).clamp(0.0, 999999.0);
+    final numSuffix = 300000 + _orders.length * 17;
+
+    final order = OrderModel(
+      id: orderId,
+      orderNumber: 'YE-$numSuffix',
+      customerId: _currentUser?.id ?? _demoCustomerId,
+      restaurantId: restaurant.id,
+      status: OrderStatus.pending,
+      deliveryAddress: deliveryAddress,
+      deliveryLat: deliveryLat,
+      deliveryLng: deliveryLng,
+      customerPhone: customerPhone,
+      notes: notes,
+      subtotal: subtotal,
+      deliveryFee: restaurant.deliveryFee,
+      discountAmount: discount,
+      couponCode: coupon?.code,
+      total: total,
+      createdAt: DateTime.now(),
+      items: items
+          .map(
+            (i) => OrderItem(
+              id: _uuid.v4(),
+              orderId: orderId,
+              mealId: i.meal.id,
+              mealName: i.meal.name,
+              unitPrice: i.meal.finalPrice,
+              quantity: i.quantity,
+              lineTotal: i.lineTotal,
+            ),
+          )
+          .toList(),
+      restaurantName: restaurant.name,
+      restaurantPhone: restaurant.phone,
+      restaurantAddress: restaurant.address,
+      restaurantLat: restaurant.latitude,
+      restaurantLng: restaurant.longitude,
+      customerName: _currentUser?.fullName ?? 'حمزة العلمي',
+    );
+    _orders.insert(0, order);
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    _pushNotification(
+      order.customerId,
+      'تم إرسال طلبك ${order.orderNumber}',
+      'طلبك الآن بانتظار تأكيد المطعم.',
+      order.id,
+    );
+    _pushNotification(
+      restaurant.ownerId,
+      'طلب جديد ${order.orderNumber}',
+      'تم استلام طلب جديد بقيمة ${total.toStringAsFixed(0)} د.م',
+      order.id,
+    );
+    return order;
+  }
+
+  @override
+  Future<List<OrderModel>> getOrdersForCustomer(String customerId) async =>
+      _orders.where((o) => o.customerId == customerId).toList();
+
+  @override
+  Future<List<OrderModel>> getOrdersForRestaurant(String restaurantId) async =>
+      _orders.where((o) => o.restaurantId == restaurantId).toList();
+
+  @override
+  Future<List<OrderModel>> getAvailableOrdersForDriver() async => _orders
+      .where((o) => o.status == OrderStatus.readyForPickup && o.driverId == null)
+      .toList();
+
+  @override
+  Future<List<OrderModel>> getOrdersForDriver(String driverId) async =>
+      _orders.where((o) => o.driverId == driverId).toList();
+
+  @override
+  Future<OrderModel?> getOrderById(String orderId) async {
+    for (final o in _orders) {
+      if (o.id == orderId) return o;
+    }
+    return null;
+  }
+
+  @override
+  Stream<List<OrderModel>> watchOrders() => _ordersCtrl.stream;
+
+  @override
+  Future<OrderModel> updateOrderStatus({
+    required String orderId,
+    required OrderStatus status,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final updated = _orders[idx].copyWith(status: status);
+    _orders[idx] = updated;
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    _pushNotification(
+      updated.customerId,
+      'تحديث الطلب ${updated.orderNumber}',
+      'الحالة الجديدة: ${status.arabicLabel}',
+      updated.id,
+    );
+    return updated;
+  }
+
+  @override
+  Future<OrderModel> acceptOrderAsDriver({
+    required String orderId,
+    required String driverId,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final order = _orders[idx];
+    final updated = order.copyWith(
+      driverId: driverId,
+      driverName: _currentUser?.fullName ?? 'كريم بنعلي',
+      driverPhone: _currentUser?.phone ?? '0677889900',
+      status: OrderStatus.onTheWay,
+    );
+    _orders[idx] = updated;
+    _driverLocations[driverId] = DriverLocation(
+      driverId: driverId,
+      orderId: orderId,
+      latitude: ((order.restaurantLat ?? 33.5883) + order.deliveryLat) / 2,
+      longitude: ((order.restaurantLng ?? -7.6320) + order.deliveryLng) / 2,
+      updatedAt: DateTime.now(),
+    );
+    _locationCtrl.add(_driverLocations[driverId]);
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    _pushNotification(
+      updated.customerId,
+      'تم تعيين عامل توصيل ${updated.orderNumber}',
+      'السائق ${updated.driverName} في طريقه إليك الآن.',
+      updated.id,
+    );
+    return updated;
+  }
+
+  @override
+  Future<OrderModel> confirmDelivery({
+    required String orderId,
+    required UserRole confirmedBy,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final updated = _orders[idx].copyWith(
+      status: OrderStatus.delivered,
+      confirmedByRole: confirmedBy,
+      confirmedAt: DateTime.now(),
+    );
+    _orders[idx] = updated;
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    _pushNotification(
+      updated.customerId,
+      'تم تسليم الطلب ${updated.orderNumber}',
+      confirmedBy == UserRole.customer
+          ? 'تم تأكيد الاستلام من طرف الزبون. بالصحة والعافية!'
+          : 'تم تأكيد التسليم من طرف عامل التوصيل.',
+      updated.id,
+    );
+    return updated;
+  }
+
+  @override
+  Future<void> updateDriverLocation({
+    required String driverId,
+    String? orderId,
+    required double latitude,
+    required double longitude,
+    double heading = 0,
+  }) async {
+    final loc = DriverLocation(
+      driverId: driverId,
+      orderId: orderId,
+      latitude: latitude,
+      longitude: longitude,
+      heading: heading,
+      updatedAt: DateTime.now(),
+    );
+    _driverLocations[driverId] = loc;
+    _locationCtrl.add(loc);
+  }
+
+  @override
+  Stream<DriverLocation?> watchDriverLocation(String driverId) =>
+      _locationCtrl.stream.where((loc) => loc == null || loc.driverId == driverId);
+
+  @override
+  Future<DriverLocation?> getDriverLocation(String driverId) async =>
+      _driverLocations[driverId];
+
+  @override
+  Future<List<ReviewModel>> getReviews({
+    required String targetType,
+    required String targetId,
+  }) async {
+    return _reviews
+        .where((r) => r.targetType == targetType && r.targetId == targetId)
+        .toList();
+  }
+
+  @override
+  Future<void> submitReview({
+    String? orderId,
+    required String targetType,
+    required String targetId,
+    required int rating,
+    String comment = '',
+  }) async {
+    _reviews.insert(
+      0,
+      ReviewModel(
+        id: _uuid.v4(),
+        orderId: orderId,
+        reviewerId: _currentUser?.id ?? _demoCustomerId,
+        reviewerName: _currentUser?.fullName ?? 'حمزة العلمي',
+        targetType: targetType,
+        targetId: targetId,
+        rating: rating,
+        comment: comment,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> markOrderRated(String orderId) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx >= 0) {
+      _orders[idx] = _orders[idx].copyWith(customerRated: true);
+      _ordersCtrl.add(List.unmodifiable(_orders));
+    }
+  }
+
+  @override
+  Future<List<AppNotification>> getNotifications(String userId) async =>
+      _notifications.where((n) => n.userId == userId).toList();
+
+  @override
+  Stream<List<AppNotification>> watchNotifications(String userId) =>
+      _notificationsCtrl.stream
+          .map((list) => list.where((n) => n.userId == userId).toList());
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    final idx = _notifications.indexWhere((n) => n.id == notificationId);
+    if (idx >= 0) {
+      _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+      _notificationsCtrl.add(List.unmodifiable(_notifications));
+    }
+  }
+
+  @override
+  Future<void> markAllNotificationsRead(String userId) async {
+    for (var i = 0; i < _notifications.length; i++) {
+      if (_notifications[i].userId == userId) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+      }
+    }
+    _notificationsCtrl.add(List.unmodifiable(_notifications));
+  }
+}

@@ -1,0 +1,518 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
+import 'package:yalla_eat_core/yalla_eat_core.dart';
+
+import '../../app_state.dart';
+
+class OrderTrackingScreen extends StatefulWidget {
+  const OrderTrackingScreen({super.key, required this.orderId});
+
+  final String orderId;
+
+  @override
+  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+}
+
+class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
+  OrderModel? _order;
+  DriverLocation? _driverLoc;
+  StreamSubscription<DriverLocation?>? _locSub;
+  StreamSubscription<List<OrderModel>>? _ordersSub;
+  Timer? _demoSimTimer;
+  bool _confirming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final state = context.read<AppState>();
+    final order = await state.backend.getOrderById(widget.orderId);
+    if (!mounted) return;
+    setState(() => _order = order);
+    if (order?.driverId != null) {
+      final loc = await state.backend.getDriverLocation(order!.driverId!);
+      if (mounted) setState(() => _driverLoc = loc);
+      _listenDriverLocation(order.driverId!);
+      _maybeSimulateDemoMovement(state, order);
+    }
+
+    _ordersSub?.cancel();
+    _ordersSub = state.backend.watchOrders().listen((_) async {
+      final latest = await state.backend.getOrderById(widget.orderId);
+      if (!mounted || latest == null) return;
+      final prevDriver = _order?.driverId;
+      setState(() => _order = latest);
+      if (latest.driverId != null && latest.driverId != prevDriver) {
+        _listenDriverLocation(latest.driverId!);
+        _maybeSimulateDemoMovement(state, latest);
+      }
+      if (latest.status == OrderStatus.delivered) {
+        _demoSimTimer?.cancel();
+      }
+    });
+  }
+
+  void _listenDriverLocation(String driverId) {
+    final state = context.read<AppState>();
+    _locSub?.cancel();
+    _locSub = state.backend.watchDriverLocation(driverId).listen((loc) {
+      if (mounted && loc != null) {
+        setState(() => _driverLoc = loc);
+      }
+    });
+  }
+
+  void _maybeSimulateDemoMovement(AppState state, OrderModel order) {
+    if (!state.isDemoMode || !order.status.isActive || order.driverId == null) {
+      return;
+    }
+    _demoSimTimer?.cancel();
+    final targetLat = order.deliveryLat;
+    final targetLng = order.deliveryLng;
+    _demoSimTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (!mounted || _order == null || !_order!.status.isActive) {
+        timer.cancel();
+        return;
+      }
+      final currentLat =
+          _driverLoc?.latitude ?? (_order!.restaurantLat ?? AppConfig.defaultLat);
+      final currentLng =
+          _driverLoc?.longitude ?? (_order!.restaurantLng ?? AppConfig.defaultLng);
+      final nextLat = currentLat + (targetLat - currentLat) * 0.16;
+      final nextLng = currentLng + (targetLng - currentLng) * 0.16;
+      state.backend.updateDriverLocation(
+        driverId: order.driverId!,
+        orderId: order.id,
+        latitude: nextLat,
+        longitude: nextLng,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _locSub?.cancel();
+    _ordersSub?.cancel();
+    _demoSimTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _confirmReceived() async {
+    if (_order == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تأكيد استلام الطلبية'),
+        content: const Text(
+          'هل توصلت بطلبيتك كاملة؟ عند التأكيد سيتم إغلاق الطلب نهائياً لدى المطعم وعامل التوصيل.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('ليس بعد'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('نعم، توصلت بها'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _confirming = true);
+    try {
+      final updated = await context.read<AppState>().confirmDelivery(
+            orderId: _order!.id,
+            role: UserRole.customer,
+          );
+      if (!mounted) return;
+      setState(() => _order = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تأكيد الاستلام بنجاح. بالصحة والعافية!')),
+      );
+      _showRatingDialog();
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  Future<void> _showRatingDialog() async {
+    if (_order == null || _order!.customerRated) return;
+    int restaurantRating = 5;
+    int driverRating = 5;
+    final commentCtrl = TextEditingController();
+
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('قيّم تجربتك'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'تقييم المطعم والوجبة',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                StarRatingPicker(
+                  value: restaurantRating,
+                  onChanged: (v) => setModalState(() => restaurantRating = v),
+                ),
+                if (_order!.driverId != null) ...[
+                  const SizedBox(height: 10),
+                  const Text(
+                    'تقييم عامل التوصيل',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  StarRatingPicker(
+                    value: driverRating,
+                    onChanged: (v) => setModalState(() => driverRating = v),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: commentCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'أضف تعليقاً قصيراً (اختياري)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('لاحقاً'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('إرسال التقييم'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (submitted == true && mounted) {
+      final state = context.read<AppState>();
+      await state.backend.submitReview(
+        orderId: _order!.id,
+        targetType: 'restaurant',
+        targetId: _order!.restaurantId,
+        rating: restaurantRating,
+        comment: commentCtrl.text,
+      );
+      if (_order!.driverId != null) {
+        await state.backend.submitReview(
+          orderId: _order!.id,
+          targetType: 'driver',
+          targetId: _order!.driverId!,
+          rating: driverRating,
+          comment: commentCtrl.text,
+        );
+      }
+      await state.backend.markOrderRated(_order!.id);
+      if (mounted) {
+        setState(() => _order = _order!.copyWith(customerRated: true));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('شكراً لك على تقييمك!')),
+        );
+      }
+    }
+    commentCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = _order;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(order != null ? 'تتبع ${order.orderNumber}' : 'تتبع الطلب'),
+        actions: [
+          IconButton(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: order == null
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Live OpenStreetMap Tracker
+                  TrackingMapWidget(
+                    height: 290,
+                    restaurantPoint: LatLng(
+                      order.restaurantLat ?? AppConfig.defaultLat,
+                      order.restaurantLng ?? AppConfig.defaultLng,
+                    ),
+                    customerPoint: LatLng(order.deliveryLat, order.deliveryLng),
+                    driverPoint: _driverLoc != null
+                        ? LatLng(_driverLoc!.latitude, _driverLoc!.longitude)
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  // Status & ETA
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  order.status.arabicLabel,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              if (_driverLoc != null && order.status.isActive)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primarySoft,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.schedule_rounded,
+                                          size: 15, color: AppTheme.primary),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '~${LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))} د',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.primaryDark,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          OrderStatusStepper(status: order.status),
+                          if (order.status == OrderStatus.delivered &&
+                              order.confirmedByRole != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.successSoft,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.verified_rounded,
+                                      color: AppTheme.success, size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'تم تأكيد التسليم نهائياً من طرف: ${order.confirmedByRole == UserRole.customer ? 'الزبون' : 'عامل التوصيل'}',
+                                      style: const TextStyle(
+                                        color: AppTheme.success,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Driver card with DIRECT PHONE CALL (no chat)
+                  if (order.driverId != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            const CircleAvatar(
+                              radius: 24,
+                              backgroundColor: AppTheme.infoSoft,
+                              child: Icon(Icons.delivery_dining_rounded,
+                                  color: AppTheme.info, size: 26),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'عامل التوصيل',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppTheme.inkSecondary,
+                                    ),
+                                  ),
+                                  Text(
+                                    order.driverName ?? 'مندوب التوصيل',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTheme.success,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () => CallService.callPhone(
+                                  context, order.driverPhone ?? ''),
+                              icon: const Icon(Icons.phone_rounded, size: 18),
+                              label: const Text('اتصال'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  // Shared Delivery Confirmation button (Customer side)
+                  if (order.status.canConfirmDelivery) ...[
+                    const SizedBox(height: 14),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.success,
+                      ),
+                      onPressed: _confirming ? null : _confirmReceived,
+                      icon: const Icon(Icons.check_circle_rounded),
+                      label: Text(
+                        _confirming
+                            ? 'جاري التأكيد...'
+                            : 'توصلت بالطلبية — تأكيد الاستلام',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'يمكنك أنت أو عامل التوصيل تأكيد استلام الطلبية لإتمامها لدى الطرفين.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                  ],
+
+                  if (order.status == OrderStatus.delivered &&
+                      !order.customerRated) ...[
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _showRatingDialog,
+                      icon: const Icon(Icons.star_rounded),
+                      label: const Text('قيّم المطعم وعامل التوصيل'),
+                    ),
+                  ],
+
+                  const SizedBox(height: 14),
+                  // Restaurant info + Direct Call
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: AppTheme.primarySoft,
+                        child: Icon(Icons.storefront_rounded,
+                            color: AppTheme.primary),
+                      ),
+                      title: Text(
+                        order.restaurantName ?? 'المطعم',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(order.restaurantAddress ?? ''),
+                      trailing: IconButton.filledTonal(
+                        onPressed: () => CallService.callPhone(
+                            context, order.restaurantPhone ?? ''),
+                        icon: const Icon(Icons.phone_rounded,
+                            color: AppTheme.primary),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Order summary
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'تفاصيل الطلب',
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w800),
+                          ),
+                          const Divider(height: 18),
+                          ...order.items.map(
+                            (i) => Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text('${i.quantity}x ${i.mealName}'),
+                                  ),
+                                  Text(
+                                    AppConfig.formatPrice(i.lineTotal),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const Divider(height: 18),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'الإجمالي (دفع عند الاستلام)',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              Text(
+                                AppConfig.formatPrice(order.total),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+    );
+  }
+}

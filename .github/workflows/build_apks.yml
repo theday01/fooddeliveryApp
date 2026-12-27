@@ -1,0 +1,76 @@
+name: Build YALLA EAT APKs
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: YALLA EAT (Customer + Driver)
+            dir: customer_driver_app
+            project_name: yalla_eat_app
+            artifact_name: yalla-eat-customer-driver-apk
+            apk_filename: yalla-eat-customer-driver.apk
+          - label: YALLA EAT Partner (Restaurant)
+            dir: restaurant_app
+            project_name: yalla_eat_partner
+            artifact_name: yalla-eat-restaurant-partner-apk
+            apk_filename: yalla-eat-restaurant-partner.apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android shell for ${{ matrix.project_name }}
+        run: |
+          rm -rf /tmp/android_shell
+          flutter create --no-pub --platforms android --org com.yallaeat --project-name "${{ matrix.project_name }}" /tmp/android_shell
+          rm -rf "apps/${{ matrix.dir }}/android"
+          cp -r /tmp/android_shell/android "apps/${{ matrix.dir }}/android"
+          cp "apps/${{ matrix.dir }}/android_config/AndroidManifest.xml" "apps/${{ matrix.dir }}/android/app/src/main/AndroidManifest.xml"
+
+      - name: Resolve dependencies
+        working-directory: apps/${{ matrix.dir }}
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        working-directory: apps/${{ matrix.dir }}
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build Release APK
+        working-directory: apps/${{ matrix.dir }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/${{ matrix.apk_filename }}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: apps/${{ matrix.dir }}/build/app/outputs/flutter-apk/${{ matrix.apk_filename }}
+          retention-days: 30

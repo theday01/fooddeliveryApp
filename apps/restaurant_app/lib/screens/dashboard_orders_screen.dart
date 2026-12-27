@@ -1,0 +1,354 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:yalla_eat_core/yalla_eat_core.dart';
+
+import '../restaurant_state.dart';
+import 'order_detail_screen.dart';
+
+class DashboardOrdersScreen extends StatefulWidget {
+  const DashboardOrdersScreen({super.key});
+
+  @override
+  State<DashboardOrdersScreen> createState() => _DashboardOrdersScreenState();
+}
+
+class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
+  String _filter = 'all';
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<RestaurantState>();
+    final restaurant = state.restaurant;
+
+    final filtered = state.orders.where((o) {
+      if (_filter == 'new') return o.status == OrderStatus.pending;
+      if (_filter == 'preparing') {
+        return o.status == OrderStatus.confirmed ||
+            o.status == OrderStatus.preparing;
+      }
+      if (_filter == 'delivery') {
+        return o.status == OrderStatus.readyForPickup ||
+            o.status == OrderStatus.assigned ||
+            o.status == OrderStatus.onTheWay ||
+            o.status == OrderStatus.arrived;
+      }
+      if (_filter == 'done') return o.status == OrderStatus.delivered;
+      return true;
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              restaurant?.name ?? AppConfig.partnerAppName,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              (restaurant?.isOpen ?? true)
+                  ? 'مفتوح ويستقبل الطلبات'
+                  : 'مغلق مؤقتاً',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: (restaurant?.isOpen ?? true)
+                    ? AppTheme.success
+                    : AppTheme.accent,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: state.loadPartnerData,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: state.loadPartnerData,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // KPI Row
+            Row(
+              children: [
+                Expanded(
+                  child: _KpiCard(
+                    icon: Icons.notifications_active_rounded,
+                    color: AppTheme.amber,
+                    label: 'طلبات جديدة',
+                    value: '${state.pendingOrdersCount}',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _KpiCard(
+                    icon: Icons.delivery_dining_rounded,
+                    color: AppTheme.info,
+                    label: 'قيد التنفيذ',
+                    value: '${state.activeOrdersCount}',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _KpiCard(
+                    icon: Icons.restaurant_menu_rounded,
+                    color: AppTheme.primary,
+                    label: 'الوجبات',
+                    value: '${state.meals.length}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Card(
+              color: AppTheme.successSoft,
+              child: ListTile(
+                leading: const Icon(Icons.payments_rounded,
+                    color: AppTheme.success, size: 28),
+                title: const Text(
+                  'مبيعات الطلبات المسلمة',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                ),
+                trailing: Text(
+                  AppConfig.formatPrice(state.deliveredRevenue),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                    color: AppTheme.success,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Filters
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _FilterButton(
+                    label: 'الكل',
+                    selected: _filter == 'all',
+                    onTap: () => setState(() => _filter = 'all'),
+                  ),
+                  _FilterButton(
+                    label: 'جديدة',
+                    selected: _filter == 'new',
+                    onTap: () => setState(() => _filter = 'new'),
+                  ),
+                  _FilterButton(
+                    label: 'قيد التحضير',
+                    selected: _filter == 'preparing',
+                    onTap: () => setState(() => _filter = 'preparing'),
+                  ),
+                  _FilterButton(
+                    label: 'في التوصيل',
+                    selected: _filter == 'delivery',
+                    onTap: () => setState(() => _filter = 'delivery'),
+                  ),
+                  _FilterButton(
+                    label: 'مكتملة',
+                    selected: _filter == 'done',
+                    onTap: () => setState(() => _filter = 'done'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (filtered.isEmpty)
+              const EmptyStateView(
+                icon: Icons.inbox_outlined,
+                title: 'لا توجد طلبات في هذا القسم',
+                subtitle: 'ستظهر طلبات الزبناء هنا فور إرسالها.',
+              )
+            else
+              ...filtered.map(
+                (order) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _PartnerOrderCard(order: order),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerOrderCard extends StatelessWidget {
+  const _PartnerOrderCard({required this.order});
+
+  final OrderModel order;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.read<RestaurantState>();
+
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => PartnerOrderDetailScreen(orderId: order.id),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.orderNumber,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  OrderStatusBadge(status: order.status),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${order.customerName ?? 'زبون'} • ${order.items.length} وجبات • ${AppConfig.formatPrice(order.total)}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.inkSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                order.items.map((i) => '${i.quantity}x ${i.mealName}').join('، '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+              if (order.status == OrderStatus.pending) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 44),
+                        ),
+                        onPressed: () => state.updateOrderStatus(
+                          order.id,
+                          OrderStatus.preparing,
+                        ),
+                        icon: const Icon(Icons.check_rounded, size: 18),
+                        label: const Text('قبول وبدء التحضير'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.accent,
+                        side: const BorderSide(color: AppTheme.accent),
+                        minimumSize: const Size(84, 44),
+                      ),
+                      onPressed: () => state.updateOrderStatus(
+                        order.id,
+                        OrderStatus.cancelled,
+                      ),
+                      child: const Text('رفض'),
+                    ),
+                  ],
+                ),
+              ] else if (order.status == OrderStatus.confirmed ||
+                  order.status == OrderStatus.preparing) ...[
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.info,
+                    minimumSize: const Size(double.infinity, 44),
+                  ),
+                  onPressed: () => state.updateOrderStatus(
+                    order.id,
+                    OrderStatus.readyForPickup,
+                  ),
+                  icon: const Icon(Icons.delivery_dining_rounded, size: 18),
+                  label: const Text('جاهز — إرسال لعمال التوصيل'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KpiCard extends StatelessWidget {
+  const _KpiCard({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 22),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+            ),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppTheme.inkSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: ChoiceChip(
+        selected: selected,
+        onSelected: (_) => onTap(),
+        label: Text(label),
+      ),
+    );
+  }
+}
