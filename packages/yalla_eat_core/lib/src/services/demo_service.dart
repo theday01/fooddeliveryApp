@@ -802,7 +802,12 @@ class DemoBackendService implements BackendService {
 
   @override
   Future<List<OrderModel>> getAvailableOrdersForDriver() async => _orders
-      .where((o) => o.status == OrderStatus.readyForPickup && o.driverId == null)
+      .where((o) =>
+          o.driverId == null &&
+          (o.status == OrderStatus.pending ||
+              o.status == OrderStatus.confirmed ||
+              o.status == OrderStatus.preparing ||
+              o.status == OrderStatus.readyForPickup))
       .toList();
 
   @override

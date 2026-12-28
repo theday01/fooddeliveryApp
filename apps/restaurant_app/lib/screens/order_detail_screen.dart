@@ -156,8 +156,9 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           const SizedBox(height: 4),
                           Text(
                             order.deliveryAddress,
-                            style: const TextStyle(
-                                color: AppTheme.inkSecondary, fontSize: 13),
+                            style: TextStyle(
+                                color: AppTheme.textSecondary(context),
+                                fontSize: 13),
                           ),
                           if (order.notes.isNotEmpty) ...[
                             const SizedBox(height: 6),

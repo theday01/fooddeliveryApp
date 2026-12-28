@@ -428,7 +428,12 @@ class SupabaseBackendService implements BackendService {
     final rows = await _client
         .from('orders')
         .select()
-        .eq('status', OrderStatus.readyForPickup.dbValue)
+        .inFilter('status', [
+          OrderStatus.pending.dbValue,
+          OrderStatus.confirmed.dbValue,
+          OrderStatus.preparing.dbValue,
+          OrderStatus.readyForPickup.dbValue,
+        ])
         .isFilter('driver_id', null)
         .order('created_at', ascending: false);
     return _hydrateOrders(rows);
@@ -484,11 +489,21 @@ class SupabaseBackendService implements BackendService {
     required String orderId,
     required String driverId,
   }) async {
+    final existing = await _client
+        .from('orders')
+        .select('status')
+        .eq('id', orderId)
+        .maybeSingle();
+    final currentStatus = OrderStatus.fromDb(existing?['status'] as String?);
+    final nextStatus = currentStatus == OrderStatus.readyForPickup
+        ? OrderStatus.onTheWay
+        : OrderStatus.assigned;
+
     final row = await _client
         .from('orders')
         .update({
           'driver_id': driverId,
-          'status': OrderStatus.onTheWay.dbValue,
+          'status': nextStatus.dbValue,
         })
         .eq('id', orderId)
         .isFilter('driver_id', null)

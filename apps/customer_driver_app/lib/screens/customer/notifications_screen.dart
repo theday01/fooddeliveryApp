@@ -37,7 +37,9 @@ class NotificationsScreen extends StatelessWidget {
               itemBuilder: (_, idx) {
                 final n = items[idx];
                 return Card(
-                  color: n.isRead ? AppTheme.surface : AppTheme.primarySoft,
+                  color: n.isRead
+                      ? AppTheme.cardColor(context)
+                      : AppTheme.softPrimary(context),
                   child: ListTile(
                     onTap: () {
                       state.markNotificationRead(n.id);
@@ -52,11 +54,13 @@ class NotificationsScreen extends StatelessWidget {
                     },
                     leading: CircleAvatar(
                       backgroundColor: n.isRead
-                          ? AppTheme.surfaceMuted
+                          ? AppTheme.mutedSurface(context)
                           : AppTheme.primary,
                       child: Icon(
                         Icons.notifications_active_rounded,
-                        color: n.isRead ? AppTheme.inkSecondary : Colors.white,
+                        color: n.isRead
+                            ? AppTheme.textSecondary(context)
+                            : Colors.white,
                         size: 20,
                       ),
                     ),

@@ -302,7 +302,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primarySoft,
+                                    color: AppTheme.softPrimary(context),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Row(
@@ -315,7 +315,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                         '~${LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))} د',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
-                                          color: AppTheme.primaryDark,
+                                          color: AppTheme.primary,
                                           fontSize: 12.5,
                                         ),
                                       ),
@@ -332,7 +332,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AppTheme.successSoft,
+                                color: AppTheme.softSuccess(context),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -367,10 +367,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            const CircleAvatar(
+                            CircleAvatar(
                               radius: 24,
-                              backgroundColor: AppTheme.infoSoft,
-                              child: Icon(Icons.delivery_dining_rounded,
+                              backgroundColor: AppTheme.softInfo(context),
+                              child: const Icon(Icons.delivery_dining_rounded,
                                   color: AppTheme.info, size: 26),
                             ),
                             const SizedBox(width: 12),
@@ -378,11 +378,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'عامل التوصيل',
                                     style: TextStyle(
                                       fontSize: 11.5,
-                                      color: AppTheme.inkSecondary,
+                                      color: AppTheme.textSecondary(context),
                                     ),
                                   ),
                                   Text(
@@ -426,12 +426,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'يمكنك أنت أو عامل التوصيل تأكيد استلام الطلبية لإتمامها لدى الطرفين.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.inkSecondary,
+                        color: AppTheme.textSecondary(context),
                       ),
                     ),
                   ],
@@ -450,9 +450,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   // Restaurant info + Direct Call
                   Card(
                     child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: AppTheme.primarySoft,
-                        child: Icon(Icons.storefront_rounded,
+                      leading: CircleAvatar(
+                        backgroundColor: AppTheme.softPrimary(context),
+                        child: const Icon(Icons.storefront_rounded,
                             color: AppTheme.primary),
                       ),
                       title: Text(

@@ -25,7 +25,7 @@ class DriverHistoryScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: Card(
-                  color: AppTheme.primarySoft,
+                  color: AppTheme.softPrimary(context),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -52,7 +52,7 @@ class DriverHistoryScreen extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Card(
-                  color: AppTheme.successSoft,
+                  color: AppTheme.softSuccess(context),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -97,9 +97,9 @@ class DriverHistoryScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: AppTheme.successSoft,
-                      child: Icon(Icons.check_circle_rounded,
+                    leading: CircleAvatar(
+                      backgroundColor: AppTheme.softSuccess(context),
+                      child: const Icon(Icons.check_circle_rounded,
                           color: AppTheme.success),
                     ),
                     title: Text(

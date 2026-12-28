@@ -62,9 +62,9 @@ class CustomerOrdersScreen extends StatelessWidget {
                             const SizedBox(height: 6),
                             Text(
                               'رقم الطلب: ${order.orderNumber} • ${order.items.length} وجبات',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12.5,
-                                color: AppTheme.inkSecondary,
+                                color: AppTheme.textSecondary(context),
                               ),
                             ),
                             const SizedBox(height: 10),

@@ -262,12 +262,12 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'يشترك الزبون والسائق في نفس حالة التسليم: أي طرف يؤكد الاستلام يغلق الطلب لدى الجميع.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.inkSecondary,
+                      color: AppTheme.textSecondary(context),
                     ),
                   ),
                 ],
@@ -295,7 +295,11 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: highlight ? AppTheme.primary : AppTheme.inkSecondary),
+        Icon(icon,
+            size: 18,
+            color: highlight
+                ? AppTheme.primary
+                : AppTheme.textSecondary(context)),
         const SizedBox(width: 8),
         Expanded(
           child: RichText(
@@ -304,16 +308,18 @@ class _InfoRow extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '$label: ',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.inkSecondary,
+                    color: AppTheme.textSecondary(context),
                   ),
                 ),
                 TextSpan(
                   text: value,
                   style: TextStyle(
                     fontWeight: highlight ? FontWeight.w900 : FontWeight.w600,
-                    color: highlight ? AppTheme.primary : AppTheme.ink,
+                    color: highlight
+                        ? AppTheme.primary
+                        : AppTheme.textPrimary(context),
                   ),
                 ),
               ],

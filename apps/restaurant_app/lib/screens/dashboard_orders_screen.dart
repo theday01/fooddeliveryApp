@@ -104,7 +104,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
             ),
             const SizedBox(height: 12),
             Card(
-              color: AppTheme.successSoft,
+              color: AppTheme.softSuccess(context),
               child: ListTile(
                 leading: const Icon(Icons.payments_rounded,
                     color: AppTheme.success, size: 28),
@@ -218,9 +218,9 @@ class _PartnerOrderCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 '${order.customerName ?? 'زبون'} • ${order.items.length} وجبات • ${AppConfig.formatPrice(order.total)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.inkSecondary,
+                  color: AppTheme.textSecondary(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -316,9 +316,9 @@ class _KpiCard extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.inkSecondary,
+                color: AppTheme.textSecondary(context),
                 fontWeight: FontWeight.w600,
               ),
             ),

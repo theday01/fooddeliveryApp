@@ -24,6 +24,11 @@ class AppState extends ChangeNotifier {
   List<OrderModel> driverOrders = [];
   List<AppNotification> notifications = [];
 
+  // Driver geographic range (same-city / radius filtering)
+  double driverRadiusKm = 15.0;
+  LatLng? driverGpsLocation;
+  String? driverLocationLabel;
+
   // Cart (no coupons)
   Restaurant? cartRestaurant;
   final List<CartItem> cartItems = [];
@@ -38,6 +43,55 @@ class AppState extends ChangeNotifier {
       return LatLng(user!.defaultLat!, user!.defaultLng!);
     }
     return const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
+  }
+
+  LatLng get activeDriverLocation => driverGpsLocation ?? activeUserLocation;
+
+  /// Only returns unassigned active orders where BOTH restaurant & customer
+  /// lie within [driverRadiusKm] of the driver (prevents cross-city deliveries).
+  List<({OrderModel order, double toRestaurantKm, double toCustomerKm})>
+      get nearbyDriverOrders {
+    final drv = activeDriverLocation;
+    final list = <({OrderModel order, double toRestaurantKm, double toCustomerKm})>[];
+    for (final o in availableOrders) {
+      final restPt = LatLng(
+        o.restaurantLat ?? AppConfig.defaultLat,
+        o.restaurantLng ?? AppConfig.defaultLng,
+      );
+      final custPt = LatLng(o.deliveryLat, o.deliveryLng);
+      final toRest = LocationService.distanceKm(drv, restPt);
+      final toCust = LocationService.distanceKm(drv, custPt);
+      if (toRest <= driverRadiusKm && toCust <= driverRadiusKm) {
+        list.add((order: o, toRestaurantKm: toRest, toCustomerKm: toCust));
+      }
+    }
+    list.sort((a, b) {
+      // Ready orders first, then closest restaurant
+      final aReady = a.order.status == OrderStatus.readyForPickup ? 0 : 1;
+      final bReady = b.order.status == OrderStatus.readyForPickup ? 0 : 1;
+      if (aReady != bReady) return aReady.compareTo(bReady);
+      return a.toRestaurantKm.compareTo(b.toRestaurantKm);
+    });
+    return list;
+  }
+
+  int get outOfRangeDriverOrdersCount =>
+      (availableOrders.length - nearbyDriverOrders.length).clamp(0, 9999);
+
+  void setDriverRadiusKm(double km) {
+    driverRadiusKm = km;
+    notifyListeners();
+  }
+
+  Future<GpsLocationResult> refreshDriverGpsLocation() async {
+    final res = await LocationService.detectLocation();
+    if (res.isRealGps) {
+      driverGpsLocation = res.point;
+      final label = await SmartGeocodingService.reverseGeocode(res.point);
+      driverLocationLabel = label;
+      notifyListeners();
+    }
+    return res;
   }
 
   String get activeUserAddress {

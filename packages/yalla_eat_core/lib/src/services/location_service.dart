@@ -7,17 +7,21 @@ class GpsLocationResult {
   const GpsLocationResult({
     required this.point,
     required this.isRealGps,
+    this.accuracyMeters,
     this.errorMessage,
   });
 
   final LatLng point;
   final bool isRealGps;
+  final double? accuracyMeters;
   final String? errorMessage;
 }
 
 class LocationService {
   LocationService._();
 
+  /// Requests highest possible GPS accuracy (never returns stale coarse
+  /// coordinates silently as "exact").
   static Future<GpsLocationResult> detectLocation() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -36,7 +40,8 @@ class LocationService {
           return const GpsLocationResult(
             point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
             isRealGps: false,
-            errorMessage: 'تم رفض صلاحية الموقع. اسمح بالوصول للبحث عن المطاعم القريبة.',
+            errorMessage:
+                'تم رفض صلاحية الموقع. اسمح بالوصول لتحديد الموقع بدقة.',
           );
         }
       }
@@ -49,21 +54,50 @@ class LocationService {
         );
       }
 
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 8),
-        ),
-      );
+      Position position;
+      try {
+        // First request best-precision fix (GPS satellite)
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.bestForNavigation,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } catch (_) {
+        // Fallback to high-accuracy fix if navigation lock times out indoors
+        try {
+          position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.high,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+        } catch (_) {
+          final last = await Geolocator.getLastKnownPosition();
+          if (last != null) {
+            return GpsLocationResult(
+              point: LatLng(last.latitude, last.longitude),
+              isRealGps: true,
+              accuracyMeters: last.accuracy,
+              errorMessage:
+                  'تم استخدام آخر موقع محفوظ (دقة تقريبية ±${last.accuracy.round()} م). حرّك الدبوس إن لزم.',
+            );
+          }
+          rethrow;
+        }
+      }
+
       return GpsLocationResult(
         point: LatLng(position.latitude, position.longitude),
         isRealGps: true,
+        accuracyMeters: position.accuracy,
       );
     } catch (_) {
       return const GpsLocationResult(
         point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
         isRealGps: false,
-        errorMessage: 'تعذر الحصول على الموقع حالياً. تأكد من تفعيل GPS.',
+        errorMessage:
+            'تعذر الحصول على إشارة GPS حالياً. تأكد من تفعيل الموقع أو حرّك الخريطة يدوياً.',
       );
     }
   }

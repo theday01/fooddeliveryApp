@@ -22,19 +22,18 @@ class PlaceSuggestion {
       subtitle.isNotEmpty ? '$title، $subtitle' : title;
 }
 
-/// Smart geocoding & fuzzy landmark search (free OpenStreetMap Nominatim API
-/// combined with rich Arabic/Darija/French/English landmark aliases in Morocco).
+/// High-accuracy smart geocoding & fuzzy landmark search (OpenStreetMap Nominatim
+/// biased around current map center + rich Arabic/Darija/French/English landmarks).
 class SmartGeocodingService {
   SmartGeocodingService._();
 
   static const _headers = {
-    'User-Agent': 'YallaEatDeliveryApp/2.0 (contact@yallaeat.ma)',
+    'User-Agent': 'YallaEatDeliveryApp/2.2 (contact@yallaeat.ma)',
     'Accept-Language': 'ar,fr,en',
   };
 
-  /// Built-in fuzzy landmarks so approximate descriptions, Darija words, and
-  /// spelling variants work accurately even on weak networks.
-  static const List<({String title, String subtitle, LatLng point, List<String> aliases})>
+  static const List<
+      ({String title, String subtitle, LatLng point, List<String> aliases})>
       _localLandmarks = [
     (
       title: 'المعاريف - توين سنتر',
@@ -82,13 +81,13 @@ class SmartGeocodingService {
       title: 'حي الألفة',
       subtitle: 'الدار البيضاء',
       point: LatLng(33.5498, -7.6652),
-      aliases: ['الالفة', 'الألفة', 'الولفة', 'oulfa', 'دوار'],
+      aliases: ['الالفة', 'الألفة', 'الولفة', 'oulfa'],
     ),
     (
       title: 'سيدي معروف - كازا نيرشور',
       subtitle: 'الدار البيضاء',
       point: LatLng(33.5270, -7.6460),
-      aliases: ['سيدي معروف', 'sidi maarouf', 'كازانيرشور', 'casanearshore', 'تك نو بارك', 'technopark', 'تكنوبارك'],
+      aliases: ['سيدي معروف', 'sidi maarouf', 'كازانيرشور', 'casanearshore', 'technopark', 'تكنوبارك'],
     ),
     (
       title: 'حي السلامة - مولاي رشيد',
@@ -112,7 +111,7 @@ class SmartGeocodingService {
       title: 'حي درب السلطان',
       subtitle: 'الدار البيضاء',
       point: LatLng(33.5738, -7.6063),
-      aliases: ['درب السلطان', 'derb sultan', 'الگراج علال', 'كراج علال', 'قريعة', 'القريعة'],
+      aliases: ['درب السلطان', 'derb sultan', 'كراج علال', 'قريعة', 'القريعة'],
     ),
     (
       title: 'محطة كازا فواياجور',
@@ -125,6 +124,18 @@ class SmartGeocodingService {
       subtitle: 'الرباط',
       point: LatLng(33.9985, -6.8498),
       aliases: ['الرباط', 'رباط', 'rabat', 'أكدال', 'اكدال', 'agdal', 'حسان', 'hassan'],
+    ),
+    (
+      title: 'سلا - وسط المدينة',
+      subtitle: 'سلا',
+      point: LatLng(34.0531, -6.7985),
+      aliases: ['سلا', 'sale', 'تابريكت', 'بطانة', 'حي السلام سلا'],
+    ),
+    (
+      title: 'المحمدية - وسط المدينة',
+      subtitle: 'المحمدية',
+      point: LatLng(33.6866, -7.3829),
+      aliases: ['المحمدية', 'محمدية', 'mohammedia', 'بلاز', 'القصبة'],
     ),
     (
       title: 'مراكش - جليز',
@@ -150,9 +161,32 @@ class SmartGeocodingService {
       point: LatLng(30.4278, -9.5981),
       aliases: ['اكادير', 'أكادير', 'agadir', 'تالبورجت', 'مارينا اكادير'],
     ),
+    (
+      title: 'القنيطرة - وسط المدينة',
+      subtitle: 'القنيطرة',
+      point: LatLng(34.2610, -6.5802),
+      aliases: ['القنيطرة', 'قنيطرة', 'kenitra', 'مهدية'],
+    ),
+    (
+      title: 'مكناس - حمرية',
+      subtitle: 'مكناس',
+      point: LatLng(33.8935, -5.5473),
+      aliases: ['مكناس', 'meknes', 'حمرية', 'hamria'],
+    ),
+    (
+      title: 'وجدة - وسط المدينة',
+      subtitle: 'وجدة',
+      point: LatLng(34.6814, -1.9086),
+      aliases: ['وجدة', 'oujda'],
+    ),
+    (
+      title: 'تطوان - وسط المدينة',
+      subtitle: 'تطوان',
+      point: LatLng(35.5889, -5.3626),
+      aliases: ['تطوان', 'tetouan', 'مارتيل', 'martil'],
+    ),
   ];
 
-  /// Strip common vague/dialect prefixes like "قرب", "حدا", "بجانب", "près de", "near".
   static String _cleanVagueQuery(String raw) {
     var q = SmartSearchService.normalize(raw);
     const fillers = [
@@ -168,15 +202,96 @@ class SmartGeocodingService {
     return q;
   }
 
-  static Future<List<PlaceSuggestion>> search(String rawQuery) async {
+  static Future<List<PlaceSuggestion>> search(
+    String rawQuery, {
+    LatLng? biasCenter,
+  }) async {
     final trimmed = rawQuery.trim();
     if (trimmed.isEmpty) return [];
 
     final normQuery = SmartSearchService.normalize(trimmed);
     final cleanedQuery = _cleanVagueQuery(trimmed);
     final results = <PlaceSuggestion>[];
+    final seen = <String>{};
 
-    // 1. Check smart local aliases first (instant + handles Darija/vague queries)
+    // 1. Live OpenStreetMap Nominatim results first (most precise streets/buildings)
+    final searchTerm = cleanedQuery.isNotEmpty ? cleanedQuery : trimmed;
+    try {
+      final params = <String, String>{
+        'q': searchTerm,
+        'format': 'jsonv2',
+        'addressdetails': '1',
+        'limit': '8',
+        'countrycodes': 'ma',
+      };
+      if (biasCenter != null) {
+        final left = biasCenter.longitude - 0.35;
+        final right = biasCenter.longitude + 0.35;
+        final top = biasCenter.latitude + 0.35;
+        final bottom = biasCenter.latitude - 0.35;
+        params['viewbox'] = '$left,$top,$right,$bottom';
+        params['bounded'] = '0';
+      }
+      final uri = Uri.https('nominatim.openstreetmap.org', '/search', params);
+      final resp = await http
+          .get(uri, headers: _headers)
+          .timeout(const Duration(seconds: 7));
+
+      if (resp.statusCode == 200) {
+        final decoded = jsonDecode(resp.body);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is! Map) continue;
+            final lat = double.tryParse(item['lat']?.toString() ?? '');
+            final lon = double.tryParse(item['lon']?.toString() ?? '');
+            if (lat == null || lon == null) continue;
+            final key = '${lat.toStringAsFixed(3)}_${lon.toStringAsFixed(3)}';
+            if (seen.contains(key)) continue;
+            seen.add(key);
+
+            final addr = item['address'];
+            String title = '';
+            String subtitle = '';
+            if (addr is Map) {
+              final road = (addr['road'] ?? addr['pedestrian'] ?? '').toString();
+              final suburb = (addr['suburb'] ??
+                      addr['neighbourhood'] ??
+                      addr['quarter'] ??
+                      '')
+                  .toString();
+              final city = (addr['city'] ??
+                      addr['town'] ??
+                      addr['village'] ??
+                      addr['state'] ??
+                      '')
+                  .toString();
+              final placeName = (item['name'] ?? '').toString().trim();
+              title = placeName.isNotEmpty
+                  ? placeName
+                  : (road.isNotEmpty ? road : (suburb.isNotEmpty ? suburb : city));
+              subtitle = [
+                if (road.isNotEmpty && road != title) road,
+                if (suburb.isNotEmpty && suburb != title) suburb,
+                if (city.isNotEmpty && city != title) city,
+              ].join('، ');
+            } else {
+              final display = (item['display_name'] ?? '').toString();
+              final parts = display.split(',').map((e) => e.trim()).toList();
+              title = parts.isNotEmpty ? parts.first : display;
+              subtitle = parts.skip(1).take(2).join('، ');
+            }
+
+            results.add(PlaceSuggestion(
+              title: title,
+              subtitle: subtitle,
+              point: LatLng(lat, lon),
+            ));
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 2. Append smart local landmarks (handles Moroccan Darija & vague queries)
     for (final lm in _localLandmarks) {
       final haystack = SmartSearchService.normalize(
         '${lm.title} ${lm.subtitle} ${lm.aliases.join(' ')}',
@@ -189,53 +304,18 @@ class SmartGeocodingService {
                 (normQuery.contains(na) || cleanedQuery.contains(na));
           });
       if (hit) {
-        results.add(PlaceSuggestion(
-          title: lm.title,
-          subtitle: lm.subtitle,
-          point: lm.point,
-          isLocalAlias: true,
-        ));
-      }
-    }
-
-    // 2. Query OpenStreetMap Nominatim for precise streets/places worldwide
-    final searchTerm = cleanedQuery.isNotEmpty ? cleanedQuery : trimmed;
-    try {
-      final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
-        'q': searchTerm,
-        'format': 'jsonv2',
-        'addressdetails': '1',
-        'limit': '6',
-        'countrycodes': 'ma',
-      });
-      final resp = await http
-          .get(uri, headers: _headers)
-          .timeout(const Duration(seconds: 6));
-
-      if (resp.statusCode == 200) {
-        final decoded = jsonDecode(resp.body);
-        if (decoded is List) {
-          for (final item in decoded) {
-            if (item is! Map) continue;
-            final lat = double.tryParse(item['lat']?.toString() ?? '');
-            final lon = double.tryParse(item['lon']?.toString() ?? '');
-            if (lat == null || lon == null) continue;
-            final display = (item['display_name'] ?? '').toString();
-            final parts = display.split(',').map((e) => e.trim()).toList();
-            final title = (item['name']?.toString().trim().isNotEmpty ?? false)
-                ? item['name'].toString().trim()
-                : (parts.isNotEmpty ? parts.first : display);
-            final subtitle = parts.skip(1).take(2).join('، ');
-            results.add(PlaceSuggestion(
-              title: title,
-              subtitle: subtitle,
-              point: LatLng(lat, lon),
-            ));
-          }
+        final key =
+            '${lm.point.latitude.toStringAsFixed(3)}_${lm.point.longitude.toStringAsFixed(3)}';
+        if (!seen.contains(key)) {
+          seen.add(key);
+          results.add(PlaceSuggestion(
+            title: lm.title,
+            subtitle: lm.subtitle,
+            point: lm.point,
+            isLocalAlias: true,
+          ));
         }
       }
-    } catch (_) {
-      // Silently rely on local matches when offline or timed out.
     }
 
     return results.take(8).toList();
@@ -244,28 +324,35 @@ class SmartGeocodingService {
   static Future<String> reverseGeocode(LatLng point) async {
     try {
       final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
-        'lat': point.latitude.toString(),
-        'lon': point.longitude.toString(),
+        'lat': point.latitude.toStringAsFixed(6),
+        'lon': point.longitude.toStringAsFixed(6),
         'format': 'jsonv2',
-        'zoom': '17',
+        'zoom': '18',
+        'addressdetails': '1',
       });
       final resp = await http
           .get(uri, headers: _headers)
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 6));
       if (resp.statusCode == 200) {
         final decoded = jsonDecode(resp.body);
         if (decoded is Map) {
           final addr = decoded['address'];
           if (addr is Map) {
+            final house = (addr['house_number'] ?? '').toString();
             final road = (addr['road'] ?? addr['pedestrian'] ?? '').toString();
+            final roadLine = [road, house].where((e) => e.trim().isNotEmpty).join(' ');
             final area = (addr['suburb'] ??
                     addr['neighbourhood'] ??
                     addr['quarter'] ??
                     '')
                 .toString();
-            final city =
-                (addr['city'] ?? addr['town'] ?? addr['state'] ?? '').toString();
-            final parts = [road, area, city]
+            final city = (addr['city'] ??
+                    addr['town'] ??
+                    addr['village'] ??
+                    addr['state'] ??
+                    '')
+                .toString();
+            final parts = [roadLine, area, city]
                 .where((p) => p.trim().isNotEmpty)
                 .toList();
             if (parts.isNotEmpty) return parts.join('، ');
@@ -278,6 +365,6 @@ class SmartGeocodingService {
       }
     } catch (_) {}
 
-    return '${point.latitude.toStringAsFixed(4)}, ${point.longitude.toStringAsFixed(4)}';
+    return '${point.latitude.toStringAsFixed(5)}, ${point.longitude.toStringAsFixed(5)}';
   }
 }

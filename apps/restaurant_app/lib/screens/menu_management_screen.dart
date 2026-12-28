@@ -151,7 +151,7 @@ class MenuManagementScreen extends StatelessWidget {
                                       fontWeight: FontWeight.w600,
                                       color: meal.isAvailable
                                           ? AppTheme.success
-                                          : AppTheme.inkSecondary,
+                                          : AppTheme.textSecondary(context),
                                     ),
                                   ),
                                 ],

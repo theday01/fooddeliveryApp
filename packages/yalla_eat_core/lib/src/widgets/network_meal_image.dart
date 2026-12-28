@@ -24,7 +24,7 @@ class NetworkMealImage extends StatelessWidget {
           width: width,
           height: height,
           decoration: BoxDecoration(
-            color: AppTheme.primarySoft,
+            color: AppTheme.softPrimary(context),
             borderRadius: BorderRadius.circular(borderRadius),
           ),
           child: Icon(
@@ -51,7 +51,7 @@ class NetworkMealImage extends StatelessWidget {
           return Container(
             width: width,
             height: height,
-            color: AppTheme.surfaceMuted,
+            color: AppTheme.mutedSurface(context),
             child: const Center(
               child: SizedBox(
                 width: 20,

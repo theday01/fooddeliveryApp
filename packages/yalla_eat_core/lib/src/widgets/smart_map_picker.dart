@@ -8,7 +8,6 @@ import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../services/location_service.dart';
 import '../services/smart_geocoding_service.dart';
-import 'tracking_map.dart';
 
 class SelectedPlace {
   const SelectedPlace({
@@ -20,17 +19,18 @@ class SelectedPlace {
   final String address;
 }
 
-/// Smart OpenStreetMap picker with:
-/// - Multi-dialect/fuzzy landmark search (Arabic, Darija, French, English)
-/// - One-tap GPS auto-locate with permission check
-/// - Interactive tap-to-pin map with reverse geocoding
+/// High-precision crosshair OpenStreetMap picker (like Uber / Glovo / Google Maps):
+/// - Fixed center pin eliminates tap-offset errors completely
+/// - Smooth pan/drag + tap-to-jump + zoom (+/-) controls
+/// - Biased Nominatim + Darija/Arabic/French/English smart search
+/// - High-accuracy GPS lock showing live accuracy in meters (±X م)
 class SmartMapPicker extends StatefulWidget {
   const SmartMapPicker({
     super.key,
     required this.initialPoint,
     this.initialAddress = '',
     required this.onChanged,
-    this.mapHeight = 250,
+    this.mapHeight = 270,
   });
 
   final LatLng initialPoint;
@@ -47,11 +47,14 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
   late final TextEditingController _searchCtrl;
   late LatLng _point;
   String _resolvedAddress = '';
+  double? _gpsAccuracy;
   List<PlaceSuggestion> _suggestions = [];
   bool _searching = false;
   bool _locating = false;
   bool _resolving = false;
-  Timer? _debounce;
+  bool _suppressNextMoveEvent = false;
+  Timer? _searchDebounce;
+  Timer? _reverseDebounce;
 
   @override
   void initState() {
@@ -63,13 +66,14 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _searchDebounce?.cancel();
+    _reverseDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String value) {
-    _debounce?.cancel();
+    _searchDebounce?.cancel();
     if (value.trim().length < 2) {
       setState(() {
         _suggestions = [];
@@ -77,10 +81,13 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
       });
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () async {
       if (!mounted) return;
       setState(() => _searching = true);
-      final found = await SmartGeocodingService.search(value);
+      final found = await SmartGeocodingService.search(
+        value,
+        biasCenter: _point,
+      );
       if (!mounted) return;
       setState(() {
         _suggestions = found;
@@ -91,14 +98,31 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
 
   void _selectSuggestion(PlaceSuggestion s) {
     FocusScope.of(context).unfocus();
+    _suppressNextMoveEvent = true;
     setState(() {
       _point = s.point;
       _resolvedAddress = s.fullAddress;
       _searchCtrl.text = s.fullAddress;
       _suggestions = [];
+      _gpsAccuracy = null;
     });
-    _mapCtrl.move(s.point, 15.2);
+    _mapCtrl.move(s.point, 16.5);
     widget.onChanged(SelectedPlace(point: _point, address: _resolvedAddress));
+  }
+
+  void _onMapPositionChanged(MapCamera camera, bool hasGesture) {
+    if (!hasGesture) return;
+    if (_suppressNextMoveEvent) {
+      _suppressNextMoveEvent = false;
+      return;
+    }
+    _point = camera.center;
+    _gpsAccuracy = null;
+    _reverseDebounce?.cancel();
+    _reverseDebounce = Timer(const Duration(milliseconds: 550), () async {
+      if (!mounted) return;
+      await _resolveCenterAddress(_point);
+    });
   }
 
   Future<void> _onMapTap(LatLng pt) async {
@@ -106,16 +130,21 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
     setState(() {
       _point = pt;
       _suggestions = [];
-      _resolving = true;
+      _gpsAccuracy = null;
     });
+    _mapCtrl.move(pt, _mapCtrl.camera.zoom < 15.5 ? 16.0 : _mapCtrl.camera.zoom);
+    await _resolveCenterAddress(pt);
+  }
+
+  Future<void> _resolveCenterAddress(LatLng pt) async {
+    setState(() => _resolving = true);
     final addr = await SmartGeocodingService.reverseGeocode(pt);
     if (!mounted) return;
     setState(() {
       _resolvedAddress = addr;
-      _searchCtrl.text = addr;
       _resolving = false;
     });
-    widget.onChanged(SelectedPlace(point: _point, address: _resolvedAddress));
+    widget.onChanged(SelectedPlace(point: pt, address: addr));
   }
 
   Future<void> _locateGps() async {
@@ -126,23 +155,37 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
     });
     final res = await LocationService.detectLocation();
     if (!mounted) return;
-    if (!res.isRealGps && res.errorMessage != null) {
+    if (!res.isRealGps) {
       setState(() => _locating = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res.errorMessage!)),
-      );
+      if (res.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.errorMessage!)),
+        );
+      }
       return;
     }
+    _suppressNextMoveEvent = true;
+    _point = res.point;
+    _gpsAccuracy = res.accuracyMeters;
+    _mapCtrl.move(res.point, 17.0);
     final addr = await SmartGeocodingService.reverseGeocode(res.point);
     if (!mounted) return;
     setState(() {
-      _point = res.point;
       _resolvedAddress = addr;
       _searchCtrl.text = addr;
       _locating = false;
     });
-    _mapCtrl.move(res.point, 15.6);
     widget.onChanged(SelectedPlace(point: _point, address: _resolvedAddress));
+    if (res.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.errorMessage!)),
+      );
+    }
+  }
+
+  void _zoomBy(double delta) {
+    final nextZoom = (_mapCtrl.camera.zoom + delta).clamp(5.0, 19.0);
+    _mapCtrl.move(_mapCtrl.camera.center, nextZoom);
   }
 
   @override
@@ -158,7 +201,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                 controller: _searchCtrl,
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
-                  hintText: 'ابحث بوصف أو مكان قريب (مثال: حدا توين سنتر، Maarif...)',
+                  hintText: 'ابحث بوصف أو شارع أو مكان قريب (مثال: المعاريف، Maarif...)',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searching
                       ? const Padding(
@@ -193,7 +236,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                   ),
                 ),
                 onPressed: _locating ? null : _locateGps,
-                tooltip: 'تحديد موقعي عبر GPS',
+                tooltip: 'تحديد موقعي بدقة عبر GPS',
                 icon: _locating
                     ? const SizedBox(
                         width: 18,
@@ -214,15 +257,15 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
         if (_suggestions.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 6),
-            constraints: const BoxConstraints(maxHeight: 210),
+            constraints: const BoxConstraints(maxHeight: 220),
             decoration: BoxDecoration(
               color: AppTheme.cardColor(context),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppTheme.borderColor(context)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withAlpha(24),
-                  blurRadius: 10,
+                  color: Colors.black.withAlpha(32),
+                  blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -263,68 +306,218 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
           ),
 
         const SizedBox(height: 10),
-        Stack(
-          children: [
-            TrackingMapWidget(
-              mapController: _mapCtrl,
-              height: widget.mapHeight,
-              pickedPoint: _point,
-              onTapLocation: _onMapTap,
-              zoom: 14.2,
+
+        // Fixed Crosshair Map (EXACT center coordinate — zero pin offset error)
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            height: widget.mapHeight,
+            decoration: BoxDecoration(
+              border: Border.all(color: AppTheme.borderColor(context)),
+              borderRadius: BorderRadius.circular(18),
             ),
-            if (_resolving)
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardColor(context).withAlpha(235),
-                    borderRadius: BorderRadius.circular(10),
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: _mapCtrl,
+                  options: MapOptions(
+                    initialCenter: _point,
+                    initialZoom: 15.6,
+                    onPositionChanged: _onMapPositionChanged,
+                    onTap: (_, latLng) => _onMapTap(latLng),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.yallaeat.delivery',
+                      maxZoom: 19,
+                    ),
+                  ],
+                ),
+
+                // Exact dead-center crosshair pin (tip sits precisely on center)
+                IgnorePointer(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 36),
+                          child: const Icon(
+                            Icons.location_on_rounded,
+                            color: AppTheme.accent,
+                            size: 46,
+                            shadows: [
+                              Shadow(color: Colors.black45, blurRadius: 8),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // Small precision dot directly under exact center coordinate
+                IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
-                      SizedBox(width: 6),
-                      Text(
-                        'جاري قراءة العنوان...',
-                        style: TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+
+                // Zoom controls (+ / -)
+                Positioned(
+                  right: 10,
+                  bottom: 12,
+                  child: Column(
+                    children: [
+                      _MapMiniBtn(
+                        icon: Icons.add_rounded,
+                        onTap: () => _zoomBy(1.0),
+                      ),
+                      const SizedBox(height: 6),
+                      _MapMiniBtn(
+                        icon: Icons.remove_rounded,
+                        onTap: () => _zoomBy(-1.0),
                       ),
                     ],
                   ),
                 ),
-              ),
-          ],
+
+                // Accuracy / resolving badge
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardColor(context).withAlpha(235),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(25),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_resolving) ...[
+                          const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'جاري تحديد العنوان...',
+                            style: TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.w700),
+                          ),
+                        ] else if (_gpsAccuracy != null) ...[
+                          const Icon(Icons.gps_fixed_rounded,
+                              size: 13, color: AppTheme.success),
+                          const SizedBox(width: 4),
+                          Text(
+                            'دقة GPS: ±${_gpsAccuracy!.round()} م',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.success,
+                            ),
+                          ),
+                        ] else ...[
+                          const Icon(Icons.pan_tool_alt_rounded,
+                              size: 13, color: AppTheme.primary),
+                          const SizedBox(width: 4),
+                          const Text(
+                            'اسحب الخريطة لضبط النقطة بدقة',
+                            style: TextStyle(
+                                fontSize: 10.5, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 7),
         Row(
           children: [
-            const Icon(Icons.touch_app_rounded,
-                size: 14, color: AppTheme.primary),
-            const SizedBox(width: 5),
+            const Icon(Icons.check_circle_outline_rounded,
+                size: 15, color: AppTheme.primary),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 _resolvedAddress.isNotEmpty
                     ? _resolvedAddress
-                    : 'اضغط على الخريطة أو استخدم GPS أو ابحث أعلاه (${AppConfig.defaultCityName} افتراضياً)',
-                maxLines: 1,
+                    : 'حرّك الخريطة أو اضغط GPS (${AppConfig.defaultCityName} افتراضياً)',
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   color: AppTheme.textSecondary(context),
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2, right: 21),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              '${_point.latitude.toStringAsFixed(5)}, ${_point.longitude.toStringAsFixed(5)}',
+              style: TextStyle(
+                fontSize: 10.5,
+                color: AppTheme.textSecondary(context),
+              ),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _MapMiniBtn extends StatelessWidget {
+  const _MapMiniBtn({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppTheme.cardColor(context).withAlpha(240),
+      elevation: 2,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(
+            icon,
+            size: 20,
+            color: AppTheme.textPrimary(context),
+          ),
+        ),
+      ),
     );
   }
 }

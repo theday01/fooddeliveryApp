@@ -14,9 +14,9 @@ class OrderStatusStepper extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppTheme.accent.withAlpha(22),
+          color: AppTheme.accent.withAlpha(AppTheme.isDark(context) ? 38 : 22),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.accent.withAlpha(80)),
+          border: Border.all(color: AppTheme.accent.withAlpha(90)),
         ),
         child: const Row(
           children: [
@@ -58,13 +58,17 @@ class OrderStatusStepper extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: done ? AppTheme.primary : AppTheme.surfaceMuted,
+                      color: done
+                          ? AppTheme.primary
+                          : AppTheme.mutedSurface(context),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       steps[i].icon,
                       size: 18,
-                      color: done ? Colors.white : AppTheme.inkSecondary,
+                      color: done
+                          ? Colors.white
+                          : AppTheme.textSecondary(context),
                     ),
                   ),
                   const SizedBox(height: 5),
@@ -73,7 +77,9 @@ class OrderStatusStepper extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: done ? FontWeight.w700 : FontWeight.w500,
-                      color: done ? AppTheme.ink : AppTheme.inkSecondary,
+                      color: done
+                          ? AppTheme.textPrimary(context)
+                          : AppTheme.textSecondary(context),
                     ),
                   ),
                 ],
@@ -86,7 +92,7 @@ class OrderStatusStepper extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i < current
                           ? AppTheme.primary
-                          : AppTheme.border,
+                          : AppTheme.borderColor(context),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),

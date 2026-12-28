@@ -301,7 +301,6 @@ class _AuthScreenState extends State<AuthScreen> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.inkSecondary,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -363,10 +362,14 @@ class _RoleOptionCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.primarySoft : AppTheme.surface,
+          color: selected
+              ? AppTheme.softPrimary(context)
+              : AppTheme.cardColor(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppTheme.primary : AppTheme.border,
+            color: selected
+                ? AppTheme.primary
+                : AppTheme.borderColor(context),
             width: selected ? 1.8 : 1,
           ),
         ),
@@ -375,21 +378,25 @@ class _RoleOptionCard extends StatelessWidget {
             Icon(
               icon,
               size: 28,
-              color: selected ? AppTheme.primary : AppTheme.inkSecondary,
+              color: selected
+                  ? AppTheme.primary
+                  : AppTheme.textSecondary(context),
             ),
             const SizedBox(height: 6),
             Text(
               title,
               style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: selected ? AppTheme.primaryDark : AppTheme.ink,
+                color: selected
+                    ? AppTheme.primary
+                    : AppTheme.textPrimary(context),
               ),
             ),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
-                color: AppTheme.inkSecondary,
+                color: AppTheme.textSecondary(context),
               ),
             ),
           ],

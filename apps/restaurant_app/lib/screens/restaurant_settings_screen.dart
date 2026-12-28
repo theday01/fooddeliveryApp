@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
@@ -23,6 +26,12 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
   final _prepCtrl = TextEditingController();
   final _keywordsCtrl = TextEditingController();
   LatLng _location = const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
+  String? _imageUrl;
+  String? _coverUrl;
+  Uint8List? _pickedLogoBytes;
+  String? _pickedLogoName;
+  Uint8List? _pickedCoverBytes;
+  String? _pickedCoverName;
   bool _saving = false;
   bool _initialized = false;
 
@@ -40,9 +49,32 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
         _prepCtrl.text = r.avgPrepMinutes.toString();
         _keywordsCtrl.text = r.searchKeywords.join('، ');
         _location = LatLng(r.latitude, r.longitude);
+        _imageUrl = r.imageUrl;
+        _coverUrl = r.coverUrl;
         _initialized = true;
       }
     }
+  }
+
+  Future<void> _pickRestaurantPhoto({required bool isCover}) async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: isCover ? 1600 : 900,
+      imageQuality: 85,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      if (isCover) {
+        _pickedCoverBytes = bytes;
+        _pickedCoverName = file.name;
+      } else {
+        _pickedLogoBytes = bytes;
+        _pickedLogoName = file.name;
+      }
+    });
   }
 
   @override
@@ -69,6 +101,21 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty)
           .toList();
+      String? nextLogo = _imageUrl;
+      String? nextCover = _coverUrl;
+      if (_pickedLogoBytes != null) {
+        nextLogo = await state.uploadMealImage(
+          _pickedLogoBytes!,
+          'store_logo_${_pickedLogoName ?? 'logo.jpg'}',
+        );
+      }
+      if (_pickedCoverBytes != null) {
+        nextCover = await state.uploadMealImage(
+          _pickedCoverBytes!,
+          'store_cover_${_pickedCoverName ?? 'cover.jpg'}',
+        );
+      }
+
       await state.saveRestaurant(
         r.copyWith(
           name: _nameCtrl.text.trim(),
@@ -76,6 +123,8 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           phone: _phoneCtrl.text.trim(),
           address: _addressCtrl.text.trim(),
           searchKeywords: keywords,
+          imageUrl: nextLogo,
+          coverUrl: nextCover ?? nextLogo,
           deliveryFee: double.tryParse(_feeCtrl.text.trim()) ?? r.deliveryFee,
           avgPrepMinutes:
               int.tryParse(_prepCtrl.text.trim()) ?? r.avgPrepMinutes,
@@ -83,6 +132,10 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           longitude: _location.longitude,
         ),
       );
+      _imageUrl = nextLogo;
+      _coverUrl = nextCover ?? nextLogo;
+      _pickedLogoBytes = null;
+      _pickedCoverBytes = null;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم حفظ بيانات المطعم بنجاح')),
@@ -102,8 +155,10 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
     final state = context.watch<RestaurantState>();
     final r = state.restaurant;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('إعدادات المطعم والتقييمات')),
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: AppBar(title: const Text('إعدادات المطعم والتقييمات')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -134,6 +189,113 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
 
           // Theme Mode Setting (Light / Dark / System)
           const ThemeModeSettingsCard(),
+          const SizedBox(height: 14),
+
+          // Restaurant Photos (Store Logo + Cover Banner)
+          const Text(
+            'صور المتجر (تظهر للزبناء بوضوح)',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () => _pickRestaurantPhoto(isCover: true),
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              height: 148,
+              decoration: BoxDecoration(
+                color: AppTheme.softPrimary(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.borderColor(context)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (_pickedCoverBytes != null)
+                    Image.memory(_pickedCoverBytes!, fit: BoxFit.cover)
+                  else if ((_coverUrl ?? '').trim().isNotEmpty)
+                    NetworkMealImage(
+                      imageUrl: _coverUrl,
+                      borderRadius: 0,
+                      fallbackIcon: Icons.storefront_rounded,
+                    )
+                  else
+                    const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_photo_alternate_rounded,
+                            size: 36, color: AppTheme.primary),
+                        SizedBox(height: 6),
+                        Text(
+                          'اضغط لإضافة صورة غلاف للمتجر',
+                          style: TextStyle(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  Positioned(
+                    bottom: 8,
+                    left: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withAlpha(165),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.camera_alt_rounded,
+                              size: 14, color: Colors.white),
+                          SizedBox(width: 5),
+                          Text(
+                            'تغيير الغلاف',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              onTap: () => _pickRestaurantPhoto(isCover: false),
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: _pickedLogoBytes != null
+                      ? Image.memory(_pickedLogoBytes!, fit: BoxFit.cover)
+                      : NetworkMealImage(
+                          imageUrl: _imageUrl,
+                          width: 52,
+                          height: 52,
+                          borderRadius: 12,
+                          fallbackIcon: Icons.storefront_rounded,
+                        ),
+                ),
+              ),
+              title: const Text(
+                'صورة / شعار المطعم الرئيسية',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: const Text('اضغط لاختيار صورة واضحة من الهاتف'),
+              trailing: const Icon(Icons.upload_rounded,
+                  color: AppTheme.primary),
+            ),
+          ),
           const SizedBox(height: 14),
 
           TextField(
@@ -403,6 +565,60 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           const SizedBox(height: 20),
         ],
       ),
+    ),
+        if (_saving)
+          Positioned.fill(
+            child: Container(
+              color: Colors.black.withAlpha(140),
+              child: Center(
+                child: Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 36),
+                  child: Padding(
+                    padding: const EdgeInsets.all(26),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: AppTheme.softPrimary(context),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3.2,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'جاري حفظ بيانات وصور المتجر...',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'يرجى الانتظار لحظات حتى يكتمل الرفع بنجاح.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppTheme.textSecondary(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

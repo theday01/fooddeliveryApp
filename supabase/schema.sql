@@ -443,7 +443,7 @@ create policy "orders_select_participant_or_available" on public.orders
     customer_id = (select auth.uid())
     or driver_id = (select auth.uid())
     or exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid()))
-    or (status = 'ready_for_pickup' and driver_id is null)
+    or (driver_id is null and status in ('pending', 'confirmed', 'preparing', 'ready_for_pickup'))
   );
 
 drop policy if exists "orders_insert_customer" on public.orders;
@@ -456,7 +456,7 @@ create policy "orders_update_participants" on public.orders
   using (
     customer_id = (select auth.uid())
     or driver_id = (select auth.uid())
-    or (status = 'ready_for_pickup' and driver_id is null)
+    or (driver_id is null and status in ('ready_for_pickup', 'preparing', 'confirmed'))
     or exists (select 1 from public.restaurants r where r.id = restaurant_id and r.owner_id = (select auth.uid()))
   )
   with check (
@@ -476,7 +476,7 @@ create policy "order_items_select_visible_order" on public.order_items
         and (
           o.customer_id = (select auth.uid())
           or o.driver_id = (select auth.uid())
-          or (o.status = 'ready_for_pickup' and o.driver_id is null)
+          or (o.driver_id is null and o.status in ('pending', 'confirmed', 'preparing', 'ready_for_pickup'))
           or exists (select 1 from public.restaurants r where r.id = o.restaurant_id and r.owner_id = (select auth.uid()))
         )
     )

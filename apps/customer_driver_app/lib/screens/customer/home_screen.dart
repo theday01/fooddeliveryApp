@@ -483,7 +483,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         decoration: BoxDecoration(
                                           color: r.isOpen
                                               ? AppTheme.success
-                                              : AppTheme.inkSecondary,
+                                              : AppTheme.mutedSurface(context),
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),

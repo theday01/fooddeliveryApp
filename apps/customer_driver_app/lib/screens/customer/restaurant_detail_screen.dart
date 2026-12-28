@@ -91,8 +91,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: r.isOpen
-                              ? AppTheme.successSoft
-                              : AppTheme.surfaceMuted,
+                              ? AppTheme.softSuccess(context)
+                              : AppTheme.mutedSurface(context),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -102,7 +102,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                             fontWeight: FontWeight.w700,
                             color: r.isOpen
                                 ? AppTheme.success
-                                : AppTheme.inkSecondary,
+                                : AppTheme.textSecondary(context),
                           ),
                         ),
                       ),
@@ -118,23 +118,23 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   const SizedBox(height: 10),
                   Text(
                     r.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: AppTheme.inkSecondary,
+                      color: AppTheme.textSecondary(context),
                     ),
                   ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          size: 16, color: AppTheme.inkSecondary),
+                      Icon(Icons.location_on_outlined,
+                          size: 16, color: AppTheme.textSecondary(context)),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
                           r.address,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: AppTheme.inkSecondary,
+                            color: AppTheme.textSecondary(context),
                           ),
                         ),
                       ),
@@ -143,14 +143,14 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.delivery_dining_outlined,
-                          size: 16, color: AppTheme.inkSecondary),
+                      Icon(Icons.delivery_dining_outlined,
+                          size: 16, color: AppTheme.textSecondary(context)),
                       const SizedBox(width: 5),
                       Text(
                         'رسوم التوصيل: ${AppConfig.formatPrice(r.deliveryFee)} • مدة التحضير: ${r.avgPrepMinutes} دقيقة',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: AppTheme.inkSecondary,
+                          color: AppTheme.textSecondary(context),
                         ),
                       ),
                     ],
@@ -310,9 +310,9 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                   const SizedBox(height: 6),
                                   Text(
                                     rev.comment,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
-                                      color: AppTheme.inkSecondary,
+                                      color: AppTheme.textSecondary(context),
                                     ),
                                   ),
                                 ],
