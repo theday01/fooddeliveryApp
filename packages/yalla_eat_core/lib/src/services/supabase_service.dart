@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/app_config.dart';
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
 import '../models/driver_location.dart';
@@ -10,9 +11,11 @@ import '../models/meal.dart';
 import '../models/meal_category.dart';
 import '../models/order_item.dart';
 import '../models/order_model.dart';
+import '../models/platform_settings.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
+import '../models/wallet_models.dart';
 import 'backend_service.dart';
 
 class SupabaseBackendService implements BackendService {
@@ -363,6 +366,25 @@ class SupabaseBackendService implements BackendService {
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
+
+    // Verify live restaurant availability & wallet balance (> 30 MAD) before inserting order.
+    final freshRest = await _client
+        .from('restaurants')
+        .select('is_open, wallet_balance')
+        .eq('id', restaurant.id)
+        .maybeSingle();
+    if (freshRest == null) {
+      throw StateError(AppConfig.unavailableRestaurantMessage);
+    }
+    final isOpen = (freshRest['is_open'] as bool?) ?? false;
+    final balance = ((freshRest['wallet_balance'] as num?) ?? 0.0).toDouble();
+    if (!isOpen) {
+      throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
+    }
+    if (balance <= AppConfig.minRestaurantActiveBalance) {
+      throw StateError(AppConfig.unavailableRestaurantMessage);
+    }
+
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
     final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
 
@@ -700,7 +722,148 @@ class SupabaseBackendService implements BackendService {
       'subject': subject.trim(),
       'description': description.trim(),
       'contact_phone': contactPhone.trim(),
-      'app_version': '2.1.0',
+      'app_version': AppConfig.appVersion,
     });
+  }
+
+  @override
+  Future<PlatformSettings> getPlatformSettings() async {
+    try {
+      final row = await _client
+          .from('platform_settings')
+          .select()
+          .eq('id', 1)
+          .maybeSingle();
+      if (row == null) return const PlatformSettings();
+      return PlatformSettings.fromJson(row);
+    } catch (_) {
+      return const PlatformSettings();
+    }
+  }
+
+  @override
+  Future<({Set<String> restaurantIds, Set<String> mealIds})> getFavorites(
+    String userId,
+  ) async {
+    final rows = await _client
+        .from('favorites')
+        .select('target_type, target_id')
+        .eq('user_id', userId);
+    final restaurantIds = <String>{};
+    final mealIds = <String>{};
+    for (final row in rows) {
+      final type = row['target_type'] as String?;
+      final targetId = row['target_id'] as String?;
+      if (targetId == null) continue;
+      if (type == 'restaurant') {
+        restaurantIds.add(targetId);
+      } else if (type == 'meal') {
+        mealIds.add(targetId);
+      }
+    }
+    return (restaurantIds: restaurantIds, mealIds: mealIds);
+  }
+
+  @override
+  Future<bool> toggleFavorite({
+    required String targetType,
+    required String targetId,
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('يرجى تسجيل الدخول أولاً.');
+
+    final existing = await _client
+        .from('favorites')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('target_type', targetType)
+        .eq('target_id', targetId)
+        .maybeSingle();
+
+    if (existing != null) {
+      await _client
+          .from('favorites')
+          .delete()
+          .eq('id', existing['id'] as String);
+      return false;
+    }
+
+    await _client.from('favorites').insert({
+      'user_id': userId,
+      'target_type': targetType,
+      'target_id': targetId,
+    });
+    return true;
+  }
+
+  @override
+  Future<String?> uploadTopUpReceipt(Uint8List bytes, String fileName) async {
+    final path = 'receipts/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    await _client.storage.from('topup-receipts').uploadBinary(
+          path,
+          bytes,
+          fileOptions:
+              const FileOptions(upsert: true, contentType: 'image/jpeg'),
+        );
+    return _client.storage.from('topup-receipts').getPublicUrl(path);
+  }
+
+  @override
+  Future<WalletTopUpRequest> submitTopUpRequest({
+    required String restaurantId,
+    required String bankName,
+    required double amount,
+    String transferReference = '',
+    String? receiptUrl,
+    String notes = '',
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('يرجى تسجيل الدخول أولاً.');
+    if (amount < AppConfig.minTopUpAmount) {
+      throw StateError(
+        'أقل مبلغ لتعبئة الرصيد هو ${AppConfig.formatPrice(AppConfig.minTopUpAmount)}.',
+      );
+    }
+    final row = await _client
+        .from('wallet_topup_requests')
+        .insert({
+          'restaurant_id': restaurantId,
+          'requested_by': userId,
+          'bank_name': bankName.trim(),
+          'amount': amount,
+          'transfer_reference': transferReference.trim(),
+          'receipt_url': receiptUrl,
+          'notes': notes.trim(),
+          'status': 'pending',
+        })
+        .select()
+        .single();
+    return WalletTopUpRequest.fromJson(row);
+  }
+
+  @override
+  Future<List<WalletTopUpRequest>> getTopUpRequests(String restaurantId) async {
+    final rows = await _client
+        .from('wallet_topup_requests')
+        .select()
+        .eq('restaurant_id', restaurantId)
+        .order('created_at', ascending: false);
+    return rows
+        .map<WalletTopUpRequest>((e) => WalletTopUpRequest.fromJson(e))
+        .toList();
+  }
+
+  @override
+  Future<List<WalletTransaction>> getWalletTransactions(
+    String restaurantId,
+  ) async {
+    final rows = await _client
+        .from('wallet_transactions')
+        .select()
+        .eq('restaurant_id', restaurantId)
+        .order('created_at', ascending: false);
+    return rows
+        .map<WalletTransaction>((e) => WalletTransaction.fromJson(e))
+        .toList();
   }
 }

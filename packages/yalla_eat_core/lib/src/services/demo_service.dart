@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:uuid/uuid.dart';
 
+import '../config/app_config.dart';
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
 import '../models/driver_location.dart';
@@ -10,9 +11,11 @@ import '../models/meal.dart';
 import '../models/meal_category.dart';
 import '../models/order_item.dart';
 import '../models/order_model.dart';
+import '../models/platform_settings.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
+import '../models/wallet_models.dart';
 import 'backend_service.dart';
 
 class DemoBackendService implements BackendService {
@@ -30,6 +33,10 @@ class DemoBackendService implements BackendService {
   final List<ReviewModel> _reviews = [];
   final List<AppNotification> _notifications = [];
   final Map<String, DriverLocation> _driverLocations = {};
+  final Map<String, Set<String>> _favRestaurantsByUser = {};
+  final Map<String, Set<String>> _favMealsByUser = {};
+  final List<WalletTopUpRequest> _topUpRequests = [];
+  final List<WalletTransaction> _walletTransactions = [];
 
   final _mealsCtrl = StreamController<List<Meal>>.broadcast();
   final _restaurantsCtrl = StreamController<List<Restaurant>>.broadcast();
@@ -78,6 +85,7 @@ class DemoBackendService implements BackendService {
         avgPrepMinutes: 25,
         ratingAvg: 4.9,
         ratingCount: 142,
+        walletBalance: 145.0,
       ),
       Restaurant(
         id: 'rest-2',
@@ -96,6 +104,7 @@ class DemoBackendService implements BackendService {
         avgPrepMinutes: 20,
         ratingAvg: 4.8,
         ratingCount: 98,
+        walletBalance: 22.0,
       ),
       Restaurant(
         id: 'rest-3',
@@ -114,6 +123,7 @@ class DemoBackendService implements BackendService {
         avgPrepMinutes: 18,
         ratingAvg: 4.7,
         ratingCount: 215,
+        walletBalance: 260.0,
       ),
       Restaurant(
         id: 'rest-4',
@@ -132,8 +142,45 @@ class DemoBackendService implements BackendService {
         avgPrepMinutes: 30,
         ratingAvg: 4.9,
         ratingCount: 74,
+        walletBalance: 85.0,
       ),
     ]);
+
+    final seedNow = DateTime.now();
+    _walletTransactions.addAll([
+      WalletTransaction(
+        id: 'wtx-1',
+        restaurantId: 'rest-1',
+        type: WalletTxType.topup,
+        amount: 200.0,
+        balanceAfter: 200.0,
+        description: 'تعبئة رصيد عبر CIH Bank',
+        createdAt: seedNow.subtract(const Duration(days: 5)),
+      ),
+      WalletTransaction(
+        id: 'wtx-2',
+        restaurantId: 'rest-1',
+        type: WalletTxType.commission,
+        amount: -55.0,
+        balanceAfter: 145.0,
+        description: 'عمولة طلبات سابقة (5%)',
+        createdAt: seedNow.subtract(const Duration(days: 2)),
+      ),
+    ]);
+    _topUpRequests.add(
+      WalletTopUpRequest(
+        id: 'topup-demo-1',
+        restaurantId: 'rest-1',
+        requestedBy: _demoOwnerId,
+        bankName: 'CIH Bank',
+        amount: 200.0,
+        transferReference: 'CIH-2026-4412',
+        notes: 'تحويل بنكي لتعبئة الرصيد',
+        status: TopUpStatus.approved,
+        reviewedAt: seedNow.subtract(const Duration(days: 5)),
+        createdAt: seedNow.subtract(const Duration(days: 5, hours: 1)),
+      ),
+    );
 
     final now = DateTime.now();
     _meals.addAll([
@@ -735,6 +782,15 @@ class DemoBackendService implements BackendService {
     required String customerPhone,
     String notes = '',
   }) async {
+    final liveRestIdx = _restaurants.indexWhere((r) => r.id == restaurant.id);
+    final liveRest = liveRestIdx >= 0 ? _restaurants[liveRestIdx] : restaurant;
+    if (!liveRest.isOpen) {
+      throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
+    }
+    if (!liveRest.hasSufficientBalance) {
+      throw StateError(AppConfig.unavailableRestaurantMessage);
+    }
+
     final orderId = _uuid.v4();
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
     final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
@@ -832,8 +888,13 @@ class DemoBackendService implements BackendService {
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
     if (idx < 0) throw StateError('الطلب غير موجود');
+    final previousStatus = _orders[idx].status;
     final updated = _orders[idx].copyWith(status: status);
     _orders[idx] = updated;
+    if (status == OrderStatus.delivered &&
+        previousStatus != OrderStatus.delivered) {
+      _deductDemoCommission(updated);
+    }
     _ordersCtrl.add(List.unmodifiable(_orders));
     _pushNotification(
       updated.customerId,
@@ -884,12 +945,16 @@ class DemoBackendService implements BackendService {
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
     if (idx < 0) throw StateError('الطلب غير موجود');
+    final previousStatus = _orders[idx].status;
     final updated = _orders[idx].copyWith(
       status: OrderStatus.delivered,
       confirmedByRole: confirmedBy,
       confirmedAt: DateTime.now(),
     );
     _orders[idx] = updated;
+    if (previousStatus != OrderStatus.delivered) {
+      _deductDemoCommission(updated);
+    }
     _ordersCtrl.add(List.unmodifiable(_orders));
     _pushNotification(
       updated.customerId,
@@ -1024,5 +1089,127 @@ class DemoBackendService implements BackendService {
     String contactPhone = '',
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 350));
+  }
+
+  void _deductDemoCommission(OrderModel order) {
+    final alreadyCharged = _walletTransactions.any(
+      (t) => t.orderId == order.id && t.type == WalletTxType.commission,
+    );
+    if (alreadyCharged) return;
+    final rIdx = _restaurants.indexWhere((r) => r.id == order.restaurantId);
+    if (rIdx < 0) return;
+    final rest = _restaurants[rIdx];
+    final base = (order.subtotal - order.discountAmount).clamp(0.0, 999999.0);
+    final commission =
+        double.parse((base * AppConfig.defaultCommissionPercent / 100.0).toStringAsFixed(2));
+    if (commission <= 0) return;
+    final nextBalance = (rest.walletBalance - commission).clamp(0.0, 999999.0);
+    _restaurants[rIdx] = rest.copyWith(walletBalance: nextBalance);
+    _restaurantsCtrl.add(List.unmodifiable(_restaurants));
+    _walletTransactions.insert(
+      0,
+      WalletTransaction(
+        id: _uuid.v4(),
+        restaurantId: rest.id,
+        orderId: order.id,
+        type: WalletTxType.commission,
+        amount: -commission,
+        balanceAfter: nextBalance,
+        description:
+            'عمولة الطلب ${order.orderNumber} (${AppConfig.defaultCommissionPercent.toStringAsFixed(0)}%)',
+        createdAt: DateTime.now(),
+      ),
+    );
+    if (nextBalance <= AppConfig.minRestaurantActiveBalance) {
+      _pushNotification(
+        rest.ownerId,
+        'تنبيه: يجب تعبئة رصيد متجرك',
+        'وصل رصيد متجرك إلى ${AppConfig.formatPrice(nextBalance)}. تم إيقاف استقبال الطلبات الجديدة حتى تعبئة الرصيد (100 د.م على الأقل).',
+        order.id,
+      );
+    }
+  }
+
+  @override
+  Future<PlatformSettings> getPlatformSettings() async {
+    return const PlatformSettings();
+  }
+
+  @override
+  Future<({Set<String> restaurantIds, Set<String> mealIds})> getFavorites(
+    String userId,
+  ) async {
+    return (
+      restaurantIds: Set<String>.from(_favRestaurantsByUser[userId] ?? const {}),
+      mealIds: Set<String>.from(_favMealsByUser[userId] ?? const {}),
+    );
+  }
+
+  @override
+  Future<bool> toggleFavorite({
+    required String targetType,
+    required String targetId,
+  }) async {
+    final userId = _currentUser?.id ?? _demoCustomerId;
+    final map = targetType == 'restaurant' ? _favRestaurantsByUser : _favMealsByUser;
+    final set = map.putIfAbsent(userId, () => <String>{});
+    if (set.contains(targetId)) {
+      set.remove(targetId);
+      return false;
+    }
+    set.add(targetId);
+    return true;
+  }
+
+  @override
+  Future<String?> uploadTopUpReceipt(Uint8List bytes, String fileName) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    return null;
+  }
+
+  @override
+  Future<WalletTopUpRequest> submitTopUpRequest({
+    required String restaurantId,
+    required String bankName,
+    required double amount,
+    String transferReference = '',
+    String? receiptUrl,
+    String notes = '',
+  }) async {
+    if (amount < AppConfig.minTopUpAmount) {
+      throw StateError(
+        'أقل مبلغ لتعبئة الرصيد هو ${AppConfig.formatPrice(AppConfig.minTopUpAmount)}.',
+      );
+    }
+    final req = WalletTopUpRequest(
+      id: _uuid.v4(),
+      restaurantId: restaurantId,
+      requestedBy: _currentUser?.id ?? _demoOwnerId,
+      bankName: bankName.trim(),
+      amount: amount,
+      transferReference: transferReference.trim(),
+      receiptUrl: receiptUrl,
+      notes: notes.trim(),
+      status: TopUpStatus.pending,
+      createdAt: DateTime.now(),
+    );
+    _topUpRequests.insert(0, req);
+    return req;
+  }
+
+  @override
+  Future<List<WalletTopUpRequest>> getTopUpRequests(String restaurantId) async {
+    return _topUpRequests
+        .where((r) => r.restaurantId == restaurantId)
+        .toList();
+  }
+
+  @override
+  Future<List<WalletTransaction>> getWalletTransactions(
+    String restaurantId,
+  ) async {
+    return _walletTransactions
+        .where((t) => t.restaurantId == restaurantId)
+        .toList();
   }
 }

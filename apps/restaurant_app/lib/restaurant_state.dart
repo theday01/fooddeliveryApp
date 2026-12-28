@@ -19,9 +19,24 @@ class RestaurantState extends ChangeNotifier {
   List<Meal> meals = [];
   List<OrderModel> orders = [];
   List<ReviewModel> reviews = [];
+  PlatformSettings platformSettings = const PlatformSettings();
+  List<WalletTopUpRequest> topUpRequests = [];
+  List<WalletTransaction> walletTransactions = [];
 
   StreamSubscription<List<OrderModel>>? _ordersSub;
   StreamSubscription<List<Meal>>? _mealsSub;
+  StreamSubscription<List<Restaurant>>? _restSub;
+
+  double get walletBalance => restaurant?.walletBalance ?? 0.0;
+
+  bool get needsTopUp => walletBalance <= platformSettings.minActiveBalance;
+
+  bool get canAcceptOrders =>
+      (restaurant?.isOpen ?? false) &&
+      walletBalance > platformSettings.minActiveBalance;
+
+  int get pendingTopUpsCount =>
+      topUpRequests.where((r) => r.status == TopUpStatus.pending).length;
 
   int get pendingOrdersCount =>
       orders.where((o) => o.status == OrderStatus.pending).length;
@@ -70,6 +85,34 @@ class RestaurantState extends ChangeNotifier {
       meals = results[0] as List<Meal>;
       orders = results[1] as List<OrderModel>;
       reviews = results[2] as List<ReviewModel>;
+      await refreshWallet();
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshWallet() async {
+    try {
+      platformSettings = await _backend.getPlatformSettings();
+    } catch (_) {
+      platformSettings = const PlatformSettings();
+    }
+    if (restaurant != null) {
+      try {
+        final res = await Future.wait([
+          _backend.getTopUpRequests(restaurant!.id),
+          _backend.getWalletTransactions(restaurant!.id),
+        ]);
+        topUpRequests = res[0] as List<WalletTopUpRequest>;
+        walletTransactions = res[1] as List<WalletTransaction>;
+      } catch (_) {
+        // Keep existing wallet state if v5 migration is not applied yet.
+      }
+      if (user != null) {
+        try {
+          final fresh = await _backend.getMyRestaurant(user!.id);
+          if (fresh != null) restaurant = fresh;
+        } catch (_) {}
+      }
     }
     notifyListeners();
   }
@@ -77,13 +120,26 @@ class RestaurantState extends ChangeNotifier {
   void _bindStreams() {
     _ordersSub?.cancel();
     _mealsSub?.cancel();
+    _restSub?.cancel();
     _ordersSub = _backend.watchOrders().listen((_) {
       refreshOrders();
+      refreshWallet();
     });
     _mealsSub = _backend.watchMeals().listen((all) {
       if (restaurant != null) {
         meals = all.where((m) => m.restaurantId == restaurant!.id).toList();
         notifyListeners();
+      }
+    });
+    _restSub = _backend.watchRestaurants().listen((all) {
+      if (restaurant != null) {
+        for (final r in all) {
+          if (r.id == restaurant!.id) {
+            restaurant = r;
+            notifyListeners();
+            break;
+          }
+        }
       }
     });
   }
@@ -149,12 +205,15 @@ class RestaurantState extends ChangeNotifier {
   Future<void> signOut() async {
     _ordersSub?.cancel();
     _mealsSub?.cancel();
+    _restSub?.cancel();
     await _backend.signOut();
     user = null;
     restaurant = null;
     meals = [];
     orders = [];
     reviews = [];
+    topUpRequests = [];
+    walletTransactions = [];
     notifyListeners();
   }
 
@@ -170,6 +229,32 @@ class RestaurantState extends ChangeNotifier {
 
   Future<String?> uploadMealImage(Uint8List bytes, String fileName) {
     return _backend.uploadMealImage(bytes, fileName);
+  }
+
+  Future<String?> uploadTopUpReceipt(Uint8List bytes, String fileName) {
+    return _backend.uploadTopUpReceipt(bytes, fileName);
+  }
+
+  Future<WalletTopUpRequest> submitTopUpRequest({
+    required String bankName,
+    required double amount,
+    String transferReference = '',
+    String? receiptUrl,
+    String notes = '',
+  }) async {
+    if (restaurant == null) {
+      throw StateError('يرجى إعداد بيانات المطعم أولاً.');
+    }
+    final req = await _backend.submitTopUpRequest(
+      restaurantId: restaurant!.id,
+      bankName: bankName,
+      amount: amount,
+      transferReference: transferReference,
+      receiptUrl: receiptUrl,
+      notes: notes,
+    );
+    await refreshWallet();
+    return req;
   }
 
   Future<void> saveMeal(Meal meal, {required bool isNew}) async {
@@ -203,6 +288,7 @@ class RestaurantState extends ChangeNotifier {
   void dispose() {
     _ordersSub?.cancel();
     _mealsSub?.cancel();
+    _restSub?.cancel();
     super.dispose();
   }
 }

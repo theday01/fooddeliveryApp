@@ -40,7 +40,20 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
 
   Future<void> _loadSavedAccounts() async {
     final list = await SavedAccountsService.load(appKey: _appKey);
-    if (mounted) setState(() => _savedAccounts = list);
+    if (!mounted) return;
+    setState(() {
+      _savedAccounts = list;
+      if (!_isSignUp &&
+          list.isNotEmpty &&
+          _emailCtrl.text.trim().isEmpty &&
+          _passwordCtrl.text.isEmpty) {
+        final recent = list.first;
+        _emailCtrl.text = recent.identifier;
+        if (recent.hasPassword) {
+          _passwordCtrl.text = recent.password!;
+        }
+      }
+    });
   }
 
   @override
@@ -90,6 +103,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
           identifier: identifier,
           displayName: state.restaurant?.name ?? state.user!.fullName,
           role: UserRole.restaurant,
+          password: _passwordCtrl.text,
         );
       }
       if (!mounted) return;
@@ -185,6 +199,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                                   _isSignUp = false;
                                   _errorMessage = null;
                                   _emailCtrl.text = acc.identifier;
+                                  _passwordCtrl.text = acc.password ?? '';
                                 }),
                                 leading: CircleAvatar(
                                   radius: 18,
@@ -203,7 +218,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                                       fontSize: 13.5),
                                 ),
                                 subtitle: Text(
-                                  acc.identifier,
+                                  '${acc.identifier}${acc.hasPassword ? ' • كلمة المرور محفوظة' : ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 11.5),
@@ -380,7 +395,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
                         title: const Text(
-                          'تذكر هذا الحساب للدخول السريع لاحقاً',
+                          'تذكر الحساب وكلمة المرور للدخول السريع',
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600),
                         ),

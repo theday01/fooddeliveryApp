@@ -1,3 +1,5 @@
+import '../config/app_config.dart';
+
 class Restaurant {
   const Restaurant({
     required this.id,
@@ -16,6 +18,7 @@ class Restaurant {
     this.avgPrepMinutes = 25,
     this.ratingAvg = 0.0,
     this.ratingCount = 0,
+    this.walletBalance = 0.0,
   });
 
   final String id;
@@ -34,6 +37,17 @@ class Restaurant {
   final int avgPrepMinutes;
   final double ratingAvg;
   final int ratingCount;
+  final double walletBalance;
+
+  /// True when the restaurant balance is strictly above the minimum threshold (30 MAD).
+  bool get hasSufficientBalance =>
+      walletBalance > AppConfig.minRestaurantActiveBalance;
+
+  /// True when the restaurant owner has stopped/needs to top up balance (<= 30 MAD).
+  bool get needsTopUp => walletBalance <= AppConfig.minRestaurantActiveBalance;
+
+  /// True only when the store is manually open AND has balance > 30 MAD.
+  bool get canAcceptOrders => isOpen && hasSufficientBalance;
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
     final rawKeywords = json['search_keywords'];
@@ -58,6 +72,7 @@ class Restaurant {
       avgPrepMinutes: ((json['avg_prep_minutes'] as num?) ?? 25).toInt(),
       ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
+      walletBalance: ((json['wallet_balance'] as num?) ?? 0.0).toDouble(),
     );
   }
 
@@ -78,6 +93,7 @@ class Restaurant {
         'avg_prep_minutes': avgPrepMinutes,
         'rating_avg': ratingAvg,
         'rating_count': ratingCount,
+        'wallet_balance': walletBalance,
       };
 
   Restaurant copyWith({
@@ -95,6 +111,7 @@ class Restaurant {
     int? avgPrepMinutes,
     double? ratingAvg,
     int? ratingCount,
+    double? walletBalance,
   }) {
     return Restaurant(
       id: id,
@@ -113,6 +130,7 @@ class Restaurant {
       avgPrepMinutes: avgPrepMinutes ?? this.avgPrepMinutes,
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
+      walletBalance: walletBalance ?? this.walletBalance,
     );
   }
 }

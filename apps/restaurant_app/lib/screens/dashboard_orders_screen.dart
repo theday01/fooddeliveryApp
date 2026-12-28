@@ -4,9 +4,12 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../restaurant_state.dart';
 import 'order_detail_screen.dart';
+import 'partner_shell.dart';
 
 class DashboardOrdersScreen extends StatefulWidget {
-  const DashboardOrdersScreen({super.key});
+  const DashboardOrdersScreen({super.key, this.onOpenWallet});
+
+  final VoidCallback? onOpenWallet;
 
   @override
   State<DashboardOrdersScreen> createState() => _DashboardOrdersScreenState();
@@ -19,6 +22,14 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<RestaurantState>();
     final restaurant = state.restaurant;
+    final needsTopUp = state.needsTopUp;
+    final isOpen = restaurant?.isOpen ?? true;
+    final statusText = needsTopUp
+        ? 'موقوف - يجب تعبئة الرصيد (${AppConfig.formatPrice(state.walletBalance)})'
+        : (isOpen ? 'مفتوح ويستقبل الطلبات' : 'مغلق مؤقتاً');
+    final statusColor = needsTopUp
+        ? AppTheme.accent
+        : (isOpen ? AppTheme.success : AppTheme.accent);
 
     final filtered = state.orders.where((o) {
       if (_filter == 'new') return o.status == OrderStatus.pending;
@@ -46,20 +57,21 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
             Text(
-              (restaurant?.isOpen ?? true)
-                  ? 'مفتوح ويستقبل الطلبات'
-                  : 'مغلق مؤقتاً',
+              statusText,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: (restaurant?.isOpen ?? true)
-                    ? AppTheme.success
-                    : AppTheme.accent,
+                color: statusColor,
               ),
             ),
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: () => PartnerShell.showUsageGuide(context),
+            icon: const Icon(Icons.help_outline_rounded),
+            tooltip: 'دليل الاستخدام',
+          ),
           IconButton(
             onPressed: state.loadPartnerData,
             icon: const Icon(Icons.refresh_rounded),
@@ -71,6 +83,65 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (needsTopUp) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.softAccent(context),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.accent.withAlpha(95)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: AppTheme.accent,
+                          size: 22,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'ضروري: تم إيقاف استقبال الطلبات',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: AppTheme.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'رصيدك الحالي ${AppConfig.formatPrice(state.walletBalance)} وصل إلى ${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل. يرجى تعبئة الرصيد (أقل مبلغ ${AppConfig.formatPrice(state.platformSettings.minTopUpAmount)}) لاستئناف استقبال الطلبات. يمكنك الاستمرار في إضافة وتعديل وجباتك بشكل طبيعي.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.5,
+                        color: AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    if (widget.onOpenWallet != null) ...[
+                      const SizedBox(height: 10),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.accent,
+                        ),
+                        onPressed: widget.onOpenWallet,
+                        icon: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('تعبئة الرصيد الآن'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             // KPI Row
             Row(
               children: [

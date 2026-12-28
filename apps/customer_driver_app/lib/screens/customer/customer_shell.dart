@@ -4,6 +4,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
 import 'cart_checkout_screen.dart';
+import 'favorites_screen.dart';
 import 'home_screen.dart';
 import 'notifications_screen.dart';
 import 'orders_screen.dart';
@@ -21,6 +22,62 @@ class CustomerShell extends StatefulWidget {
 class _CustomerShellState extends State<CustomerShell> {
   late int _index = widget.initialIndex;
 
+  static const String _guidePrefKey = 'customer_usage_guide_seen_v1';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      UsageGuideDialog.showIfFirstTime(
+        context,
+        prefKey: _guidePrefKey,
+        title: 'مرحباً بك في ${AppConfig.brandName}',
+        subtitle: 'نصائح سريعة لأفضل تجربة طلب وتوصيل',
+        headerIcon: Icons.fastfood_rounded,
+        items: const [
+          GuideTipItem(
+            icon: Icons.location_on_rounded,
+            title: 'حدد عنوانك بدقة على الخريطة',
+            description:
+                'تحديد موقعك الصحيح يساعد في عرض أقرب المطاعم إليك ويسرّع وصول المندوب إلى باب بيتك.',
+            color: AppTheme.primary,
+          ),
+          GuideTipItem(
+            icon: Icons.favorite_rounded,
+            title: 'استفد من المفضلات ومشاركة المتاجر',
+            description:
+                'احفظ مطاعمك ووجباتك المفضلة في تبويب "المفضلات"، وشارك أي متجر تحبه مع أصدقائك بضغطة زر.',
+            color: Colors.redAccent,
+          ),
+          GuideTipItem(
+            icon: Icons.payments_rounded,
+            title: 'الدفع نقداً عند الاستلام بكل أمان',
+            description:
+                'راجع تفاصيل سلتك وتأكد من رقم هاتفك قبل تأكيد الطلب، وتأكد من استلام كامل طلبك قبل إنهاء التوصيل.',
+            color: AppTheme.success,
+          ),
+          GuideTipItem(
+            icon: Icons.delivery_dining_rounded,
+            title: 'تتبّع مباشر وتقييم موثّق',
+            description:
+                'تابع مسار طلبك لحظة بلحظة، وبعد الاستلام شارك تقييمك الحقيقي للمطعم والمندوب لمساعدة الآخرين.',
+            color: AppTheme.info,
+          ),
+          GuideTipItem(
+            icon: Icons.storefront_rounded,
+            title: 'المطاعم غير المتاحة مؤقتاً',
+            description:
+                'إذا ظهرت لك رسالة بأن متجراً غير متاح حالياً، يمكنك بكل بساطة اختيار مطعم آخر مفتوح ومتاح للطلب فوراً.',
+            color: AppTheme.amber,
+          ),
+        ],
+        highlightNote:
+            'لأفضل خدمة، اجعل هاتفك متاحاً بعد تأكيد الطلب حتى يتواصل معك المندوب بسهولة.',
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -30,6 +87,7 @@ class _CustomerShellState extends State<CustomerShell> {
 
     final pages = const [
       CustomerHomeScreen(),
+      FavoritesScreen(),
       CustomerOrdersScreen(),
       NotificationsScreen(),
       CustomerProfileScreen(),
@@ -78,6 +136,11 @@ class _CustomerShellState extends State<CustomerShell> {
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'الرئيسية',
+          ),
+          const NavigationDestination(
+            icon: Icon(Icons.favorite_border_rounded),
+            selectedIcon: Icon(Icons.favorite_rounded),
+            label: 'المفضلات',
           ),
           const NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),

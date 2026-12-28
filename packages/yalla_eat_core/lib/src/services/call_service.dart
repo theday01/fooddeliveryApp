@@ -33,4 +33,40 @@ class CallService {
       }
     }
   }
+
+  /// Opens WhatsApp chat with an optional pre-filled message.
+  static Future<void> openWhatsApp(
+    BuildContext context,
+    String phone, {
+    String message = '',
+  }) async {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رقم واتساب غير متوفر حالياً')),
+      );
+      return;
+    }
+    final query = message.isNotEmpty
+        ? '?text=${Uri.encodeComponent(message)}'
+        : '';
+    final uri = Uri.parse('https://wa.me/$digits$query');
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر فتح واتساب. الرقم: +$digits')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر فتح واتساب. الرقم: +$digits')),
+        );
+      }
+    }
+  }
 }

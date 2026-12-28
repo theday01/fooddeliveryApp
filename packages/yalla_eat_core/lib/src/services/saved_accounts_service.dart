@@ -10,33 +10,50 @@ class SavedAccount {
     required this.displayName,
     required this.role,
     required this.lastUsedAt,
+    this.password,
   });
 
   final String identifier;
   final String displayName;
   final UserRole role;
   final DateTime lastUsedAt;
+  final String? password;
+
+  bool get hasPassword => password != null && password!.isNotEmpty;
 
   Map<String, dynamic> toJson() => {
         'identifier': identifier,
         'displayName': displayName,
         'role': role.value,
         'lastUsedAt': lastUsedAt.toIso8601String(),
+        if (password != null && password!.isNotEmpty)
+          'passwordB64': base64Encode(utf8.encode(password!)),
       };
 
   factory SavedAccount.fromJson(Map<String, dynamic> json) {
+    String? decodedPassword;
+    final rawB64 = json['passwordB64']?.toString();
+    if (rawB64 != null && rawB64.isNotEmpty) {
+      try {
+        decodedPassword = utf8.decode(base64Decode(rawB64));
+      } catch (_) {
+        decodedPassword = null;
+      }
+    }
     return SavedAccount(
       identifier: (json['identifier'] ?? '').toString(),
       displayName: (json['displayName'] ?? '').toString(),
       role: UserRole.fromString(json['role']?.toString()),
       lastUsedAt: DateTime.tryParse(json['lastUsedAt']?.toString() ?? '') ??
           DateTime.now(),
+      password: decodedPassword,
     );
   }
 }
 
-/// Remembers previously signed-in accounts (identifier + role + name ONLY —
-/// never stores raw passwords in local storage for security).
+/// Remembers previously signed-in accounts (identifier, role, display name,
+/// and optionally the password when the user checks "تذكر الحساب وكلمة المرور").
+/// Stored locally on the user's device via SharedPreferences.
 class SavedAccountsService {
   SavedAccountsService._();
 
@@ -66,6 +83,7 @@ class SavedAccountsService {
     required String identifier,
     required String displayName,
     required UserRole role,
+    String? password,
   }) async {
     final cleanId = identifier.trim();
     if (cleanId.isEmpty) return;
@@ -80,6 +98,7 @@ class SavedAccountsService {
           displayName: displayName.trim().isEmpty ? cleanId : displayName.trim(),
           role: role,
           lastUsedAt: DateTime.now(),
+          password: password,
         ),
       );
       final trimmed = existing.take(5).toList();

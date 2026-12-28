@@ -13,6 +13,8 @@ export 'src/models/order_item.dart';
 export 'src/models/driver_location.dart';
 export 'src/models/review_model.dart';
 export 'src/models/app_notification.dart';
+export 'src/models/platform_settings.dart';
+export 'src/models/wallet_models.dart';
 
 export 'src/services/backend_service.dart';
 export 'src/services/demo_service.dart';
@@ -44,3 +46,4 @@ export 'src/widgets/icon_mapper.dart';
 export 'src/widgets/theme_mode_tile.dart';
 export 'src/widgets/report_issue_screen.dart';
 export 'src/widgets/google_sign_in_button.dart';
+export 'src/widgets/usage_guide_dialog.dart';

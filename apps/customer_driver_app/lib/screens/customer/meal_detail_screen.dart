@@ -22,6 +22,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     final state = context.watch<AppState>();
     final meal = widget.meal;
     final rest = state.findRestaurant(meal.restaurantId);
+    final isFavMeal = state.isFavoriteMeal(meal.id);
+    final isUnavailable = rest != null && !rest.hasSufficientBalance;
     final total = meal.finalPrice * _qty;
 
     final otherMeals = state.meals
@@ -46,6 +48,49 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           SliverAppBar(
             expandedHeight: 290,
             pinned: true,
+            actions: [
+              Padding(
+                padding: const EdgeInsets.only(left: 12, right: 12),
+                child: Material(
+                  color: Colors.black.withAlpha(115),
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () async {
+                      try {
+                        final isFav = await state.toggleFavoriteMeal(meal.id);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              isFav
+                                  ? 'تمت إضافة "${meal.name}" إلى المفضلة'
+                                  : 'تمت إزالة "${meal.name}" من المفضلة',
+                            ),
+                          ),
+                        );
+                      } catch (e) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+                        );
+                      }
+                    },
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        isFavMeal
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: isFavMeal ? Colors.redAccent : Colors.white,
+                        size: 21,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: MealGalleryCarousel(
                 imageUrls: meal.allImages,
@@ -230,6 +275,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             onPressed: rest == null
                 ? null
                 : () {
+                    if (isUnavailable) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(AppConfig.unavailableRestaurantMessage),
+                        ),
+                      );
+                      return;
+                    }
                     if (!rest.isOpen) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -275,11 +328,17 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       ),
                     );
                   },
-            icon: const Icon(Icons.shopping_bag_rounded),
+            icon: Icon(
+              isUnavailable
+                  ? Icons.block_rounded
+                  : Icons.shopping_bag_rounded,
+            ),
             label: Text(
-              rest != null && !rest.isOpen
-                  ? 'المطعم مغلق حالياً'
-                  : 'أضف إلى السلة • ${AppConfig.formatPrice(total)}',
+              isUnavailable
+                  ? 'هذا المتجر غير متاح حالياً'
+                  : (rest != null && !rest.isOpen
+                      ? 'المطعم مغلق حالياً'
+                      : 'أضف إلى السلة • ${AppConfig.formatPrice(total)}'),
             ),
           ),
         ),

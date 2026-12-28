@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة الأرصدة والتحويلات | YALLA EAT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Login View -->
+  <main id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-row">
+        <div class="brand-mark">YE</div>
+        <div>
+          <h1>YALLA EAT</h1>
+          <p class="muted">بوابة الإدارة الخاصة للتحويلات والأرصدة</p>
+        </div>
+      </div>
+
+      <div id="login-error" class="alert alert-error hidden"></div>
+
+      <form id="login-form" autocomplete="on">
+        <div class="field">
+          <label for="login-email">البريد الإلكتروني للإدارة</label>
+          <input id="login-email" name="email" type="email" required value="dev@anahamza.com" placeholder="dev@anahamza.com" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="login-password">كلمة المرور</label>
+          <div class="password-wrap">
+            <input id="login-password" name="password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" id="toggle-pass-btn" class="icon-btn" title="إظهار / إخفاء">👁</button>
+          </div>
+        </div>
+        <button id="login-btn" type="submit" class="btn btn-primary btn-block">
+          تسجيل الدخول إلى لوحة الإدارة
+        </button>
+      </form>
+
+      <details class="config-details" id="config-details">
+        <summary>⚙️ إعدادات الاتصال بـ Supabase</summary>
+        <div class="config-box">
+          <div class="field">
+            <label for="cfg-url">SUPABASE_URL</label>
+            <input id="cfg-url" type="url" placeholder="https://xxxx.supabase.co" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="cfg-key">SUPABASE_ANON_KEY</label>
+            <input id="cfg-key" type="text" placeholder="eyJhbGci..." dir="ltr" />
+          </div>
+          <button type="button" id="save-cfg-btn" class="btn btn-outline btn-block">
+            حفظ الإعدادات وتحديث الاتصال
+          </button>
+        </div>
+      </details>
+
+      <p class="security-note">
+        🔒 هذه اللوحة محمية عبر مصادقة Supabase وسياسات RLS في قاعدة البيانات — لا يُسمح بالدخول إلا لحساب المدير المعتمد.
+      </p>
+    </div>
+  </main>
+
+  <!-- Dashboard View -->
+  <div id="dashboard-view" class="dashboard hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-row compact">
+          <div class="brand-mark sm">YE</div>
+          <div>
+            <h2>إدارة الأرصدة والتحويلات</h2>
+            <span id="admin-email-badge" class="badge-soft">dev@anahamza.com</span>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="refresh-btn" class="btn btn-outline">🔄 تحديث</button>
+          <button id="export-btn" class="btn btn-outline">⬇ تصدير CSV</button>
+          <button id="logout-btn" class="btn btn-danger-outline">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI Grid -->
+      <section class="kpi-grid">
+        <div class="kpi-card amber">
+          <span class="kpi-label">طلبات قيد المراجعة</span>
+          <strong id="kpi-pending-count" class="kpi-value">0</strong>
+          <small id="kpi-pending-amount" class="kpi-sub">0 د.م</small>
+        </div>
+        <div class="kpi-card green">
+          <span class="kpi-label">إجمالي التعبئات المقبولة</span>
+          <strong id="kpi-approved-total" class="kpi-value">0 د.م</strong>
+          <small id="kpi-approved-count" class="kpi-sub">0 عملية</small>
+        </div>
+        <div class="kpi-card blue">
+          <span class="kpi-label">المطاعم النشطة (&gt; 30 د.م)</span>
+          <strong id="kpi-active-rests" class="kpi-value">0</strong>
+          <small id="kpi-paused-rests" class="kpi-sub">0 موقوفة</small>
+        </div>
+        <div class="kpi-card primary">
+          <span class="kpi-label">العمولة الحالية / إجمالي الأرصدة</span>
+          <strong id="kpi-commission-rate" class="kpi-value">5%</strong>
+          <small id="kpi-total-balances" class="kpi-sub">0 د.م</small>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="tabs">
+        <button class="tab active" data-tab="requests">
+          طلبات التعبئة <span id="tab-pending-badge" class="pill-count hidden">0</span>
+        </button>
+        <button class="tab" data-tab="restaurants">المطاعم والأرصدة</button>
+        <button class="tab" data-tab="transactions">سجل الحركات</button>
+        <button class="tab" data-tab="settings">إعدادات المنصة والبنك</button>
+      </nav>
+
+      <!-- Tab: Top-Up Requests -->
+      <section id="tab-requests" class="tab-panel active">
+        <div class="toolbar">
+          <div class="filter-group" id="req-filters">
+            <button class="chip active" data-filter="pending">قيد المراجعة</button>
+            <button class="chip" data-filter="approved">مقبولة</button>
+            <button class="chip" data-filter="rejected">مرفوضة</button>
+            <button class="chip" data-filter="all">الكل</button>
+          </div>
+          <input id="req-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو البنك أو المرجع..." />
+        </div>
+        <div id="requests-list" class="cards-list"></div>
+      </section>
+
+      <!-- Tab: Restaurants -->
+      <section id="tab-restaurants" class="tab-panel">
+        <div class="toolbar">
+          <div class="filter-group" id="rest-filters">
+            <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="active">نشطة (&gt; 30 د.م)</button>
+            <button class="chip" data-filter="paused">موقوفة (≤ 30 د.م)</button>
+          </div>
+          <input id="rest-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو الهاتف أو العنوان..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>المطعم</th>
+                <th>الهاتف</th>
+                <th>الحالة</th>
+                <th>الرصيد الحالي</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="restaurants-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Transactions -->
+      <section id="tab-transactions" class="tab-panel">
+        <div class="toolbar">
+          <div class="filter-group" id="tx-filters">
+            <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="topup">تعبئات</button>
+            <button class="chip" data-filter="commission">عمولات</button>
+            <button class="chip" data-filter="adjustment">تعديلات يدوية</button>
+          </div>
+          <input id="tx-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو الوصف..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>المطعم</th>
+                <th>النوع</th>
+                <th>الوصف</th>
+                <th>المبلغ</th>
+                <th>الرصيد بعدها</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <form id="settings-form" class="settings-card">
+          <h3>إعدادات العمولة والحساب البنكي (تظهر فوراً في تطبيق المطاعم)</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="s-commission">نسبة العمولة (%)</label>
+              <input id="s-commission" type="number" step="0.1" min="0" max="50" required />
+            </div>
+            <div class="field">
+              <label for="s-min-active">حد إيقاف استقبال الطلبات (د.م)</label>
+              <input id="s-min-active" type="number" step="1" min="0" required />
+            </div>
+            <div class="field">
+              <label for="s-min-topup">أقل مبلغ للتعبئة (د.م)</label>
+              <input id="s-min-topup" type="number" step="1" min="1" required />
+            </div>
+            <div class="field">
+              <label for="s-whatsapp">رقم واتساب الدعم</label>
+              <input id="s-whatsapp" type="text" dir="ltr" required />
+            </div>
+            <div class="field">
+              <label for="s-holder">اسم صاحب الحساب</label>
+              <input id="s-holder" type="text" dir="ltr" required />
+            </div>
+            <div class="field">
+              <label for="s-bank">اسم البنك</label>
+              <input id="s-bank" type="text" required />
+            </div>
+            <div class="field">
+              <label for="s-account">رقم الحساب</label>
+              <input id="s-account" type="text" dir="ltr" required />
+            </div>
+            <div class="field">
+              <label for="s-swift">رمز SWIFT</label>
+              <input id="s-swift" type="text" dir="ltr" required />
+            </div>
+            <div class="field full">
+              <label for="s-rib">بيان التعريف البنكي (RIB)</label>
+              <input id="s-rib" type="text" dir="ltr" required />
+            </div>
+            <div class="field full">
+              <label for="s-iban">IBAN</label>
+              <input id="s-iban" type="text" dir="ltr" required />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="save-settings-btn" class="btn btn-primary">
+              حفظ الإعدادات في قاعدة البيانات
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reject Modal -->
+  <div id="reject-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="reject-modal"></div>
+    <div class="modal-card">
+      <h3>رفض طلب تعبئة الرصيد</h3>
+      <p id="reject-modal-info" class="muted"></p>
+      <div class="field">
+        <label for="reject-reason">سبب الرفض (يصل كإشعار للمطعم)</label>
+        <textarea id="reject-reason" rows="3" placeholder="مثال: صورة الوصل غير واضحة أو لم يصل التحويل بعد"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" data-close="reject-modal">إلغاء</button>
+        <button id="confirm-reject-btn" class="btn btn-danger">تأكيد الرفض</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adjust Balance Modal -->
+  <div id="adjust-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="adjust-modal"></div>
+    <div class="modal-card">
+      <h3>تعديل رصيد المطعم يدوياً</h3>
+      <p id="adjust-modal-info" class="muted"></p>
+      <div class="field">
+        <label for="adjust-amount">المبلغ (د.م) — استخدم علامة (-) للخصم</label>
+        <input id="adjust-amount" type="number" step="0.5" placeholder="مثال: 100 أو -25" />
+      </div>
+      <div class="field">
+        <label for="adjust-reason">سبب التعديل</label>
+        <input id="adjust-reason" type="text" placeholder="مثال: تحويل بنكي مباشر عبر واتساب" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" data-close="adjust-modal">إلغاء</button>
+        <button id="confirm-adjust-btn" class="btn btn-primary">تطبيق التعديل</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Lightbox Modal -->
+  <div id="receipt-modal" class="modal hidden">
+    <div class="modal-backdrop" data-close="receipt-modal"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3>صورة وصل التحويل البنكي</h3>
+        <button class="icon-btn" data-close="receipt-modal">✕</button>
+      </div>
+      <div class="receipt-img-wrap">
+        <img id="receipt-preview-img" alt="وصل التحويل البنكي" />
+      </div>
+      <div class="modal-actions">
+        <a id="receipt-open-link" class="btn btn-outline" target="_blank" rel="noopener">فتح في نافذة جديدة</a>
+        <button class="btn btn-primary" data-close="receipt-modal">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -268,6 +268,25 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
                                 RatingPill(rating: r.ratingAvg),
                               ],
                             ),
+                            if (!r.hasSufficientBalance) ...[
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.softAccent(context),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'غير متاح حالياً',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.accent,
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 4),
                             Text(
                               r.address,

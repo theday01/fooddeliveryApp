@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
@@ -32,10 +33,58 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     if (mounted) setState(() => _reviews = data);
   }
 
+  Future<void> _toggleFavorite(AppState state, Restaurant r) async {
+    try {
+      final isFav = await state.toggleFavoriteRestaurant(r.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isFav
+                ? 'تمت إضافة "${r.name}" إلى المفضلة'
+                : 'تمت إزالة "${r.name}" من المفضلة',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
+    }
+  }
+
+  Future<void> _shareStore(Restaurant r) async {
+    final buffer = StringBuffer()
+      ..writeln('اكتشف مطعم "${r.name}" على تطبيق ${AppConfig.brandName}!');
+    if (r.description.trim().isNotEmpty) {
+      buffer.writeln(r.description.trim());
+    }
+    buffer
+      ..writeln('العنوان: ${r.address}')
+      ..writeln('رسوم التوصيل: ${AppConfig.formatPrice(r.deliveryFee)}')
+      ..writeln('https://yallaeat.app/store/${r.id}');
+    await Share.share(buffer.toString().trim(), subject: r.name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final r = widget.restaurant;
+    final r = state.findRestaurant(widget.restaurant.id) ?? widget.restaurant;
+    final isFav = state.isFavoriteRestaurant(r.id);
+    final isUnavailable = !r.hasSufficientBalance;
+    final statusLabel = isUnavailable
+        ? 'غير متاح حالياً'
+        : (r.isOpen ? 'مفتوح الآن' : 'مغلق حالياً');
+    final statusBg = isUnavailable
+        ? AppTheme.softAccent(context)
+        : (r.isOpen
+            ? AppTheme.softSuccess(context)
+            : AppTheme.mutedSurface(context));
+    final statusFg = isUnavailable
+        ? AppTheme.accent
+        : (r.isOpen ? AppTheme.success : AppTheme.textSecondary(context));
+
     final menu = state.meals
         .where((m) => m.restaurantId == r.id && m.isAvailable)
         .toList();
@@ -46,6 +95,31 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
           SliverAppBar(
             expandedHeight: 220,
             pinned: true,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: _TopCircleAction(
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'رجوع',
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            actions: [
+              _TopCircleAction(
+                icon: Icons.share_rounded,
+                tooltip: 'مشاركة المتجر',
+                onPressed: () => _shareStore(r),
+              ),
+              const SizedBox(width: 8),
+              _TopCircleAction(
+                icon: isFav
+                    ? Icons.favorite_rounded
+                    : Icons.favorite_border_rounded,
+                iconColor: isFav ? Colors.redAccent : Colors.white,
+                tooltip: isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                onPressed: () => _toggleFavorite(state, r),
+              ),
+              const SizedBox(width: 12),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 r.name,
@@ -66,9 +140,14 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   Container(
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Colors.transparent, Colors.black54],
+                        colors: [
+                          Colors.black38,
+                          Colors.transparent,
+                          Colors.black54,
+                        ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
+                        stops: [0.0, 0.35, 1.0],
                       ),
                     ),
                   ),
@@ -90,19 +169,15 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: r.isOpen
-                              ? AppTheme.softSuccess(context)
-                              : AppTheme.mutedSurface(context),
+                          color: statusBg,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          r.isOpen ? 'مفتوح الآن' : 'مغلق حالياً',
+                          statusLabel,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: r.isOpen
-                                ? AppTheme.success
-                                : AppTheme.textSecondary(context),
+                            color: statusFg,
                           ),
                         ),
                       ),
@@ -115,6 +190,39 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       ),
                     ],
                   ),
+                  if (isUnavailable) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softAccent(context),
+                        borderRadius: BorderRadius.circular(14),
+                        border:
+                            Border.all(color: AppTheme.accent.withAlpha(90)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: AppTheme.accent,
+                            size: 20,
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppConfig.unavailableRestaurantMessage,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Text(
                     r.description,
@@ -220,9 +328,31 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       ),
                       trailing: IconButton.filled(
                         style: IconButton.styleFrom(
-                          backgroundColor: AppTheme.primary,
+                          backgroundColor: isUnavailable
+                              ? AppTheme.mutedSurface(context)
+                              : AppTheme.primary,
                         ),
                         onPressed: () {
+                          if (isUnavailable) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  AppConfig.unavailableRestaurantMessage,
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          if (!r.isOpen) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
                           state.addToCart(m, r);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -230,7 +360,14 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                     Text('تمت إضافة "${m.name}" إلى السلة')),
                           );
                         },
-                        icon: const Icon(Icons.add_rounded, color: Colors.white),
+                        icon: Icon(
+                          isUnavailable
+                              ? Icons.block_rounded
+                              : Icons.add_rounded,
+                          color: isUnavailable
+                              ? AppTheme.textSecondary(context)
+                              : Colors.white,
+                        ),
                       ),
                     ),
                   );
@@ -328,6 +465,40 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
             ),
           const SliverToBoxAdapter(child: SizedBox(height: 30)),
         ],
+      ),
+    );
+  }
+}
+
+class _TopCircleAction extends StatelessWidget {
+  const _TopCircleAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.iconColor = Colors.white,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.black.withAlpha(115),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, color: iconColor, size: 21),
+          ),
+        ),
       ),
     );
   }

@@ -9,7 +9,9 @@ class AppTheme {
   static const Color primaryDark = Color(0xFFD63E0A);
   static const Color primarySoft = Color(0xFFFFEFE8);
   static const Color accent = Color(0xFFE53935);
+  static const Color accentSoft = Color(0xFFFDECEC);
   static const Color amber = Color(0xFFF59E0B);
+  static const Color amberSoft = Color(0xFFFFF8E6);
   static const Color success = Color(0xFF10B981);
   static const Color successSoft = Color(0xFFE8FBF3);
   static const Color info = Color(0xFF2563EB);
@@ -51,6 +53,12 @@ class AppTheme {
 
   static Color softInfo(BuildContext context) =>
       isDark(context) ? info.withAlpha(38) : infoSoft;
+
+  static Color softAccent(BuildContext context) =>
+      isDark(context) ? accent.withAlpha(42) : accentSoft;
+
+  static Color softAmber(BuildContext context) =>
+      isDark(context) ? amber.withAlpha(42) : amberSoft;
 
   static Color mutedSurface(BuildContext context) =>
       isDark(context) ? darkSurfaceMuted : surfaceMuted;

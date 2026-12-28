@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/app_config.dart';
+
 /// Translates raw technical/Supabase/network exceptions into clear, polite
 /// Arabic messages for end users. Never leaks raw code or stack traces.
 class ErrorTranslator {
@@ -56,6 +58,9 @@ class ErrorTranslator {
         return 'تم تسجيل هذه البيانات مسبقاً (لا يمكن تكرار نفس العملية).';
       }
       if (code == '42501' || msg.contains('row-level security')) {
+        if (msg.contains('orders')) {
+          return AppConfig.unavailableRestaurantMessage;
+        }
         return 'ليس لديك صلاحية لتنفيذ هذا الإجراء حالياً.';
       }
       if (code == '42P01' || msg.contains('does not exist')) {

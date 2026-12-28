@@ -16,6 +16,39 @@ class AppConfig {
   /// Currency & formatting (Moroccan Dirham).
   static const String currency = 'د.م';
 
+  /// Restaurant wallet / balance policy.
+  /// 5% commission — lowest competitive rate in Morocco (competitors charge 15%–30%).
+  static const double defaultCommissionPercent = 5.0;
+  static const double minRestaurantActiveBalance = 30.0;
+  static const double minTopUpAmount = 100.0;
+
+  /// Polite Arabic message shown to customers when a store cannot accept orders
+  /// because its wallet balance has dropped to or below the minimum threshold.
+  static const String unavailableRestaurantMessage =
+      'عذراً، هذا المتجر غير متاح حالياً، من فضلك جرّب مطعماً آخر.';
+
+  /// Supported Moroccan banks for manual bank transfer top-ups.
+  static const List<String> moroccanBanks = [
+    'CIH Bank',
+    'Attijariwafa Bank',
+    'Bank of Africa (BMCE)',
+    'Banque Populaire',
+    'Crédit du Maroc',
+    'Société Générale Maroc',
+    'Al Barid Bank',
+    'CFG Bank',
+    'بنك مغربي آخر',
+  ];
+
+  /// Real CIH Bank transfer details (also synced via Supabase platform_settings).
+  static const String defaultBankAccountHolder = 'MONSIEUR HAMZA SAADI';
+  static const String defaultBankName = 'CIH Bank';
+  static const String defaultBankAccountNumber = '3684002211024200';
+  static const String defaultBankRib = '230 374 3684002211024200 25';
+  static const String defaultBankIban = 'MA64 2303 7436 8400 2211 0242 0025';
+  static const String defaultBankSwift = 'CIHMMAMC';
+  static const String defaultSupportWhatsApp = '+212623422858';
+
   /// Default map center: Casablanca, Morocco.
   static const double defaultLat = 33.5731;
   static const double defaultLng = -7.5898;

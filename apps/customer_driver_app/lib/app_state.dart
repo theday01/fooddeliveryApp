@@ -24,6 +24,10 @@ class AppState extends ChangeNotifier {
   List<OrderModel> driverOrders = [];
   List<AppNotification> notifications = [];
 
+  // Customer favorites (synced with Supabase per account)
+  Set<String> favoriteRestaurantIds = {};
+  Set<String> favoriteMealIds = {};
+
   // Driver geographic range (same-city / radius filtering)
   double driverRadiusKm = 15.0;
   LatLng? driverGpsLocation;
@@ -184,6 +188,13 @@ class AppState extends ChangeNotifier {
     availableOrders = results[1] as List<OrderModel>;
     driverOrders = results[2] as List<OrderModel>;
     notifications = results[3] as List<AppNotification>;
+    try {
+      final favs = await _backend.getFavorites(user!.id);
+      favoriteRestaurantIds = favs.restaurantIds;
+      favoriteMealIds = favs.mealIds;
+    } catch (_) {
+      // Keep existing favorites if the v5 migration isn't applied yet.
+    }
     notifyListeners();
   }
 
@@ -306,6 +317,8 @@ class AppState extends ChangeNotifier {
     availableOrders = [];
     driverOrders = [];
     notifications = [];
+    favoriteRestaurantIds = {};
+    favoriteMealIds = {};
     notifyListeners();
   }
 
@@ -314,6 +327,80 @@ class AppState extends ChangeNotifier {
       if (r.id == id) return r;
     }
     return null;
+  }
+
+  // Favorites helpers
+  List<Restaurant> get favoriteRestaurants =>
+      restaurants.where((r) => favoriteRestaurantIds.contains(r.id)).toList();
+
+  List<Meal> get favoriteMeals =>
+      meals.where((m) => favoriteMealIds.contains(m.id)).toList();
+
+  bool isFavoriteRestaurant(String restaurantId) =>
+      favoriteRestaurantIds.contains(restaurantId);
+
+  bool isFavoriteMeal(String mealId) => favoriteMealIds.contains(mealId);
+
+  Future<bool> toggleFavoriteRestaurant(String restaurantId) async {
+    final wasFav = favoriteRestaurantIds.contains(restaurantId);
+    if (wasFav) {
+      favoriteRestaurantIds.remove(restaurantId);
+    } else {
+      favoriteRestaurantIds.add(restaurantId);
+    }
+    notifyListeners();
+    try {
+      final isFav = await _backend.toggleFavorite(
+        targetType: 'restaurant',
+        targetId: restaurantId,
+      );
+      if (isFav) {
+        favoriteRestaurantIds.add(restaurantId);
+      } else {
+        favoriteRestaurantIds.remove(restaurantId);
+      }
+      notifyListeners();
+      return isFav;
+    } catch (_) {
+      if (wasFav) {
+        favoriteRestaurantIds.add(restaurantId);
+      } else {
+        favoriteRestaurantIds.remove(restaurantId);
+      }
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<bool> toggleFavoriteMeal(String mealId) async {
+    final wasFav = favoriteMealIds.contains(mealId);
+    if (wasFav) {
+      favoriteMealIds.remove(mealId);
+    } else {
+      favoriteMealIds.add(mealId);
+    }
+    notifyListeners();
+    try {
+      final isFav = await _backend.toggleFavorite(
+        targetType: 'meal',
+        targetId: mealId,
+      );
+      if (isFav) {
+        favoriteMealIds.add(mealId);
+      } else {
+        favoriteMealIds.remove(mealId);
+      }
+      notifyListeners();
+      return isFav;
+    } catch (_) {
+      if (wasFav) {
+        favoriteMealIds.add(mealId);
+      } else {
+        favoriteMealIds.remove(mealId);
+      }
+      notifyListeners();
+      rethrow;
+    }
   }
 
   // Cart actions

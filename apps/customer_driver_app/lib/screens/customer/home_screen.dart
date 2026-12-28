@@ -31,6 +31,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   void _handleAddToCart(BuildContext context, AppState state, Meal meal) {
     final restaurant = state.findRestaurant(meal.restaurantId);
     if (restaurant == null) return;
+    if (!restaurant.hasSufficientBalance) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppConfig.unavailableRestaurantMessage)),
+      );
+      return;
+    }
+    if (!restaurant.isOpen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
+        ),
+      );
+      return;
+    }
     if (state.isDifferentRestaurant(meal)) {
       showDialog<void>(
         context: context,
@@ -481,14 +495,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: r.isOpen
-                                              ? AppTheme.success
-                                              : AppTheme.mutedSurface(context),
+                                          color: !r.hasSufficientBalance
+                                              ? AppTheme.accent
+                                              : (r.isOpen
+                                                  ? AppTheme.success
+                                                  : AppTheme.mutedSurface(
+                                                      context)),
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
                                         child: Text(
-                                          r.isOpen ? 'مفتوح' : 'مغلق',
+                                          !r.hasSufficientBalance
+                                              ? 'غير متاح'
+                                              : (r.isOpen ? 'مفتوح' : 'مغلق'),
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 11,
@@ -598,6 +617,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   itemBuilder: (_, idx) {
                     final meal = filteredMeals[idx];
                     final rest = state.findRestaurant(meal.restaurantId);
+                    final isFavMeal = state.isFavoriteMeal(meal.id);
+                    final isUnavailable =
+                        rest != null && !rest.hasSufficientBalance;
                     final imageCount = meal.allImages.length;
                     return Card(
                       child: InkWell(
@@ -620,6 +642,44 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     width: 96,
                                     height: 96,
                                     borderRadius: 14,
+                                  ),
+                                  Positioned(
+                                    top: 5,
+                                    left: 5,
+                                    child: InkWell(
+                                      onTap: () async {
+                                        try {
+                                          await state
+                                              .toggleFavoriteMeal(meal.id);
+                                        } catch (e) {
+                                          if (!context.mounted) return;
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                  ErrorTranslator.toArabic(e)),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(5),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(115),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          isFavMeal
+                                              ? Icons.favorite_rounded
+                                              : Icons.favorite_border_rounded,
+                                          color: isFavMeal
+                                              ? Colors.redAccent
+                                              : Colors.white,
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                   if (meal.hasDiscount)
                                     Positioned(
@@ -745,13 +805,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                           child: Container(
                                             padding: const EdgeInsets.all(7),
                                             decoration: BoxDecoration(
-                                              color: AppTheme.primary,
+                                              color: isUnavailable
+                                                  ? AppTheme.mutedSurface(
+                                                      context)
+                                                  : AppTheme.primary,
                                               borderRadius:
                                                   BorderRadius.circular(10),
                                             ),
-                                            child: const Icon(
-                                              Icons.add_rounded,
-                                              color: Colors.white,
+                                            child: Icon(
+                                              isUnavailable
+                                                  ? Icons.block_rounded
+                                                  : Icons.add_rounded,
+                                              color: isUnavailable
+                                                  ? AppTheme.textSecondary(
+                                                      context)
+                                                  : Colors.white,
                                               size: 18,
                                             ),
                                           ),

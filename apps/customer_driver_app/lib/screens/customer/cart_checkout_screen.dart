@@ -47,12 +47,24 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     }
 
     final rest = context.read<AppState>().cartRestaurant;
-    if (rest != null && !rest.isOpen) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('عذراً، هذا المطعم أغلق مؤقتاً ولا يستقبل الطلبات الآن.')),
-      );
-      return;
+    if (rest != null) {
+      final liveRest = context.read<AppState>().findRestaurant(rest.id) ?? rest;
+      if (!liveRest.hasSufficientBalance) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(AppConfig.unavailableRestaurantMessage),
+          ),
+        );
+        return;
+      }
+      if (!liveRest.isOpen) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content:
+                  Text('عذراً، هذا المطعم أغلق مؤقتاً ولا يستقبل الطلبات الآن.')),
+        );
+        return;
+      }
     }
 
     if (_addressCtrl.text.trim().isEmpty) {
@@ -306,6 +318,44 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
+                        if (state.cartRestaurant != null &&
+                            !(state
+                                        .findRestaurant(
+                                            state.cartRestaurant!.id)
+                                        ?.hasSufficientBalance ??
+                                    state.cartRestaurant!.hasSufficientBalance))
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softAccent(context),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.accent.withAlpha(90),
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  color: AppTheme.accent,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    AppConfig.unavailableRestaurantMessage,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.accent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ElevatedButton.icon(
                           onPressed: _placing ? null : _submitOrder,
                           icon: _placing

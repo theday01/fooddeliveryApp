@@ -38,7 +38,23 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _loadSavedAccounts() async {
     final list = await SavedAccountsService.load(appKey: _appKey);
-    if (mounted) setState(() => _savedAccounts = list);
+    if (!mounted) return;
+    setState(() {
+      _savedAccounts = list;
+      if (!_isSignUp &&
+          list.isNotEmpty &&
+          _emailCtrl.text.trim().isEmpty &&
+          _passwordCtrl.text.isEmpty) {
+        final recent = list.first;
+        _emailCtrl.text = recent.identifier;
+        if (recent.hasPassword) {
+          _passwordCtrl.text = recent.password!;
+        }
+        _selectedRole = recent.role == UserRole.driver
+            ? UserRole.driver
+            : UserRole.customer;
+      }
+    });
   }
 
   @override
@@ -55,6 +71,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _isSignUp = false;
       _errorMessage = null;
       _emailCtrl.text = acc.identifier;
+      _passwordCtrl.text = acc.password ?? '';
       _selectedRole = acc.role == UserRole.driver
           ? UserRole.driver
           : UserRole.customer;
@@ -100,6 +117,7 @@ class _AuthScreenState extends State<AuthScreen> {
           identifier: identifier,
           displayName: state.user!.fullName,
           role: state.activeMode,
+          password: _passwordCtrl.text,
         );
       }
       if (!mounted) return;
@@ -225,7 +243,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       fontSize: 13.5),
                                 ),
                                 subtitle: Text(
-                                  '${acc.identifier} • ${acc.role.arabicLabel}',
+                                  '${acc.identifier} • ${acc.role.arabicLabel}${acc.hasPassword ? ' • كلمة المرور محفوظة' : ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 11.5),
@@ -370,7 +388,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
                         title: const Text(
-                          'تذكر هذا الحساب للدخول السريع لاحقاً',
+                          'تذكر الحساب وكلمة المرور للدخول السريع',
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600),
                         ),

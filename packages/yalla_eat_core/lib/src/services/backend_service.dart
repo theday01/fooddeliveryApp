@@ -6,9 +6,11 @@ import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
 import '../models/order_model.dart';
+import '../models/platform_settings.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
+import '../models/wallet_models.dart';
 
 abstract class BackendService {
   bool get isDemoMode;
@@ -129,4 +131,29 @@ abstract class BackendService {
     required String description,
     String contactPhone = '',
   });
+
+  /// Platform Settings (commission %, balance threshold, Moroccan bank transfer info)
+  Future<PlatformSettings> getPlatformSettings();
+
+  /// Customer Favorites (stores & meals)
+  Future<({Set<String> restaurantIds, Set<String> mealIds})> getFavorites(
+    String userId,
+  );
+  Future<bool> toggleFavorite({
+    required String targetType,
+    required String targetId,
+  });
+
+  /// Restaurant Wallet & Manual Moroccan Bank Transfer Top-Ups
+  Future<String?> uploadTopUpReceipt(Uint8List bytes, String fileName);
+  Future<WalletTopUpRequest> submitTopUpRequest({
+    required String restaurantId,
+    required String bankName,
+    required double amount,
+    String transferReference = '',
+    String? receiptUrl,
+    String notes = '',
+  });
+  Future<List<WalletTopUpRequest>> getTopUpRequests(String restaurantId);
+  Future<List<WalletTransaction>> getWalletTransactions(String restaurantId);
 }
