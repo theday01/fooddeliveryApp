@@ -26,6 +26,7 @@ export 'src/services/smart_search_service.dart';
 export 'src/services/smart_geocoding_service.dart';
 
 export 'src/widgets/brand_logo.dart';
+export 'src/widgets/food_splash_view.dart';
 export 'src/widgets/tracking_map.dart';
 export 'src/widgets/smart_map_picker.dart';
 export 'src/widgets/meal_gallery_carousel.dart';

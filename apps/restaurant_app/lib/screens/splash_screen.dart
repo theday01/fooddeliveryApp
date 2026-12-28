@@ -22,8 +22,19 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
 
   Future<void> _init() async {
     final state = context.read<RestaurantState>();
-    final hasSession = await state.bootstrap();
+    bool hasSession = false;
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 1700));
+
+    try {
+      hasSession =
+          await state.bootstrap().timeout(const Duration(seconds: 6));
+    } catch (_) {
+      hasSession = false;
+    }
+
+    await minDelay;
     if (!mounted) return;
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) =>
@@ -34,36 +45,6 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFFFEFE8)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            BrandLogo(
-              size: 72,
-              showSubtitle: true,
-              subtitle: AppConfig.partnerSubtitle,
-            ),
-            SizedBox(height: 28),
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: AppTheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return const FoodSplashView(isPartner: true);
   }
 }

@@ -23,8 +23,19 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _init() async {
     final state = context.read<AppState>();
-    final hasSession = await state.bootstrap();
+    bool hasSession = false;
+    final minDelay = Future<void>.delayed(const Duration(milliseconds: 1700));
+
+    try {
+      hasSession =
+          await state.bootstrap().timeout(const Duration(seconds: 6));
+    } catch (_) {
+      hasSession = false;
+    }
+
+    await minDelay;
     if (!mounted) return;
+
     if (!hasSession) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const AuthScreen()),
@@ -42,32 +53,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFFFEFE8)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            BrandLogo(size: 74, showSubtitle: true),
-            SizedBox(height: 28),
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: AppTheme.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return const FoodSplashView(isPartner: false);
   }
 }

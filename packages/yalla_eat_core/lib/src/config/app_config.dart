@@ -4,8 +4,8 @@ class AppConfig {
   /// Fixed brand name across all languages.
   static const String brandName = 'YALLA EAT';
   static const String partnerAppName = 'YALLA EAT Partner';
-  static const String partnerSubtitle = 'إدارة المطاعم';
-  static const String customerSubtitle = 'توصيل أشهى الوجبات';
+  static const String partnerSubtitle = 'إدارة مطعمك بذكاء وسرعة';
+  static const String customerSubtitle = 'كل نكهات مدينتك... إلى باب بيتك';
 
   /// Currency & formatting (Moroccan Dirham).
   static const String currency = 'د.م';
