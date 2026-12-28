@@ -491,15 +491,31 @@ class SupabaseBackendService implements BackendService {
   }) async {
     final existing = await _client
         .from('orders')
-        .select('status')
+        .select('status, driver_id')
         .eq('id', orderId)
         .maybeSingle();
-    final currentStatus = OrderStatus.fromDb(existing?['status'] as String?);
+
+    if (existing == null) {
+      throw StateError('الطلب لم يعد متاحاً.');
+    }
+    if (existing['driver_id'] != null) {
+      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
+    }
+
+    final currentStatus = OrderStatus.fromDb(existing['status'] as String?);
+    if (currentStatus == OrderStatus.pending) {
+      throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
+    }
+    if (currentStatus == OrderStatus.cancelled ||
+        currentStatus == OrderStatus.delivered) {
+      throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
+    }
+
     final nextStatus = currentStatus == OrderStatus.readyForPickup
         ? OrderStatus.onTheWay
         : OrderStatus.assigned;
 
-    final row = await _client
+    final updated = await _client
         .from('orders')
         .update({
           'driver_id': driverId,
@@ -508,8 +524,12 @@ class SupabaseBackendService implements BackendService {
         .eq('id', orderId)
         .isFilter('driver_id', null)
         .select()
-        .single();
-    return (await _hydrateOrders([row])).first;
+        .maybeSingle();
+
+    if (updated == null) {
+      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر قبل لحظات.');
+    }
+    return (await _hydrateOrders([updated])).first;
   }
 
   @override

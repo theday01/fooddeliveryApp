@@ -70,6 +70,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                 children: [
                   TrackingMapWidget(
                     height: 240,
+                    showRoute: true,
                     restaurantPoint: LatLng(
                       order.restaurantLat ?? AppConfig.defaultLat,
                       order.restaurantLng ?? AppConfig.defaultLng,
@@ -212,23 +213,46 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                     const SizedBox(height: 14),
                     ElevatedButton.icon(
                       onPressed: () async {
-                        await state.updateOrderStatus(
-                            order.id, OrderStatus.preparing);
-                        await _load();
+                        if (!context
+                            .read<ConnectivityService>()
+                            .ensureOnline(context)) return;
+                        try {
+                          await state.updateOrderStatus(
+                              order.id, OrderStatus.preparing);
+                          await _load();
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e))),
+                          );
+                        }
                       },
                       icon: const Icon(Icons.restaurant_rounded),
                       label: const Text('قبول وبدء التحضير'),
                     ),
                   ] else if (order.status == OrderStatus.preparing ||
-                      order.status == OrderStatus.confirmed) ...[
+                      order.status == OrderStatus.confirmed ||
+                      order.status == OrderStatus.assigned) ...[
                     const SizedBox(height: 14),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.info),
                       onPressed: () async {
-                        await state.updateOrderStatus(
-                            order.id, OrderStatus.readyForPickup);
-                        await _load();
+                        if (!context
+                            .read<ConnectivityService>()
+                            .ensureOnline(context)) return;
+                        try {
+                          await state.updateOrderStatus(
+                              order.id, OrderStatus.readyForPickup);
+                          await _load();
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e))),
+                          );
+                        }
                       },
                       icon: const Icon(Icons.delivery_dining_rounded),
                       label: const Text('الطلب جاهز — إرسال للسائقين'),

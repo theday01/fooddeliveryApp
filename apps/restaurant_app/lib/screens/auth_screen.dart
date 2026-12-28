@@ -14,9 +14,13 @@ class PartnerAuthScreen extends StatefulWidget {
 }
 
 class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
+  static const String _appKey = 'partner';
+
   bool _isSignUp = false;
+  bool _rememberAccount = true;
   bool _obscure = true;
   String? _errorMessage;
+  List<SavedAccount> _savedAccounts = [];
   final _formKey = GlobalKey<FormState>();
 
   final _nameCtrl = TextEditingController();
@@ -27,6 +31,17 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   final _passwordCtrl = TextEditingController();
   LatLng _restaurantPoint =
       const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedAccounts();
+  }
+
+  Future<void> _loadSavedAccounts() async {
+    final list = await SavedAccountsService.load(appKey: _appKey);
+    if (mounted) setState(() => _savedAccounts = list);
+  }
 
   @override
   void dispose() {
@@ -45,6 +60,10 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
     final state = context.read<RestaurantState>();
     if (!context.read<ConnectivityService>().ensureOnline(context)) return;
 
+    final identifier = _emailCtrl.text.trim().isNotEmpty
+        ? _emailCtrl.text.trim()
+        : _phoneCtrl.text.trim();
+
     try {
       if (_isSignUp) {
         await state.signUp(
@@ -61,10 +80,16 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
         );
       } else {
         await state.signIn(
-          identifier: _emailCtrl.text.trim().isNotEmpty
-              ? _emailCtrl.text
-              : _phoneCtrl.text,
+          identifier: identifier,
           password: _passwordCtrl.text,
+        );
+      }
+      if (_rememberAccount && state.user != null) {
+        await SavedAccountsService.save(
+          appKey: _appKey,
+          identifier: identifier,
+          displayName: state.restaurant?.name ?? state.user!.fullName,
+          role: UserRole.restaurant,
         );
       }
       if (!mounted) return;
@@ -138,6 +163,68 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           color: AppTheme.textSecondary(context),
                         ),
                       ),
+
+                      if (!_isSignUp && _savedAccounts.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'حساباتك المحفوظة',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textSecondary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ..._savedAccounts.map(
+                          (acc) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Card(
+                              child: ListTile(
+                                dense: true,
+                                onTap: () => setState(() {
+                                  _isSignUp = false;
+                                  _errorMessage = null;
+                                  _emailCtrl.text = acc.identifier;
+                                }),
+                                leading: CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor:
+                                      AppTheme.softPrimary(context),
+                                  child: const Icon(
+                                    Icons.storefront_rounded,
+                                    size: 18,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                                title: Text(
+                                  acc.displayName,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5),
+                                ),
+                                subtitle: Text(
+                                  acc.identifier,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                trailing: IconButton(
+                                  onPressed: () async {
+                                    await SavedAccountsService.remove(
+                                      appKey: _appKey,
+                                      identifier: acc.identifier,
+                                    );
+                                    await _loadSavedAccounts();
+                                  },
+                                  icon: const Icon(Icons.close_rounded,
+                                      size: 18),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+
                       if (_errorMessage != null) ...[
                         const SizedBox(height: 14),
                         Container(
@@ -239,8 +326,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           onChanged: (place) {
                             setState(() {
                               _restaurantPoint = place.point;
-                              if (_restAddressCtrl.text.trim().isEmpty ||
-                                  place.address.trim().isNotEmpty) {
+                              if (place.address.trim().isNotEmpty) {
                                 _restAddressCtrl.text = place.address;
                               }
                             });
@@ -257,6 +343,14 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                               : 'البريد الإلكتروني أو رقم الهاتف',
                           prefixIcon: const Icon(Icons.mail_outline_rounded),
                         ),
+                        validator: (v) {
+                          if (!_isSignUp &&
+                              (v == null || v.trim().isEmpty) &&
+                              _phoneCtrl.text.trim().isEmpty) {
+                            return 'يرجى إدخال البريد أو رقم الهاتف';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -279,7 +373,19 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                             ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
                             : null,
                       ),
-                      const SizedBox(height: 20),
+                      CheckboxListTile(
+                        value: _rememberAccount,
+                        onChanged: (v) =>
+                            setState(() => _rememberAccount = v ?? true),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'تذكر هذا الحساب للدخول السريع لاحقاً',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       ElevatedButton(
                         onPressed: state.isLoading ? null : _submit,
                         child: state.isLoading
@@ -292,6 +398,25 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                             : Text(
                                 _isSignUp ? 'إنشاء حساب المطعم' : 'دخول الإدارة'),
                       ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'أو',
+                              style: TextStyle(
+                                color: AppTheme.textSecondary(context),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const GoogleSignInPlaceholderButton(),
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: () => setState(() {
@@ -306,7 +431,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         ),
                       ),
                       if (state.isDemoMode) ...[
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         const Divider(),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(

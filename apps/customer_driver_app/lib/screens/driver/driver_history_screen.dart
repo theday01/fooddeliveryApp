@@ -79,6 +79,21 @@ class DriverHistoryScreen extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.verified_rounded,
+                  color: AppTheme.amber, size: 28),
+              title: const Text(
+                'تقييمك الموثق من الزبناء',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              trailing: RatingPill(
+                rating: state.user?.ratingAvg ?? 0.0,
+                count: state.user?.ratingCount ?? 0,
+              ),
+            ),
+          ),
           const SizedBox(height: 18),
           const Text(
             'التوصيلات السابقة',

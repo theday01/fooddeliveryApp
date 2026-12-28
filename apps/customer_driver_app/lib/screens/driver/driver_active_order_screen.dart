@@ -17,8 +17,10 @@ class DriverActiveOrderScreen extends StatefulWidget {
 
 class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
   LatLng? _currentDriverPos;
+  RoadRouteResult? _routeInfo;
   Timer? _gpsTimer;
   bool _confirming = false;
+  bool _updating = false;
 
   @override
   void initState() {
@@ -34,9 +36,11 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
   }
 
   Future<void> _sendGpsUpdate() async {
+    if (!mounted) return;
     final state = context.read<AppState>();
     final order = state.activeDriverOrder;
-    if (order == null || !mounted) return;
+    if (order == null || !order.status.isActive) return;
+    if (!context.read<ConnectivityService>().isOnline) return;
 
     LatLng pos;
     if (state.isDemoMode) {
@@ -54,11 +58,15 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
         base.longitude + (order.deliveryLng - base.longitude) * 0.14,
       );
     } else {
-      pos = await LocationService.getCurrentOrDefault();
+      final res = await LocationService.detectLocation();
+      if (!res.isRealGps) return;
+      pos = res.point;
     }
     if (!mounted) return;
     setState(() => _currentDriverPos = pos);
-    await state.pushDriverLocation(orderId: order.id, location: pos);
+    try {
+      await state.pushDriverLocation(orderId: order.id, location: pos);
+    } catch (_) {}
   }
 
   @override
@@ -67,7 +75,27 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
     super.dispose();
   }
 
+  Future<void> _setStatus(OrderModel order, OrderStatus next) async {
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
+    setState(() => _updating = true);
+    try {
+      await context.read<AppState>().updateOrderStatus(order.id, next);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم تحديث الحالة: ${next.arabicLabel}')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
   Future<void> _confirmDelivered(OrderModel order) async {
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -100,6 +128,11 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تأكيد التسليم بنجاح! أحسنت.')),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
     } finally {
       if (mounted) setState(() => _confirming = false);
     }
@@ -109,6 +142,17 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final order = state.activeDriverOrder;
+
+    final restPt = order != null
+        ? LatLng(
+            order.restaurantLat ?? AppConfig.defaultLat,
+            order.restaurantLng ?? AppConfig.defaultLng,
+          )
+        : null;
+    final custPt =
+        order != null ? LatLng(order.deliveryLat, order.deliveryLng) : null;
+    final driverPt = _currentDriverPos ?? state.activeDriverLocation;
+    final headingToRestaurant = order?.status == OrderStatus.assigned;
 
     return Scaffold(
       appBar: AppBar(
@@ -137,22 +181,38 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                 children: [
                   TrackingMapWidget(
                     height: 300,
-                    restaurantPoint: LatLng(
-                      order.restaurantLat ?? AppConfig.defaultLat,
-                      order.restaurantLng ?? AppConfig.defaultLng,
-                    ),
-                    customerPoint: LatLng(order.deliveryLat, order.deliveryLng),
-                    driverPoint: _currentDriverPos ??
-                        LatLng(
-                          ((order.restaurantLat ?? AppConfig.defaultLat) +
-                                  order.deliveryLat) /
-                              2,
-                          ((order.restaurantLng ?? AppConfig.defaultLng) +
-                                  order.deliveryLng) /
-                              2,
-                        ),
+                    showRoute: true,
+                    restaurantPoint: restPt,
+                    customerPoint: custPt,
+                    driverPoint: driverPt,
+                    onRouteComputed: (r) {
+                      if (mounted) setState(() => _routeInfo = r);
+                    },
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
+                  // One-tap External Turn-by-Turn Navigation
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final dest = headingToRestaurant ? restPt! : custPt!;
+                      final ok = await RouteService.openExternalNavigation(
+                        destination: dest,
+                        origin: driverPt,
+                      );
+                      if (!ok && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('تعذر فتح تطبيق الخرائط للملاحة.')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.navigation_rounded),
+                    label: Text(
+                      headingToRestaurant
+                          ? 'فتح الملاحة نحو المطعم'
+                          : 'فتح الملاحة نحو الزبون',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -173,7 +233,32 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                               OrderStatusBadge(status: order.status),
                             ],
                           ),
+                          if (_routeInfo != null &&
+                              _routeInfo!.distanceKm > 0) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(Icons.alt_route_rounded,
+                                    size: 16, color: AppTheme.primary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'مسار الطريق: ${LocationService.formatDistance(_routeInfo!.distanceKm)} • ~${_routeInfo!.durationMinutes} دقيقة',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                           const Divider(height: 18),
+                          _InfoRow(
+                            icon: Icons.storefront_outlined,
+                            label: 'المطعم',
+                            value: order.restaurantName ?? 'مطعم',
+                          ),
+                          const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.person_outline_rounded,
                             label: 'الزبون',
@@ -236,17 +321,33 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  if (order.status != OrderStatus.arrived &&
-                      order.status.isActive)
-                    OutlinedButton.icon(
-                      onPressed: () => state.updateOrderStatus(
-                        order.id,
-                        OrderStatus.arrived,
+
+                  // Step-by-step driver actions
+                  if (order.status == OrderStatus.assigned) ...[
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primary,
                       ),
+                      onPressed: _updating
+                          ? null
+                          : () => _setStatus(order, OrderStatus.onTheWay),
+                      icon: const Icon(Icons.delivery_dining_rounded),
+                      label: const Text(
+                        'استلمت الطلب من المطعم — بدء التوصيل',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ] else if (order.status == OrderStatus.onTheWay) ...[
+                    OutlinedButton.icon(
+                      onPressed: _updating
+                          ? null
+                          : () => _setStatus(order, OrderStatus.arrived),
                       icon: const Icon(Icons.place_rounded),
                       label: const Text('وصلت إلى عنوان الزبون'),
                     ),
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 10),
+                  ],
+
                   // Shared Delivery Confirmation (Driver side)
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
@@ -270,6 +371,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                       color: AppTheme.textSecondary(context),
                     ),
                   ),
+                  const SizedBox(height: 20),
                 ],
               ),
             ),

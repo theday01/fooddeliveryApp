@@ -46,6 +46,15 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       return;
     }
 
+    final rest = context.read<AppState>().cartRestaurant;
+    if (rest != null && !rest.isOpen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('عذراً، هذا المطعم أغلق مؤقتاً ولا يستقبل الطلبات الآن.')),
+      );
+      return;
+    }
+
     if (_addressCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى تحديد عنوان التوصيل')),

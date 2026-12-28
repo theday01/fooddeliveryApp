@@ -141,8 +141,24 @@ class MenuManagementScreen extends StatelessWidget {
                                 children: [
                                   Switch(
                                     value: meal.isAvailable,
-                                    onChanged: (v) =>
-                                        state.toggleMealAvailability(meal, v),
+                                    onChanged: (v) async {
+                                      if (!context
+                                          .read<ConnectivityService>()
+                                          .ensureOnline(context)) return;
+                                      try {
+                                        await state.toggleMealAvailability(
+                                            meal, v);
+                                      } catch (e) {
+                                        if (!context.mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                ErrorTranslator.toArabic(e)),
+                                          ),
+                                        );
+                                      }
+                                    },
                                   ),
                                   Text(
                                     meal.isAvailable ? 'متاحة للطلب' : 'مخفية',
@@ -197,8 +213,20 @@ class MenuManagementScreen extends StatelessWidget {
                                     ],
                                   ),
                                 );
-                                if (confirm == true) {
-                                  await state.deleteMeal(meal.id);
+                                if (confirm == true && context.mounted) {
+                                  if (!context
+                                      .read<ConnectivityService>()
+                                      .ensureOnline(context)) return;
+                                  try {
+                                    await state.deleteMeal(meal.id);
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(
+                                              ErrorTranslator.toArabic(e))),
+                                    );
+                                  }
                                 }
                               },
                               icon: const Icon(Icons.delete_outline_rounded,

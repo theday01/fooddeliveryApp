@@ -19,6 +19,7 @@ class OrderTrackingScreen extends StatefulWidget {
 class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   OrderModel? _order;
   DriverLocation? _driverLoc;
+  RoadRouteResult? _routeInfo;
   StreamSubscription<DriverLocation?>? _locSub;
   StreamSubscription<List<OrderModel>>? _ordersSub;
   Timer? _demoSimTimer;
@@ -138,6 +139,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         const SnackBar(content: Text('تم تأكيد الاستلام بنجاح. بالصحة والعافية!')),
       );
       _showRatingDialog();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
     } finally {
       if (mounted) setState(() => _confirming = false);
     }
@@ -269,6 +275,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   // Live OpenStreetMap Tracker
                   TrackingMapWidget(
                     height: 290,
+                    showRoute: true,
                     restaurantPoint: LatLng(
                       order.restaurantLat ?? AppConfig.defaultLat,
                       order.restaurantLng ?? AppConfig.defaultLng,
@@ -277,6 +284,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     driverPoint: _driverLoc != null
                         ? LatLng(_driverLoc!.latitude, _driverLoc!.longitude)
                         : null,
+                    onRouteComputed: (r) {
+                      if (mounted) setState(() => _routeInfo = r);
+                    },
                   ),
                   const SizedBox(height: 14),
                   // Status & ETA
@@ -297,7 +307,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   ),
                                 ),
                               ),
-                              if (_driverLoc != null && order.status.isActive)
+                              if ((_routeInfo != null || _driverLoc != null) &&
+                                  order.status.isActive)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 5),
@@ -312,7 +323,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                           size: 15, color: AppTheme.primary),
                                       const SizedBox(width: 4),
                                       Text(
-                                        '~${LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))} د',
+                                        _routeInfo != null &&
+                                                _routeInfo!.durationMinutes > 0
+                                            ? '~${_routeInfo!.durationMinutes} د'
+                                            : '~${LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))} د',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           color: AppTheme.primary,

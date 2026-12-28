@@ -200,9 +200,11 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
           ),
         ),
         const SizedBox(height: 12),
+        // For OSRM road route between user & nearest restaurant
         TrackingMapWidget(
           height: 190,
-          pickedPoint: _userPoint,
+          showRoute: true,
+          customerPoint: _userPoint,
           restaurantPoint: _results.isNotEmpty
               ? LatLng(_results.first.restaurant.latitude,
                   _results.first.restaurant.longitude)

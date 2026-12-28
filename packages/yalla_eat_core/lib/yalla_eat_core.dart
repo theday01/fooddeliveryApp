@@ -25,6 +25,8 @@ export 'src/services/theme_controller.dart';
 export 'src/services/smart_search_service.dart';
 export 'src/services/smart_geocoding_service.dart';
 export 'src/services/error_translator.dart';
+export 'src/services/route_service.dart';
+export 'src/services/saved_accounts_service.dart';
 
 export 'src/widgets/brand_logo.dart';
 export 'src/widgets/food_splash_view.dart';
@@ -41,3 +43,4 @@ export 'src/widgets/mode_banner.dart';
 export 'src/widgets/icon_mapper.dart';
 export 'src/widgets/theme_mode_tile.dart';
 export 'src/widgets/report_issue_screen.dart';
+export 'src/widgets/google_sign_in_button.dart';

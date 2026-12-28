@@ -92,8 +92,33 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
   Future<void> _save() async {
     if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final state = context.read<RestaurantState>();
-    final r = state.restaurant;
-    if (r == null) return;
+    final existing = state.restaurant;
+    final ownerId = state.user?.id ?? '';
+    if (ownerId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى تسجيل الدخول أولاً.')),
+      );
+      return;
+    }
+    if (_nameCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى إدخال اسم المطعم.')),
+      );
+      return;
+    }
+    final r = existing ??
+        Restaurant(
+          id: '',
+          ownerId: ownerId,
+          name: _nameCtrl.text.trim(),
+          description: _descCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          address: _addressCtrl.text.trim().isNotEmpty
+              ? _addressCtrl.text.trim()
+              : AppConfig.defaultCityName,
+          latitude: _location.latitude,
+          longitude: _location.longitude,
+        );
     setState(() => _saving = true);
     try {
       final keywords = _keywordsCtrl.text

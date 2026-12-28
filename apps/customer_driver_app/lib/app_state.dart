@@ -47,6 +47,9 @@ class AppState extends ChangeNotifier {
 
   LatLng get activeDriverLocation => driverGpsLocation ?? activeUserLocation;
 
+  bool get hasExplicitDriverLocation =>
+      driverGpsLocation != null || (user?.hasSavedLocation ?? false);
+
   /// Only returns unassigned active orders where BOTH restaurant & customer
   /// lie within [driverRadiusKm] of the driver (prevents cross-city deliveries).
   List<({OrderModel order, double toRestaurantKm, double toCustomerKm})>
@@ -66,10 +69,19 @@ class AppState extends ChangeNotifier {
       }
     }
     list.sort((a, b) {
-      // Ready orders first, then closest restaurant
-      final aReady = a.order.status == OrderStatus.readyForPickup ? 0 : 1;
-      final bReady = b.order.status == OrderStatus.readyForPickup ? 0 : 1;
-      if (aReady != bReady) return aReady.compareTo(bReady);
+      final aRank = a.order.status == OrderStatus.readyForPickup
+          ? 0
+          : (a.order.status == OrderStatus.preparing ||
+                  a.order.status == OrderStatus.confirmed
+              ? 1
+              : 2);
+      final bRank = b.order.status == OrderStatus.readyForPickup
+          ? 0
+          : (b.order.status == OrderStatus.preparing ||
+                  b.order.status == OrderStatus.confirmed
+              ? 1
+              : 2);
+      if (aRank != bRank) return aRank.compareTo(bRank);
       return a.toRestaurantKm.compareTo(b.toRestaurantKm);
     });
     return list;
@@ -267,7 +279,10 @@ class AppState extends ChangeNotifier {
   Future<void> switchMode(UserRole mode) async {
     activeMode = mode;
     if (user != null) {
-      user = await _backend.updateProfile(role: mode);
+      user = await _backend.updateProfile(
+        role: mode,
+        isDriverOnline: mode == UserRole.driver ? true : user!.isDriverOnline,
+      );
       await refreshUserData();
     }
     notifyListeners();

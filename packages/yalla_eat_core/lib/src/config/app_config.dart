@@ -6,7 +6,7 @@ class AppConfig {
   static const String partnerAppName = 'YALLA EAT Partner';
   static const String partnerSubtitle = 'إدارة مطعمك بذكاء وسرعة';
   static const String customerSubtitle = 'كل نكهات مدينتك... إلى باب بيتك';
-  static const String appVersion = '2.1.0';
+  static const String appVersion = '2.3.0';
   static const String developerName = 'حمزة سعدي';
   static const String customerAppRole =
       'تطبيق لطلب الوجبات من المطاعم وتوصيلها بسرعة مع تتبع مباشر للطلبية.';

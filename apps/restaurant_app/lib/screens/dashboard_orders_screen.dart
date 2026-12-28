@@ -231,6 +231,41 @@ class _PartnerOrderCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12.5),
               ),
+              if (order.driverId != null) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.softInfo(context),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.delivery_dining_rounded,
+                          size: 16, color: AppTheme.info),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'السائق: ${order.driverName ?? 'مندوب التوصيل'}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.info,
+                          ),
+                        ),
+                      ),
+                      if ((order.driverPhone ?? '').isNotEmpty)
+                        InkWell(
+                          onTap: () => CallService.callPhone(
+                              context, order.driverPhone!),
+                          child: const Icon(Icons.phone_rounded,
+                              size: 18, color: AppTheme.info),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (order.status == OrderStatus.pending) ...[
                 const SizedBox(height: 12),
                 Row(
@@ -240,10 +275,23 @@ class _PartnerOrderCard extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size(0, 44),
                         ),
-                        onPressed: () => state.updateOrderStatus(
-                          order.id,
-                          OrderStatus.preparing,
-                        ),
+                        onPressed: () async {
+                          if (!context
+                              .read<ConnectivityService>()
+                              .ensureOnline(context)) return;
+                          try {
+                            await state.updateOrderStatus(
+                              order.id,
+                              OrderStatus.preparing,
+                            );
+                          } catch (e) {
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content: Text(ErrorTranslator.toArabic(e))),
+                            );
+                          }
+                        },
                         icon: const Icon(Icons.check_rounded, size: 18),
                         label: const Text('قبول وبدء التحضير'),
                       ),
@@ -255,28 +303,58 @@ class _PartnerOrderCard extends StatelessWidget {
                         side: const BorderSide(color: AppTheme.accent),
                         minimumSize: const Size(84, 44),
                       ),
-                      onPressed: () => state.updateOrderStatus(
-                        order.id,
-                        OrderStatus.cancelled,
-                      ),
+                      onPressed: () async {
+                        if (!context
+                            .read<ConnectivityService>()
+                            .ensureOnline(context)) return;
+                        try {
+                          await state.updateOrderStatus(
+                            order.id,
+                            OrderStatus.cancelled,
+                          );
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e))),
+                          );
+                        }
+                      },
                       child: const Text('رفض'),
                     ),
                   ],
                 ),
               ] else if (order.status == OrderStatus.confirmed ||
-                  order.status == OrderStatus.preparing) ...[
+                  order.status == OrderStatus.preparing ||
+                  order.status == OrderStatus.assigned) ...[
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.info,
                     minimumSize: const Size(double.infinity, 44),
                   ),
-                  onPressed: () => state.updateOrderStatus(
-                    order.id,
-                    OrderStatus.readyForPickup,
-                  ),
+                  onPressed: () async {
+                    if (!context
+                        .read<ConnectivityService>()
+                        .ensureOnline(context)) return;
+                    try {
+                      await state.updateOrderStatus(
+                        order.id,
+                        OrderStatus.readyForPickup,
+                      );
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+                      );
+                    }
+                  },
                   icon: const Icon(Icons.delivery_dining_rounded, size: 18),
-                  label: const Text('جاهز — إرسال لعمال التوصيل'),
+                  label: Text(
+                    order.driverId != null
+                        ? 'الطلب جاهز — أبلغ السائق بالاستلام'
+                        : 'جاهز — إرسال لعمال التوصيل',
+                  ),
                 ),
               ],
             ],

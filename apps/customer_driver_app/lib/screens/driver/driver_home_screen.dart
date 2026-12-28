@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
+import '../customer/notifications_screen.dart';
+import '../location_onboarding_screen.dart';
 import 'driver_shell.dart';
 
 class DriverHomeScreen extends StatefulWidget {
@@ -43,12 +45,28 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
     final nearby = state.nearbyDriverOrders;
     final hiddenCount = state.outOfRangeDriverOrdersCount;
     final activeOrder = state.activeDriverOrder;
+    final unread = state.unreadNotificationsCount;
     const radiusOptions = [5.0, 10.0, 15.0, 25.0, 40.0];
 
     return Scaffold(
       appBar: AppBar(
         title: const BrandLogo(size: 32),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const NotificationsScreen(),
+                ),
+              );
+            },
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text('$unread'),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            tooltip: 'الإشعارات',
+          ),
           IconButton(
             onPressed: _locating ? null : _detectDriverZone,
             icon: _locating
@@ -58,7 +76,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.my_location_rounded),
-            tooltip: 'تحديث موقعي الجغرافي',
+            tooltip: 'تحديث موقعي عبر GPS',
           ),
           IconButton(
             onPressed: state.refreshUserData,
@@ -98,14 +116,14 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                 ),
                 subtitle: Text(
                   isOnline
-                      ? 'تظهر لك الطلبات داخل نطاق مدينتك فقط.'
+                      ? 'تظهر لك الطلبات داخل نطاق مدينتك المحدد أدناه.'
                       : 'فعّل الاتصال لاستقبال طلبات في نطاقك.',
                 ),
               ),
             ),
             const SizedBox(height: 12),
 
-            // Driver Geographic Zone / Radius Selector
+            // Driver Geographic Zone / Radius Selector + Visual Circle Map
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -114,32 +132,77 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.location_on_rounded,
-                            size: 18, color: AppTheme.primary),
+                        Icon(
+                          state.hasExplicitDriverLocation
+                              ? Icons.gps_fixed_rounded
+                              : Icons.warning_amber_rounded,
+                          size: 18,
+                          color: state.hasExplicitDriverLocation
+                              ? AppTheme.success
+                              : AppTheme.amber,
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             state.driverLocationLabel ??
-                                state.activeUserAddress,
+                                (state.user?.hasSavedLocation ?? false
+                                    ? state.activeUserAddress
+                                    : 'لم يتم تحديد مدينتك بعد (الدار البيضاء مؤقتاً)'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
+                              fontSize: 13,
                             ),
                           ),
                         ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const LocationOnboardingScreen(
+                                  isFromSettings: true,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.edit_location_alt_outlined,
+                              size: 16),
+                          label: const Text('تغيير'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TrackingMapWidget(
+                      height: 140,
+                      showRoute: false,
+                      pickedPoint: state.activeDriverLocation,
+                      radiusCenter: state.activeDriverLocation,
+                      radiusKm: state.driverRadiusKm,
+                      zoom: state.driverRadiusKm <= 10
+                          ? 11.4
+                          : (state.driverRadiusKm <= 25 ? 10.2 : 9.4),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'نطاق التوصيل (داخل نفس المدينة):',
+                          style: TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w700),
+                        ),
                         Text(
-                          'نطاق ${state.driverRadiusKm.round()} كم',
+                          '${state.driverRadiusKm.round()} كم',
                           style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
                             color: AppTheme.primary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -195,11 +258,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                               ),
                             ),
                             Text(
-                              activeOrder.deliveryAddress,
+                              '${activeOrder.status.arabicLabel} • ${activeOrder.deliveryAddress}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withAlpha(220),
+                                color: Colors.white.withAlpha(225),
                                 fontSize: 12,
                               ),
                             ),
@@ -218,13 +281,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'الطلبات المتاحة في نطاقك (${nearby.length})',
+                  'الطلبات المتاحة (${nearby.length})',
                   style: const TextStyle(
                       fontSize: 16.5, fontWeight: FontWeight.w800),
                 ),
                 if (hiddenCount > 0)
                   Text(
-                    '$hiddenCount خارج مدينتك',
+                    '$hiddenCount خارج نطاقك',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppTheme.textSecondary(context),
@@ -243,15 +306,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             else if (nearby.isEmpty)
               EmptyStateView(
                 icon: Icons.inventory_2_outlined,
-                title: 'لا توجد طلبات داخل نطاق ${state.driverRadiusKm.round()} كم حالياً',
+                title:
+                    'لا توجد طلبات داخل نطاق ${state.driverRadiusKm.round()} كم حالياً',
                 subtitle:
-                    'تظهر لك فقط الطلبات التي يقع فيها المطعم والزبون ضمن نفس مدينتك/نطاقك. اسحب للتحديث أو وسّع النطاق.',
+                    'تأكد أن موقعك الجغرافي مضبوط على مدينتك الحالية. اسحب للتحديث أو وسّع النطاق.',
               )
             else
               ...nearby.map(
                 (entry) {
                   final order = entry.order;
                   final isReady = order.status == OrderStatus.readyForPickup;
+                  final isPending = order.status == OrderStatus.pending;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Card(
@@ -306,17 +371,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                Icon(Icons.storefront_rounded,
+                                const Icon(Icons.storefront_rounded,
                                     size: 15, color: AppTheme.primary),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'يبعد المطعم ${LocationService.formatDistance(entry.toRestaurantKm)}',
+                                  'المطعم ${LocationService.formatDistance(entry.toRestaurantKm)}',
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(width: 12),
-                                Icon(Icons.home_rounded,
+                                const Icon(Icons.home_rounded,
                                     size: 15, color: AppTheme.success),
                                 const SizedBox(width: 4),
                                 Text(
@@ -344,42 +409,61 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                               ],
                             ),
                             const SizedBox(height: 12),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isReady
-                                    ? AppTheme.primary
-                                    : AppTheme.info,
+                            if (isPending)
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.mutedSurface(context),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  'بانتظار موافقة المطعم على الطلب قبل إتاحة القبول',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textSecondary(context),
+                                  ),
+                                ),
+                              )
+                            else
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isReady
+                                      ? AppTheme.primary
+                                      : AppTheme.info,
+                                ),
+                                onPressed: () async {
+                                  if (!context
+                                      .read<ConnectivityService>()
+                                      .ensureOnline(context)) return;
+                                  try {
+                                    await state.acceptOrderAsDriver(order.id);
+                                    if (!context.mounted) return;
+                                    Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const DriverShell(initialIndex: 1),
+                                      ),
+                                    );
+                                  } catch (e) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content:
+                                            Text(ErrorTranslator.toArabic(e)),
+                                      ),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.check_circle_rounded),
+                                label: Text(
+                                  isReady
+                                      ? 'قبول التوصيل الآن • تحصيل ${AppConfig.formatPrice(order.total)}'
+                                      : 'حجز التوصيل (قيد التحضير بالمطعم)',
+                                ),
                               ),
-                              onPressed: () async {
-                                if (!context
-                                    .read<ConnectivityService>()
-                                    .ensureOnline(context)) return;
-                                try {
-                                  await state.acceptOrderAsDriver(order.id);
-                                  if (!context.mounted) return;
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const DriverShell(initialIndex: 1),
-                                    ),
-                                  );
-                                } catch (e) {
-                                  if (!context.mounted) return;
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content:
-                                          Text(ErrorTranslator.toArabic(e)),
-                                    ),
-                                  );
-                                }
-                              },
-                              icon: const Icon(Icons.check_circle_rounded),
-                              label: Text(
-                                isReady
-                                    ? 'قبول التوصيل الآن • تحصيل ${AppConfig.formatPrice(order.total)}'
-                                    : 'حجز التوصيل (قيد التحضير بالمطعم)',
-                              ),
-                            ),
                           ],
                         ),
                       ),

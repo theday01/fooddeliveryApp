@@ -15,16 +15,31 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  static const String _appKey = 'customer_driver';
+
   bool _isSignUp = false;
+  bool _rememberAccount = true;
   UserRole _selectedRole = UserRole.customer;
   bool _obscurePassword = true;
   String? _errorMessage;
+  List<SavedAccount> _savedAccounts = [];
 
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedAccounts();
+  }
+
+  Future<void> _loadSavedAccounts() async {
+    final list = await SavedAccountsService.load(appKey: _appKey);
+    if (mounted) setState(() => _savedAccounts = list);
+  }
 
   @override
   void dispose() {
@@ -35,11 +50,34 @@ class _AuthScreenState extends State<AuthScreen> {
     super.dispose();
   }
 
+  void _pickSavedAccount(SavedAccount acc) {
+    setState(() {
+      _isSignUp = false;
+      _errorMessage = null;
+      _emailCtrl.text = acc.identifier;
+      _selectedRole = acc.role == UserRole.driver
+          ? UserRole.driver
+          : UserRole.customer;
+    });
+  }
+
+  Future<void> _removeSavedAccount(SavedAccount acc) async {
+    await SavedAccountsService.remove(
+      appKey: _appKey,
+      identifier: acc.identifier,
+    );
+    await _loadSavedAccounts();
+  }
+
   Future<void> _submit() async {
     setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final state = context.read<AppState>();
+    final identifier = _emailCtrl.text.trim().isNotEmpty
+        ? _emailCtrl.text.trim()
+        : _phoneCtrl.text.trim();
+
     try {
       if (_isSignUp) {
         await state.signUp(
@@ -51,11 +89,17 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       } else {
         await state.signIn(
-          identifier: _emailCtrl.text.trim().isNotEmpty
-              ? _emailCtrl.text
-              : _phoneCtrl.text,
+          identifier: identifier,
           password: _passwordCtrl.text,
           role: _selectedRole,
+        );
+      }
+      if (_rememberAccount && state.user != null) {
+        await SavedAccountsService.save(
+          appKey: _appKey,
+          identifier: identifier,
+          displayName: state.user!.fullName,
+          role: state.activeMode,
         );
       }
       if (!mounted) return;
@@ -118,11 +162,11 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       const Center(
                         child: BrandLogo(size: 56, showSubtitle: true),
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
                       Text(
                         _isSignUp
                             ? 'إنشاء حساب جديد'
@@ -142,6 +186,62 @@ class _AuthScreenState extends State<AuthScreen> {
                           color: AppTheme.textSecondary(context),
                         ),
                       ),
+
+                      // Remembered Accounts (Quick Pick)
+                      if (!_isSignUp && _savedAccounts.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          'حساباتك المحفوظة',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textSecondary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ..._savedAccounts.map(
+                          (acc) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Card(
+                              child: ListTile(
+                                dense: true,
+                                onTap: () => _pickSavedAccount(acc),
+                                leading: CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor:
+                                      AppTheme.softPrimary(context),
+                                  child: Icon(
+                                    acc.role == UserRole.driver
+                                        ? Icons.delivery_dining_rounded
+                                        : Icons.person_rounded,
+                                    size: 18,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                                title: Text(
+                                  acc.displayName,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5),
+                                ),
+                                subtitle: Text(
+                                  '${acc.identifier} • ${acc.role.arabicLabel}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                                trailing: IconButton(
+                                  onPressed: () => _removeSavedAccount(acc),
+                                  icon: const Icon(Icons.close_rounded,
+                                      size: 18),
+                                  tooltip: 'إزالة الحساب المحفوظ',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+
                       if (_errorMessage != null) ...[
                         const SizedBox(height: 14),
                         Container(
@@ -173,7 +273,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ],
                       const SizedBox(height: 18),
-                      // Role selector: Customer or Driver
                       Row(
                         children: [
                           Expanded(
@@ -199,7 +298,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       if (_isSignUp) ...[
                         TextFormField(
                           controller: _nameCtrl,
@@ -264,7 +363,19 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
                             : null,
                       ),
-                      const SizedBox(height: 20),
+                      CheckboxListTile(
+                        value: _rememberAccount,
+                        onChanged: (v) =>
+                            setState(() => _rememberAccount = v ?? true),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'تذكر هذا الحساب للدخول السريع لاحقاً',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       ElevatedButton(
                         onPressed: state.isLoading ? null : _submit,
                         child: state.isLoading
@@ -278,6 +389,25 @@ class _AuthScreenState extends State<AuthScreen> {
                               )
                             : Text(_isSignUp ? 'إنشاء الحساب' : 'تسجيل الدخول'),
                       ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              'أو',
+                              style: TextStyle(
+                                color: AppTheme.textSecondary(context),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const GoogleSignInPlaceholderButton(),
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: () => setState(() {
@@ -292,7 +422,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       if (state.isDemoMode) ...[
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         const Divider(),
                         const SizedBox(height: 10),
                         const Text(

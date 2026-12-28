@@ -230,6 +230,44 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             onPressed: rest == null
                 ? null
                 : () {
+                    if (!rest.isOpen) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content:
+                                Text('هذا المطعم مغلق حالياً ولا يستقبل الطلبات.')),
+                      );
+                      return;
+                    }
+                    if (state.isDifferentRestaurant(meal)) {
+                      showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('بدء سلة جديدة؟'),
+                          content: Text(
+                            'سلتك الحالية تحتوي على وجبات من "${state.cartRestaurant?.name}". هل تريد إفراغها وإضافة "${meal.name}" من "${rest.name}"؟',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('إلغاء'),
+                            ),
+                            ElevatedButton(
+                              onPressed: () {
+                                state.addToCart(meal, rest, quantity: _qty);
+                                Navigator.pop(ctx);
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => const CartCheckoutScreen(),
+                                  ),
+                                );
+                              },
+                              child: const Text('نعم، أضف'),
+                            ),
+                          ],
+                        ),
+                      );
+                      return;
+                    }
                     state.addToCart(meal, rest, quantity: _qty);
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute(
@@ -239,7 +277,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   },
             icon: const Icon(Icons.shopping_bag_rounded),
             label: Text(
-              'أضف إلى السلة • ${AppConfig.formatPrice(total)}',
+              rest != null && !rest.isOpen
+                  ? 'المطعم مغلق حالياً'
+                  : 'أضف إلى السلة • ${AppConfig.formatPrice(total)}',
             ),
           ),
         ),
