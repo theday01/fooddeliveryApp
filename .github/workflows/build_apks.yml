@@ -51,25 +51,9 @@ jobs:
           rm -rf "apps/${{ matrix.dir }}/android"
           cp -r /tmp/android_shell/android "apps/${{ matrix.dir }}/android"
           cp "apps/${{ matrix.dir }}/android_config/AndroidManifest.xml" "apps/${{ matrix.dir }}/android/app/src/main/AndroidManifest.xml"
-          if [ -f "apps/${{ matrix.dir }}/android_config/ic_launcher.png" ]; then
-            python3 - <<'PY'
-          import os
-          from PIL import Image
-          src = "apps/${{ matrix.dir }}/android_config/ic_launcher.png"
-          res_dir = "apps/${{ matrix.dir }}/android/app/src/main/res"
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          img = Image.open(src).convert("RGBA")
-          for folder, size in sizes.items():
-              out_dir = os.path.join(res_dir, folder)
-              os.makedirs(out_dir, exist_ok=True)
-              img.resize((size, size), Image.Resampling.LANCZOS).save(os.path.join(out_dir, "ic_launcher.png"))
-          PY
+          if [ -d "apps/${{ matrix.dir }}/android_config/res" ]; then
+            rm -rf "apps/${{ matrix.dir }}/android/app/src/main/res/mipmap-anydpi-v26"
+            cp -r "apps/${{ matrix.dir }}/android_config/res/"* "apps/${{ matrix.dir }}/android/app/src/main/res/"
           fi
 
       - name: Resolve dependencies

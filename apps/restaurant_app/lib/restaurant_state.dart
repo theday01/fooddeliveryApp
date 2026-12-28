@@ -36,10 +36,18 @@ class RestaurantState extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     try {
-      user = await _backend.restoreSession();
-      categories = await _backend.getCategories();
+      try {
+        user = await _backend.restoreSession();
+      } catch (_) {
+        user = null;
+      }
+      try {
+        categories = await _backend.getCategories();
+      } catch (_) {}
       if (user != null) {
-        await loadPartnerData();
+        try {
+          await loadPartnerData();
+        } catch (_) {}
         _bindStreams();
       }
       return user != null;

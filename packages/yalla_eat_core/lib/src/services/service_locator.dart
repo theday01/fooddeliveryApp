@@ -26,13 +26,15 @@ class ServiceLocator {
   }
 
   static Future<void> initialize() async {
-    await ThemeController.instance.load();
+    try {
+      await ThemeController.instance.load().timeout(const Duration(seconds: 2));
+    } catch (_) {}
     _connectivity = ConnectivityService();
     if (AppConfig.isSupabaseConfigured) {
       await Supabase.initialize(
         url: AppConfig.supabaseUrl,
         anonKey: AppConfig.supabaseAnonKey,
-      );
+      ).timeout(const Duration(seconds: 8));
       _instance = SupabaseBackendService(Supabase.instance.client);
     } else {
       _instance = DemoBackendService();

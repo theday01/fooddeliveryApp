@@ -71,12 +71,20 @@ class AppState extends ChangeNotifier {
     isLoading = true;
     notifyListeners();
     try {
-      user = await _backend.restoreSession();
-      await loadCatalog();
+      try {
+        user = await _backend.restoreSession();
+      } catch (_) {
+        user = null;
+      }
+      try {
+        await loadCatalog();
+      } catch (_) {}
       if (user != null) {
         activeMode =
             user!.role == UserRole.driver ? UserRole.driver : UserRole.customer;
-        await refreshUserData();
+        try {
+          await refreshUserData();
+        } catch (_) {}
         _bindStreams();
       }
       return user != null;
