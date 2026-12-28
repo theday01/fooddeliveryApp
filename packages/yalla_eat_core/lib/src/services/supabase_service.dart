@@ -82,6 +82,8 @@ class SupabaseBackendService implements BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    double? restaurantLat,
+    double? restaurantLng,
   }) async {
     final resolvedEmail =
         email.trim().isNotEmpty ? email.trim() : _phoneToSyntheticEmail(phone);
@@ -110,6 +112,10 @@ class SupabaseBackendService implements BackendService {
         'name': restaurantName.trim(),
         'phone': phone.trim(),
         'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
+        'latitude': restaurantLat ?? 33.5731,
+        'longitude': restaurantLng ?? -7.5898,
+        'rating_avg': 0.0,
+        'rating_count': 0,
       });
     }
 
@@ -642,5 +648,24 @@ class SupabaseBackendService implements BackendService {
         .update({'is_read': true})
         .eq('user_id', userId)
         .eq('is_read', false);
+  }
+
+  @override
+  Future<void> submitReport({
+    required String category,
+    required String subject,
+    required String description,
+    String contactPhone = '',
+  }) async {
+    final userId = _client.auth.currentUser?.id;
+    await _client.from('reports').insert({
+      'reporter_id': userId,
+      'reporter_role': _currentUser?.role.value ?? 'customer',
+      'category': category,
+      'subject': subject.trim(),
+      'description': description.trim(),
+      'contact_phone': contactPhone.trim(),
+      'app_version': '2.1.0',
+    });
   }
 }

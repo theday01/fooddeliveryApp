@@ -76,7 +76,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إرسال الطلب: $e')),
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
       );
     } finally {
       if (mounted) setState(() => _placing = false);

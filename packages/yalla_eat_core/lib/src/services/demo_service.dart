@@ -569,6 +569,8 @@ class DemoBackendService implements BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    double? restaurantLat,
+    double? restaurantLng,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 300));
     final id = role == UserRole.restaurant
@@ -592,7 +594,11 @@ class DemoBackendService implements BackendService {
           address: (restaurantAddress ?? '').trim().isNotEmpty
               ? restaurantAddress!.trim()
               : _restaurants[idx].address,
+          latitude: restaurantLat ?? _restaurants[idx].latitude,
+          longitude: restaurantLng ?? _restaurants[idx].longitude,
           phone: phone.trim(),
+          ratingAvg: 0.0,
+          ratingCount: 0,
         );
         _restaurantsCtrl.add(List.unmodifiable(_restaurants));
       }
@@ -1003,5 +1009,15 @@ class DemoBackendService implements BackendService {
       }
     }
     _notificationsCtrl.add(List.unmodifiable(_notifications));
+  }
+
+  @override
+  Future<void> submitReport({
+    required String category,
+    required String subject,
+    required String description,
+    String contactPhone = '',
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 350));
   }
 }

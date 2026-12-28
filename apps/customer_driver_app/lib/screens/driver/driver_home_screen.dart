@@ -203,7 +203,8 @@ class DriverHomeScreen extends StatelessWidget {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text('تعذر قبول الطلب: $e'),
+                                    content:
+                                        Text(ErrorTranslator.toArabic(e)),
                                   ),
                                 );
                               }

@@ -162,7 +162,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر الحفظ: $e')),
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -175,10 +175,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     final isEdit = widget.existingMeal != null;
     final totalPhotos = _imageUrls.length + _pickedImages.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEdit ? 'تعديل الوجبة' : 'إضافة وجبة جديدة'),
-      ),
+    return PopScope(
+      canPop: !_saving,
+      child: Stack(
+        children: [
+          Scaffold(
+            appBar: AppBar(
+              title: Text(isEdit ? 'تعديل الوجبة' : 'إضافة وجبة جديدة'),
+            ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -473,6 +477,63 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
             ],
           ),
         ),
+      ),
+    ),
+          if (_saving)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withAlpha(140),
+                child: Center(
+                  child: Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 36),
+                    child: Padding(
+                      padding: const EdgeInsets.all(26),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: AppTheme.softPrimary(context),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.all(14),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3.2,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            isEdit
+                                ? 'جاري تحديث الوجبة...'
+                                : 'جاري نشر الوجبة للعموم...',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'يرجى الانتظار لحظات حتى يكتمل رفع الصور والحفظ بسلاسة.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.textSecondary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

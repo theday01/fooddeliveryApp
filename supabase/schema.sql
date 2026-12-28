@@ -39,7 +39,7 @@ create table if not exists public.profiles (
   default_address text,
   default_lat double precision,
   default_lng double precision,
-  rating_avg numeric(3,2) not null default 5.00,
+  rating_avg numeric(3,2) not null default 0.00,
   rating_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -61,7 +61,7 @@ create table if not exists public.restaurants (
   is_open boolean not null default true,
   delivery_fee numeric(10,2) not null default 15.00,
   avg_prep_minutes integer not null default 25,
-  rating_avg numeric(3,2) not null default 4.80,
+  rating_avg numeric(3,2) not null default 0.00,
   rating_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -95,7 +95,7 @@ create table if not exists public.meals (
   prep_minutes integer not null default 20,
   is_available boolean not null default true,
   is_featured boolean not null default false,
-  rating_avg numeric(3,2) not null default 4.70,
+  rating_avg numeric(3,2) not null default 0.00,
   rating_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -192,6 +192,23 @@ create table if not exists public.notifications (
 );
 
 create index if not exists idx_notifications_user_id on public.notifications(user_id, created_at desc);
+
+-- User Reports (report anything in the app directly to developer)
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid references public.profiles(id) on delete set null,
+  reporter_role text not null default 'customer',
+  category text not null,
+  subject text not null default '',
+  description text not null,
+  contact_phone text not null default '',
+  app_version text not null default '2.1.0',
+  status text not null default 'open' check (status in ('open', 'in_review', 'resolved', 'closed')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_reports_created_at on public.reports(created_at desc);
+create index if not exists idx_reports_reporter_id on public.reports(reporter_id);
 
 -- Triggers
 create or replace function public.handle_updated_at()
@@ -317,7 +334,7 @@ declare
   v_avg numeric(3,2);
   v_cnt integer;
 begin
-  select coalesce(round(avg(rating)::numeric, 2), 5.00), count(*)
+  select coalesce(round(avg(rating)::numeric, 2), 0.00), count(*)
   into v_avg, v_cnt
   from public.reviews
   where target_type = new.target_type and target_id = new.target_id;

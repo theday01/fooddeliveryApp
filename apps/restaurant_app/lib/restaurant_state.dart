@@ -121,6 +121,8 @@ class RestaurantState extends ChangeNotifier {
     required String password,
     required String restaurantName,
     required String restaurantAddress,
+    double? restaurantLat,
+    double? restaurantLng,
   }) async {
     isLoading = true;
     notifyListeners();
@@ -133,6 +135,8 @@ class RestaurantState extends ChangeNotifier {
         role: UserRole.restaurant,
         restaurantName: restaurantName,
         restaurantAddress: restaurantAddress,
+        restaurantLat: restaurantLat,
+        restaurantLng: restaurantLng,
       );
       await loadPartnerData();
       _bindStreams();

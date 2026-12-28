@@ -13,7 +13,7 @@ class Meal {
     this.prepMinutes = 20,
     this.isAvailable = true,
     this.isFeatured = false,
-    this.ratingAvg = 4.7,
+    this.ratingAvg = 0.0,
     this.ratingCount = 0,
     this.createdAt,
   });
@@ -92,7 +92,7 @@ class Meal {
       prepMinutes: ((json['prep_minutes'] as num?) ?? 20).toInt(),
       isAvailable: (json['is_available'] as bool?) ?? true,
       isFeatured: (json['is_featured'] as bool?) ?? false,
-      ratingAvg: ((json['rating_avg'] as num?) ?? 4.7).toDouble(),
+      ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())

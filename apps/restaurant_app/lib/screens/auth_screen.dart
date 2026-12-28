@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
@@ -15,6 +16,7 @@ class PartnerAuthScreen extends StatefulWidget {
 class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   bool _isSignUp = false;
   bool _obscure = true;
+  String? _errorMessage;
   final _formKey = GlobalKey<FormState>();
 
   final _nameCtrl = TextEditingController();
@@ -23,6 +25,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  LatLng _restaurantPoint =
+      const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
 
   @override
   void dispose() {
@@ -36,8 +40,11 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   }
 
   Future<void> _submit() async {
+    setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final state = context.read<RestaurantState>();
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
+
     try {
       if (_isSignUp) {
         await state.signUp(
@@ -46,7 +53,11 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
           email: _emailCtrl.text,
           password: _passwordCtrl.text,
           restaurantName: _restNameCtrl.text,
-          restaurantAddress: _restAddressCtrl.text,
+          restaurantAddress: _restAddressCtrl.text.trim().isNotEmpty
+              ? _restAddressCtrl.text.trim()
+              : AppConfig.defaultCityName,
+          restaurantLat: _restaurantPoint.latitude,
+          restaurantLng: _restaurantPoint.longitude,
         );
       } else {
         await state.signIn(
@@ -62,8 +73,10 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
       );
     } catch (e) {
       if (!mounted) return;
+      final friendly = ErrorTranslator.toArabic(e);
+      setState(() => _errorMessage = friendly);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إتمام العملية: $e')),
+        SnackBar(content: Text(friendly)),
       );
     }
   }
@@ -96,32 +109,65 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
                       const Center(
                         child: BrandLogo(
-                          size: 56,
+                          size: 58,
                           showSubtitle: true,
+                          isPartner: true,
                           subtitle: AppConfig.partnerSubtitle,
                         ),
                       ),
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
                       Text(
                         _isSignUp
                             ? 'تسجيل مطعم جديد'
-                            : 'بوابة أصحاب المطاعم',
+                            : 'بوابة إدارة المطاعم',
                         style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'أضف وجباتك، استقبل الطلبات، وتابع التوصيل لحظياً.',
+                      Text(
+                        _isSignUp
+                            ? 'أدخل بيانات مطعمك وحدد موقعه بدقة ليصل الزبناء والسائقون بسهولة.'
+                            : 'سجّل الدخول لمتابعة طلباتك وإدارة قائمة الوجبات.',
                         style: TextStyle(
                           fontSize: 13.5,
-                          color: AppTheme.inkSecondary,
+                          color: AppTheme.textSecondary(context),
                         ),
                       ),
+                      if (_errorMessage != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accent.withAlpha(24),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppTheme.accent.withAlpha(110),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.error_outline_rounded,
+                                  color: AppTheme.accent, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: AppTheme.accent,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       if (_isSignUp) ...[
                         TextFormField(
@@ -133,14 +179,6 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'يرجى إدخال اسم المطعم'
                               : null,
-                        ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _restAddressCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'عنوان المطعم',
-                            prefixIcon: Icon(Icons.location_on_outlined),
-                          ),
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
@@ -165,7 +203,50 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                               ? 'يرجى إدخال رقم هاتف صحيح'
                               : null,
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'عنوان المطعم وموقعه على الخريطة',
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'اكتب العنوان يدوياً أو حدد موقع المطعم بدقة على الخريطة / عبر GPS.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _restAddressCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'عنوان المطعم (كتابة)',
+                            hintText: 'مثال: شارع أنفا، المعاريف، الدار البيضاء',
+                            prefixIcon: Icon(Icons.location_on_outlined),
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'يرجى إدخال عنوان المطعم'
+                              : null,
+                        ),
+                        const SizedBox(height: 10),
+                        SmartMapPicker(
+                          initialPoint: _restaurantPoint,
+                          initialAddress: _restAddressCtrl.text,
+                          mapHeight: 220,
+                          onChanged: (place) {
+                            setState(() {
+                              _restaurantPoint = place.point;
+                              if (_restAddressCtrl.text.trim().isEmpty ||
+                                  place.address.trim().isNotEmpty) {
+                                _restAddressCtrl.text = place.address;
+                              }
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 14),
                       ],
                       TextFormField(
                         controller: _emailCtrl,
@@ -194,8 +275,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                             ),
                           ),
                         ),
-                        validator: (v) => (v == null || v.length < 4)
-                            ? 'كلمة المرور قصيرة'
+                        validator: (v) => (v == null || v.length < 6)
+                            ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
                             : null,
                       ),
                       const SizedBox(height: 20),
@@ -213,7 +294,10 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                       ),
                       const SizedBox(height: 10),
                       TextButton(
-                        onPressed: () => setState(() => _isSignUp = !_isSignUp),
+                        onPressed: () => setState(() {
+                          _isSignUp = !_isSignUp;
+                          _errorMessage = null;
+                        }),
                         child: Text(
                           _isSignUp
                               ? 'لديك حساب مطعم؟ سجل الدخول'

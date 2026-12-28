@@ -87,6 +87,11 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم حفظ بيانات المطعم بنجاح')),
       );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -220,13 +225,35 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
             icon: const Icon(Icons.save_rounded),
             label: Text(_saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'),
           ),
-          if (state.reviews.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            const Text(
-              'آخر التقييمات الموثقة',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+          const SizedBox(height: 22),
+          const Text(
+            'التقييمات الموثقة للزبناء',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          if (state.reviews.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.star_outline_rounded,
+                        color: AppTheme.textSecondary(context)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'لا توجد تقييمات حقيقية بعد. تظهر التقييمات فقط بعد إتمام وتسليم الطلبات.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textSecondary(context),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
             ...state.reviews.map(
               (rev) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -266,7 +293,96 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                 ),
               ),
             ),
-          ],
+          const SizedBox(height: 16),
+          Card(
+            color: AppTheme.accent.withAlpha(AppTheme.isDark(context) ? 35 : 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: AppTheme.accent.withAlpha(90)),
+            ),
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.accent.withAlpha(32),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.flag_rounded, color: AppTheme.accent),
+              ),
+              title: const Text(
+                'إبلاغ',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.accent,
+                ),
+              ),
+              subtitle: const Text(
+                'بلّغ عن أي مشكلة أو ملاحظة مباشرة للمطور',
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                  size: 16, color: AppTheme.accent),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReportIssueScreen(
+                      initialPhone: r?.phone ?? '',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: AppTheme.primary),
+                      SizedBox(width: 8),
+                      Text(
+                        'عن التطبيق',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    AppConfig.partnerAppRole,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.textSecondary(context),
+                      height: 1.5,
+                    ),
+                  ),
+                  const Divider(height: 18),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('الإصدار', style: TextStyle(fontSize: 13)),
+                      Text('v${AppConfig.appVersion}',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('المطور الرئيسي', style: TextStyle(fontSize: 13)),
+                      Text(AppConfig.developerName,
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 20),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(

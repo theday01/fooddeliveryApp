@@ -14,7 +14,7 @@ class Restaurant {
     this.isOpen = true,
     this.deliveryFee = 15.0,
     this.avgPrepMinutes = 25,
-    this.ratingAvg = 4.8,
+    this.ratingAvg = 0.0,
     this.ratingCount = 0,
   });
 
@@ -56,7 +56,7 @@ class Restaurant {
       isOpen: (json['is_open'] as bool?) ?? true,
       deliveryFee: ((json['delivery_fee'] as num?) ?? 15.0).toDouble(),
       avgPrepMinutes: ((json['avg_prep_minutes'] as num?) ?? 25).toInt(),
-      ratingAvg: ((json['rating_avg'] as num?) ?? 4.8).toDouble(),
+      ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
     );
   }

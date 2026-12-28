@@ -237,7 +237,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر إرسال التقييم: $e')),
+            SnackBar(content: Text(ErrorTranslator.toArabic(e))),
           );
         }
       }

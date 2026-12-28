@@ -40,7 +40,7 @@ class UserProfile {
     this.defaultAddress,
     this.defaultLat,
     this.defaultLng,
-    this.ratingAvg = 5.0,
+    this.ratingAvg = 0.0,
     this.ratingCount = 0,
   });
 
@@ -71,7 +71,7 @@ class UserProfile {
       defaultAddress: json['default_address'] as String?,
       defaultLat: (json['default_lat'] as num?)?.toDouble(),
       defaultLng: (json['default_lng'] as num?)?.toDouble(),
-      ratingAvg: ((json['rating_avg'] as num?) ?? 5.0).toDouble(),
+      ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
     );
   }

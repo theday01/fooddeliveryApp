@@ -18,6 +18,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isSignUp = false;
   UserRole _selectedRole = UserRole.customer;
   bool _obscurePassword = true;
+  String? _errorMessage;
 
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
@@ -35,7 +36,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    setState(() => _errorMessage = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
     final state = context.read<AppState>();
     try {
       if (_isSignUp) {
@@ -67,8 +70,10 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      final friendly = ErrorTranslator.toArabic(e);
+      setState(() => _errorMessage = friendly);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إتمام العملية: $e')),
+        SnackBar(content: Text(friendly)),
       );
     }
   }
@@ -119,7 +124,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 26),
                       Text(
-                        _isSignUp ? 'إنشاء حساب جديد' : 'مرحباً بعودتك',
+                        _isSignUp
+                            ? 'إنشاء حساب جديد'
+                            : 'تسجيل الدخول إلى حسابك',
                         style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
@@ -130,11 +137,41 @@ class _AuthScreenState extends State<AuthScreen> {
                         _isSignUp
                             ? 'اختر نوع حسابك للبدء في الطلب أو التوصيل'
                             : 'سجل الدخول بالبريد الإلكتروني أو رقم الهاتف',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
-                          color: AppTheme.inkSecondary,
+                          color: AppTheme.textSecondary(context),
                         ),
                       ),
+                      if (_errorMessage != null) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accent.withAlpha(24),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppTheme.accent.withAlpha(110),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.error_outline_rounded,
+                                  color: AppTheme.accent, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _errorMessage!,
+                                  style: const TextStyle(
+                                    color: AppTheme.accent,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 18),
                       // Role selector: Customer or Driver
                       Row(
@@ -223,8 +260,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             ),
                           ),
                         ),
-                        validator: (v) => (v == null || v.length < 4)
-                            ? 'كلمة المرور قصيرة'
+                        validator: (v) => (v == null || v.length < 6)
+                            ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
                             : null,
                       ),
                       const SizedBox(height: 20),
@@ -243,7 +280,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       const SizedBox(height: 10),
                       TextButton(
-                        onPressed: () => setState(() => _isSignUp = !_isSignUp),
+                        onPressed: () => setState(() {
+                          _isSignUp = !_isSignUp;
+                          _errorMessage = null;
+                        }),
                         child: Text(
                           _isSignUp
                               ? 'لديك حساب بالفعل؟ سجل الدخول'

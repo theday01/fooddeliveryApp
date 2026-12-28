@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 
+/// Shows real rating ONLY when actual verified reviews exist.
+/// Displays a clean "جديد" badge instead of fake defaults when count == 0.
 class RatingPill extends StatelessWidget {
   const RatingPill({
     super.key,
@@ -12,8 +14,43 @@ class RatingPill extends StatelessWidget {
   final double rating;
   final int? count;
 
+  bool get _hasRealRating {
+    if (rating <= 0) return false;
+    if (count != null && count! <= 0) return false;
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_hasRealRating) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: AppTheme.mutedSurface(context),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.fiber_new_rounded,
+              color: AppTheme.textSecondary(context),
+              size: 15,
+            ),
+            const SizedBox(width: 3),
+            Text(
+              'جديد',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textSecondary(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(

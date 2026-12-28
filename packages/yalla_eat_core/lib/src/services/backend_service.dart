@@ -30,6 +30,8 @@ abstract class BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    double? restaurantLat,
+    double? restaurantLng,
   });
   Future<void> signOut();
   Future<UserProfile> updateProfile({
@@ -119,4 +121,12 @@ abstract class BackendService {
   Stream<List<AppNotification>> watchNotifications(String userId);
   Future<void> markNotificationRead(String notificationId);
   Future<void> markAllNotificationsRead(String userId);
+
+  /// Reports (user can report any issue in the app directly to developer)
+  Future<void> submitReport({
+    required String category,
+    required String subject,
+    required String description,
+    String contactPhone = '',
+  });
 }
