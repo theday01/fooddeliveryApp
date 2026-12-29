@@ -331,20 +331,32 @@
     </div>
   </div>
 
-  <!-- Receipt Lightbox Modal -->
+  <!-- Receipt Review Modal -->
   <div id="receipt-modal" class="modal hidden">
     <div class="modal-backdrop" data-close="receipt-modal"></div>
     <div class="modal-card modal-wide">
       <div class="modal-head">
-        <h3>صورة وصل التحويل البنكي</h3>
+        <h3>مراجعة وصل تعبئة الرصيد</h3>
         <button class="icon-btn" data-close="receipt-modal">✕</button>
+      </div>
+      <div id="receipt-review-meta" class="receipt-meta-grid"></div>
+      <div class="receipt-toolbar">
+        <button type="button" id="receipt-zoom-out" class="btn btn-outline">− تصغير</button>
+        <button type="button" id="receipt-zoom-in" class="btn btn-outline">+ تكبير</button>
+        <button type="button" id="receipt-rotate" class="btn btn-outline">↻ تدوير 90°</button>
+        <button type="button" id="receipt-reset" class="btn btn-outline">إعادة ضبط</button>
+        <a id="receipt-open-link" class="btn btn-outline" target="_blank" rel="noopener">↗ فتح بالحجم الكامل</a>
       </div>
       <div class="receipt-img-wrap">
         <img id="receipt-preview-img" alt="وصل التحويل البنكي" />
+        <p id="receipt-error-msg" class="muted hidden">تعذر تحميل صورة الوصل. جرّب فتحها في نافذة جديدة.</p>
       </div>
-      <div class="modal-actions">
-        <a id="receipt-open-link" class="btn btn-outline" target="_blank" rel="noopener">فتح في نافذة جديدة</a>
-        <button class="btn btn-primary" data-close="receipt-modal">إغلاق</button>
+      <div class="modal-actions modal-actions-split">
+        <div class="modal-actions-group">
+          <button type="button" id="receipt-approve-btn" class="btn btn-success hidden">✓ قبول وإضافة الرصيد</button>
+          <button type="button" id="receipt-reject-btn" class="btn btn-danger-outline hidden">✕ رفض مع سبب</button>
+        </div>
+        <button type="button" class="btn btn-outline" data-close="receipt-modal">إغلاق</button>
       </div>
     </div>
   </div>

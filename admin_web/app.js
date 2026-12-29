@@ -19,6 +19,9 @@
     reportFilter: 'all',
     rejectingId: null,
     adjustingRestId: null,
+    reviewingRequestId: null,
+    receiptZoom: 1,
+    receiptRotation: 0,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -249,8 +252,17 @@
           ${r.notes ? `<span>📝 ${esc(r.notes)}</span>` : ''}
           ${r.admin_note ? `<span style="color:var(--danger)"><strong>سبب الرفض:</strong> ${esc(r.admin_note)}</span>` : ''}
         </div>
+        ${r.receipt_url ? `
+          <div class="receipt-thumb-row">
+            <img src="${esc(r.receipt_url)}" alt="وصل التحويل" class="receipt-thumb" data-review-req="${esc(r.id)}" loading="lazy" />
+            <div>
+              <strong>وصل التحويل البنكي مرفق</strong>
+              <div class="muted">اضغط على الصورة أو زر "مراجعة الوصل" للتكبير والتدوير والموافقة.</div>
+            </div>
+          </div>
+        ` : `<div class="muted" style="color:var(--danger);font-weight:700">⚠️ لم يتم إرفاق صورة وصل لهذا الطلب</div>`}
         <div class="req-actions">
-          ${r.receipt_url ? `<button class="btn btn-outline" data-view-receipt="${esc(r.receipt_url)}">🖼 عرض صورة الوصل</button>` : ''}
+          ${r.receipt_url ? `<button class="btn btn-outline" data-review-req="${esc(r.id)}">🔍 مراجعة الوصل</button>` : ''}
           ${r.status === 'pending' ? `
             <button class="btn btn-success" data-approve="${esc(r.id)}">✓ قبول وإضافة الرصيد</button>
             <button class="btn btn-danger-outline" data-reject="${esc(r.id)}">✕ رفض</button>
@@ -259,12 +271,10 @@
       </article>
     `).join('');
 
-    container.querySelectorAll('[data-view-receipt]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const url = btn.dataset.viewReceipt;
-        $('receipt-preview-img').src = url;
-        $('receipt-open-link').href = url;
-        $('receipt-modal').classList.remove('hidden');
+    container.querySelectorAll('[data-review-req]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const req = state.requests.find((x) => x.id === el.dataset.reviewReq);
+        if (req) openReceiptReview(req);
       });
     });
 
@@ -282,6 +292,44 @@
         $('reject-modal').classList.remove('hidden');
       });
     });
+  }
+
+  function applyReceiptTransform() {
+    $('receipt-preview-img').style.transform = `scale(${state.receiptZoom}) rotate(${state.receiptRotation}deg)`;
+  }
+
+  function openReceiptReview(req) {
+    state.reviewingRequestId = req.id;
+    state.receiptZoom = 1;
+    state.receiptRotation = 0;
+
+    const labels = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
+    $('receipt-review-meta').innerHTML = `
+      <div><strong>المطعم:</strong> ${esc(restName(req.restaurant_id))}</div>
+      <div><strong>المبلغ:</strong> <span style="color:var(--primary);font-weight:900">${money(req.amount)}</span></div>
+      <div><strong>البنك:</strong> ${esc(req.bank_name)}</div>
+      <div><strong>المرجع:</strong> ${esc(req.transfer_reference || '—')}</div>
+      <div><strong>الحالة:</strong> ${labels[req.status] || req.status}</div>
+      <div><strong>التاريخ:</strong> ${formatDate(req.created_at)}</div>
+      ${req.notes ? `<div style="grid-column:1/-1"><strong>ملاحظات:</strong> ${esc(req.notes)}</div>` : ''}
+    `;
+
+    const img = $('receipt-preview-img');
+    const errMsg = $('receipt-error-msg');
+    errMsg.classList.add('hidden');
+    img.classList.remove('hidden');
+    img.onerror = () => {
+      img.classList.add('hidden');
+      errMsg.classList.remove('hidden');
+    };
+    img.src = req.receipt_url;
+    $('receipt-open-link').href = req.receipt_url;
+    applyReceiptTransform();
+
+    const isPending = req.status === 'pending';
+    $('receipt-approve-btn').classList.toggle('hidden', !isPending);
+    $('receipt-reject-btn').classList.toggle('hidden', !isPending);
+    $('receipt-modal').classList.remove('hidden');
   }
 
   function renderRestaurants() {
@@ -760,6 +808,39 @@
 
     $('confirm-reject-btn').addEventListener('click', confirmReject);
     $('confirm-adjust-btn').addEventListener('click', confirmAdjust);
+
+    $('receipt-zoom-in').addEventListener('click', () => {
+      state.receiptZoom = Math.min(3, +(state.receiptZoom + 0.25).toFixed(2));
+      applyReceiptTransform();
+    });
+    $('receipt-zoom-out').addEventListener('click', () => {
+      state.receiptZoom = Math.max(0.5, +(state.receiptZoom - 0.25).toFixed(2));
+      applyReceiptTransform();
+    });
+    $('receipt-rotate').addEventListener('click', () => {
+      state.receiptRotation = (state.receiptRotation + 90) % 360;
+      applyReceiptTransform();
+    });
+    $('receipt-reset').addEventListener('click', () => {
+      state.receiptZoom = 1;
+      state.receiptRotation = 0;
+      applyReceiptTransform();
+    });
+    $('receipt-approve-btn').addEventListener('click', async () => {
+      if (!state.reviewingRequestId) return;
+      await approveRequest(state.reviewingRequestId, $('receipt-approve-btn'));
+      $('receipt-modal').classList.add('hidden');
+    });
+    $('receipt-reject-btn').addEventListener('click', () => {
+      if (!state.reviewingRequestId) return;
+      const req = state.requests.find((x) => x.id === state.reviewingRequestId);
+      if (!req) return;
+      $('receipt-modal').classList.add('hidden');
+      state.rejectingId = req.id;
+      $('reject-modal-info').textContent = `${restName(req.restaurant_id)} • ${money(req.amount)}`;
+      $('reject-reason').value = '';
+      $('reject-modal').classList.remove('hidden');
+    });
 
     document.querySelectorAll('[data-close]').forEach((el) => {
       el.addEventListener('click', () => {
