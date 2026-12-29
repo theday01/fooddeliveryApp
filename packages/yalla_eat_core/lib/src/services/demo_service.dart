@@ -12,6 +12,7 @@ import '../models/meal_category.dart';
 import '../models/order_item.dart';
 import '../models/order_model.dart';
 import '../models/platform_settings.dart';
+import '../models/referral_model.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
@@ -617,6 +618,7 @@ class DemoBackendService implements BackendService {
     String? restaurantName,
     String? restaurantAddress,
     String? businessType,
+    String? referralCode,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -785,6 +787,8 @@ class DemoBackendService implements BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
+    bool isRamadanPreorder = false,
+    String preorderSlot = '',
   }) async {
     final liveRestIdx = _restaurants.indexWhere((r) => r.id == restaurant.id);
     final liveRest = liveRestIdx >= 0 ? _restaurants[liveRestIdx] : restaurant;
@@ -811,6 +815,8 @@ class DemoBackendService implements BackendService {
       deliveryLng: deliveryLng,
       customerPhone: customerPhone,
       notes: notes,
+      isRamadanPreorder: isRamadanPreorder,
+      preorderSlot: preorderSlot,
       subtotal: subtotal,
       deliveryFee: restaurant.deliveryFee,
       total: total,
@@ -1327,5 +1333,10 @@ class DemoBackendService implements BackendService {
     return _walletTransactions
         .where((t) => t.restaurantId == restaurantId)
         .toList();
+  }
+
+  @override
+  Future<List<ReferralRecord>> getMyReferrals(String userId) async {
+    return const [];
   }
 }

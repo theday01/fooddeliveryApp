@@ -8,6 +8,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../restaurant_state.dart';
 import 'auth_screen.dart';
+import 'partner_order_history_screen.dart';
 
 class RestaurantSettingsScreen extends StatefulWidget {
   const RestaurantSettingsScreen({super.key});
@@ -507,6 +508,42 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
               ),
             ),
           const SizedBox(height: 16),
+          if (state.user != null)
+            Card(
+              color: AppTheme.softSuccess(context),
+              child: ListTile(
+                leading: const Icon(Icons.card_giftcard_rounded,
+                    color: AppTheme.success),
+                title: const Text(
+                  'دعوة مطعم أو صديق (اربح رصيداً)',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(
+                  'رمزك: ${state.user!.referralCode.isNotEmpty ? state.user!.referralCode : 'YE-${state.user!.id.replaceAll('-', '').substring(0, 6).toUpperCase()}'} • تحصل على ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} بعد أول مبيعة مُسلَّمة للمحل',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history_rounded, color: AppTheme.info),
+              title: const Text(
+                'سجل الطلبات المرجعي',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: const Text(
+                'عرض كل الطلبات السابقة والملغاة والاعتراضات كمرجع كامل',
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PartnerOrderHistoryScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             color: AppTheme.accent.withAlpha(AppTheme.isDark(context) ? 35 : 16),
             shape: RoundedRectangleBorder(

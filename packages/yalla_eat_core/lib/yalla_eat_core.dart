@@ -2,6 +2,7 @@ library yalla_eat_core;
 
 export 'src/config/app_config.dart';
 export 'src/config/app_theme.dart';
+export 'src/config/meal_catalog.dart';
 
 export 'src/models/user_profile.dart';
 export 'src/models/restaurant.dart';
@@ -15,6 +16,7 @@ export 'src/models/review_model.dart';
 export 'src/models/app_notification.dart';
 export 'src/models/platform_settings.dart';
 export 'src/models/wallet_models.dart';
+export 'src/models/referral_model.dart';
 
 export 'src/services/backend_service.dart';
 export 'src/services/demo_service.dart';
@@ -29,6 +31,7 @@ export 'src/services/smart_geocoding_service.dart';
 export 'src/services/error_translator.dart';
 export 'src/services/route_service.dart';
 export 'src/services/saved_accounts_service.dart';
+export 'src/services/image_compressor.dart';
 
 export 'src/widgets/brand_logo.dart';
 export 'src/widgets/food_splash_view.dart';

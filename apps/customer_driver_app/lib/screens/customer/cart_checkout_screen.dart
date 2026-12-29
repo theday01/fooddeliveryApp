@@ -318,6 +318,57 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
+                        if (state.isRamadanActive) ...[
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.nights_stay_rounded,
+                                        color: Color(0xFFD97706),
+                                        size: 20,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'طلب مسبق لرمضان (اختياري)',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: GlobalMealCatalog.ramadanSlots
+                                        .map((slot) {
+                                      final sel =
+                                          state.selectedRamadanSlot == slot;
+                                      return ChoiceChip(
+                                        selected: sel,
+                                        onSelected: (_) =>
+                                            state.setRamadanPreorderSlot(
+                                          sel ? null : slot,
+                                        ),
+                                        label: Text(
+                                          slot,
+                                          style: const TextStyle(fontSize: 11.5),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         if (state.cartRestaurant != null &&
                             !(state
                                         .findRestaurant(

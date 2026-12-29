@@ -28,6 +28,20 @@ class AppState extends ChangeNotifier {
   Set<String> favoriteRestaurantIds = {};
   Set<String> favoriteMealIds = {};
 
+  // Platform settings (Ramadan mode, referral reward, etc.) & referrals
+  PlatformSettings platformSettings = const PlatformSettings();
+  List<ReferralRecord> referrals = [];
+
+  // Optional Ramadan pre-order slot selected by customer
+  String? selectedRamadanSlot;
+
+  bool get isRamadanActive => platformSettings.isRamadanActive;
+
+  void setRamadanPreorderSlot(String? slot) {
+    selectedRamadanSlot = slot;
+    notifyListeners();
+  }
+
   // Driver geographic range (same-city / radius filtering)
   double driverRadiusKm = 15.0;
   LatLng? driverGpsLocation;
@@ -195,6 +209,12 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       // Keep existing favorites if the v5 migration isn't applied yet.
     }
+    try {
+      platformSettings = await _backend.getPlatformSettings();
+    } catch (_) {}
+    try {
+      referrals = await _backend.getMyReferrals(user!.id);
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -324,6 +344,8 @@ class AppState extends ChangeNotifier {
     notifications = [];
     favoriteRestaurantIds = {};
     favoriteMealIds = {};
+    referrals = [];
+    selectedRamadanSlot = null;
     notifyListeners();
   }
 
@@ -459,6 +481,7 @@ class AppState extends ChangeNotifier {
     if (cartRestaurant == null || cartItems.isEmpty) {
       throw StateError('السلة فارغة');
     }
+    final slot = selectedRamadanSlot?.trim() ?? '';
     final order = await _backend.createOrder(
       restaurant: cartRestaurant!,
       items: List.from(cartItems),
@@ -467,10 +490,47 @@ class AppState extends ChangeNotifier {
       deliveryLng: location.longitude,
       customerPhone: phone,
       notes: notes,
+      isRamadanPreorder: slot.isNotEmpty,
+      preorderSlot: slot,
     );
+    selectedRamadanSlot = null;
     clearCart();
     await refreshUserData();
     return order;
+  }
+
+  /// Re-adds items from a past order into the cart (returns count of matched meals).
+  int reorderFromOrder(OrderModel pastOrder) {
+    final rest = findRestaurant(pastOrder.restaurantId);
+    if (rest == null || !rest.isAvailableForOrders || !rest.isOpen) {
+      throw StateError(AppConfig.unavailableRestaurantMessage);
+    }
+    cartItems.clear();
+    cartRestaurant = rest;
+    var added = 0;
+    for (final item in pastOrder.items) {
+      Meal? matched;
+      for (final m in meals) {
+        if ((item.mealId != null && m.id == item.mealId) ||
+            (m.restaurantId == pastOrder.restaurantId &&
+                m.name == item.mealName)) {
+          if (m.isAvailable) {
+            matched = m;
+            break;
+          }
+        }
+      }
+      if (matched != null) {
+        cartItems.add(CartItem(meal: matched, quantity: item.quantity));
+        added++;
+      }
+    }
+    if (added == 0) {
+      cartRestaurant = null;
+      throw StateError('عذراً، وجبات هذا الطلب غير متوفرة حالياً.');
+    }
+    notifyListeners();
+    return added;
   }
 
   Future<OrderModel> acceptOrderAsDriver(String orderId) async {

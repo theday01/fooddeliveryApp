@@ -7,6 +7,8 @@ import '../auth_screen.dart';
 import '../driver/driver_shell.dart';
 import '../location_onboarding_screen.dart';
 import 'customer_shell.dart';
+import 'order_history_screen.dart';
+import 'referral_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({super.key});
@@ -174,6 +176,56 @@ class CustomerProfileScreen extends StatelessWidget {
                       (_) => false,
                     );
                   },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softAmber(context),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.history_rounded,
+                        color: AppTheme.amber),
+                  ),
+                  title: const Text(
+                    'سجل الطلبات الكامل',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text('جميع طلباتك السابقة وإعادة الطلب بنقرة'),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                      size: 15),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const CustomerOrderHistoryScreen(),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softSuccess(context),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.card_giftcard_rounded,
+                        color: AppTheme.success),
+                  ),
+                  title: const Text(
+                    'دعوة صديق (اربح رصيداً)',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    'اربح ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} عن كل متجر ينجز أول مبيعة',
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                      size: 15),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ReferralScreen(),
+                    ),
+                  ),
                 ),
                 const Divider(height: 1),
                 ListTile(

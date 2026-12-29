@@ -12,11 +12,13 @@ import '../models/meal_category.dart';
 import '../models/order_item.dart';
 import '../models/order_model.dart';
 import '../models/platform_settings.dart';
+import '../models/referral_model.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
 import '../models/wallet_models.dart';
 import 'backend_service.dart';
+import 'image_compressor.dart';
 
 class SupabaseBackendService implements BackendService {
   SupabaseBackendService(this._client);
@@ -86,6 +88,7 @@ class SupabaseBackendService implements BackendService {
     String? restaurantName,
     String? restaurantAddress,
     String? businessType,
+    String? referralCode,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -111,20 +114,43 @@ class SupabaseBackendService implements BackendService {
     if (role == UserRole.restaurant &&
         restaurantName != null &&
         restaurantName.trim().isNotEmpty) {
-      await _client.from('restaurants').insert({
-        'owner_id': user.id,
-        'name': restaurantName.trim(),
-        'phone': phone.trim(),
-        'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
-        'business_type': (businessType ?? 'مطعم (Restaurant)').trim(),
-        'latitude': restaurantLat ?? 33.5731,
-        'longitude': restaurantLng ?? -7.5898,
-        'rating_avg': 0.0,
-        'rating_count': 0,
-      });
+      final createdRest = await _client
+          .from('restaurants')
+          .insert({
+            'owner_id': user.id,
+            'name': restaurantName.trim(),
+            'phone': phone.trim(),
+            'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
+            'business_type': (businessType ?? 'مطعم (Restaurant)').trim(),
+            'latitude': restaurantLat ?? 33.5731,
+            'longitude': restaurantLng ?? -7.5898,
+            'rating_avg': 0.0,
+            'rating_count': 0,
+          })
+          .select('id')
+          .single();
+
+      if (referralCode != null && referralCode.trim().isNotEmpty) {
+        try {
+          await _client.rpc(
+            'register_restaurant_referral',
+            params: {
+              'p_restaurant_id': createdRest['id'] as String,
+              'p_referral_code': referralCode.trim(),
+            },
+          );
+        } catch (_) {
+          // Non-fatal if referral code is invalid or v10 isn't applied yet.
+        }
+      }
     }
 
-    _currentUser = UserProfile.fromJson(profilePayload);
+    final savedProfile = await _client
+        .from('profiles')
+        .select()
+        .eq('id', user.id)
+        .maybeSingle();
+    _currentUser = UserProfile.fromJson(savedProfile ?? profilePayload);
     return _currentUser!;
   }
 
@@ -265,12 +291,23 @@ class SupabaseBackendService implements BackendService {
 
   @override
   Future<String?> uploadMealImage(Uint8List bytes, String fileName) async {
-    final path = 'meals/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    final lower = fileName.toLowerCase();
+    final compressed = lower.contains('logo')
+        ? ImageCompressor.compressLogo(bytes)
+        : (lower.contains('cover')
+            ? ImageCompressor.compressCover(bytes)
+            : ImageCompressor.compressMealPhoto(bytes));
+    final cleanName =
+        fileName.replaceAll(RegExp(r'\.[^.]+$'), '.jpg').replaceAll(' ', '_');
+    final path = 'meals/${DateTime.now().millisecondsSinceEpoch}_$cleanName';
     await _client.storage.from('meal-images').uploadBinary(
           path,
-          bytes,
-          fileOptions:
-              const FileOptions(upsert: true, contentType: 'image/jpeg'),
+          compressed.bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+            cacheControl: '31536000',
+          ),
         );
     return _client.storage.from('meal-images').getPublicUrl(path);
   }
@@ -366,6 +403,8 @@ class SupabaseBackendService implements BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
+    bool isRamadanPreorder = false,
+    String preorderSlot = '',
   }) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
@@ -408,6 +447,8 @@ class SupabaseBackendService implements BackendService {
           'delivery_lng': deliveryLng,
           'customer_phone': customerPhone,
           'notes': notes,
+          'is_ramadan_preorder': isRamadanPreorder,
+          'preorder_slot': preorderSlot,
           'subtotal': subtotal,
           'delivery_fee': restaurant.deliveryFee,
           'discount_amount': 0,
@@ -866,12 +907,18 @@ class SupabaseBackendService implements BackendService {
 
   @override
   Future<String?> uploadTopUpReceipt(Uint8List bytes, String fileName) async {
-    final path = 'receipts/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    final compressed = ImageCompressor.compressReceipt(bytes);
+    final cleanName =
+        fileName.replaceAll(RegExp(r'\.[^.]+$'), '.jpg').replaceAll(' ', '_');
+    final path = 'receipts/${DateTime.now().millisecondsSinceEpoch}_$cleanName';
     await _client.storage.from('topup-receipts').uploadBinary(
           path,
-          bytes,
-          fileOptions:
-              const FileOptions(upsert: true, contentType: 'image/jpeg'),
+          compressed.bytes,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+            cacheControl: '31536000',
+          ),
         );
     return _client.storage.from('topup-receipts').getPublicUrl(path);
   }
@@ -932,6 +979,35 @@ class SupabaseBackendService implements BackendService {
         .order('created_at', ascending: false);
     return rows
         .map<WalletTransaction>((e) => WalletTransaction.fromJson(e))
+        .toList();
+  }
+
+  @override
+  Future<List<ReferralRecord>> getMyReferrals(String userId) async {
+    final rows = await _client
+        .from('referrals')
+        .select()
+        .eq('referrer_id', userId)
+        .order('created_at', ascending: false);
+    if (rows.isEmpty) return [];
+    final restIds = rows
+        .map((e) => e['referred_restaurant_id'] as String)
+        .toSet()
+        .toList();
+    final restRows = await _client
+        .from('restaurants')
+        .select('id, name')
+        .inFilter('id', restIds);
+    final restMap = {
+      for (final r in restRows) r['id'] as String: r['name'] as String?
+    };
+    return rows
+        .map<ReferralRecord>(
+          (e) => ReferralRecord.fromJson(
+            e,
+            restaurantName: restMap[e['referred_restaurant_id'] as String],
+          ),
+        )
         .toList();
   }
 }

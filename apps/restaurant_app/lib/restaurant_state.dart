@@ -234,6 +234,7 @@ class RestaurantState extends ChangeNotifier {
     required String restaurantName,
     required String restaurantAddress,
     String? businessType,
+    String? referralCode,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -249,6 +250,7 @@ class RestaurantState extends ChangeNotifier {
         restaurantName: restaurantName,
         restaurantAddress: restaurantAddress,
         businessType: businessType,
+        referralCode: referralCode,
         restaurantLat: restaurantLat,
         restaurantLng: restaurantLng,
       );

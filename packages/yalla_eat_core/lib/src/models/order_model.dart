@@ -136,6 +136,8 @@ class OrderModel {
     this.autoConfirmAt,
     this.isDisputed = false,
     this.disputeReason = '',
+    this.isRamadanPreorder = false,
+    this.preorderSlot = '',
     this.cancelledByRole,
     this.cancellationReason = '',
     this.cancelledAt,
@@ -176,6 +178,8 @@ class OrderModel {
   final DateTime? autoConfirmAt;
   final bool isDisputed;
   final String disputeReason;
+  final bool isRamadanPreorder;
+  final String preorderSlot;
   final String? cancelledByRole;
   final String cancellationReason;
   final DateTime? cancelledAt;
@@ -237,6 +241,8 @@ class OrderModel {
           : null,
       isDisputed: (json['is_disputed'] as bool?) ?? false,
       disputeReason: (json['dispute_reason'] ?? '') as String,
+      isRamadanPreorder: (json['is_ramadan_preorder'] as bool?) ?? false,
+      preorderSlot: (json['preorder_slot'] ?? '') as String,
       cancelledByRole: json['cancelled_by_role'] as String?,
       cancellationReason: (json['cancellation_reason'] ?? '') as String,
       cancelledAt: json['cancelled_at'] != null
@@ -269,6 +275,8 @@ class OrderModel {
     DateTime? autoConfirmAt,
     bool? isDisputed,
     String? disputeReason,
+    bool? isRamadanPreorder,
+    String? preorderSlot,
     String? cancelledByRole,
     String? cancellationReason,
     DateTime? cancelledAt,
@@ -310,6 +318,8 @@ class OrderModel {
       autoConfirmAt: autoConfirmAt ?? this.autoConfirmAt,
       isDisputed: isDisputed ?? this.isDisputed,
       disputeReason: disputeReason ?? this.disputeReason,
+      isRamadanPreorder: isRamadanPreorder ?? this.isRamadanPreorder,
+      preorderSlot: preorderSlot ?? this.preorderSlot,
       cancelledByRole: cancelledByRole ?? this.cancelledByRole,
       cancellationReason: cancellationReason ?? this.cancellationReason,
       cancelledAt: cancelledAt ?? this.cancelledAt,

@@ -8,6 +8,7 @@ import 'cart_checkout_screen.dart';
 import 'meal_detail_screen.dart';
 import 'nearby_restaurants_screen.dart';
 import 'order_tracking_screen.dart';
+import 'ramadan_screen.dart';
 import 'restaurant_detail_screen.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
@@ -219,6 +220,174 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
               ),
             ),
+
+            // PRO Appetite-Driven Hero Banner
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFC82D04),
+                        AppTheme.primary,
+                        Color(0xFFFF8A3D),
+                      ],
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                    ),
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primary.withAlpha(75),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withAlpha(48),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: const Text(
+                                '🔥 طازج وساخن الآن',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'جائع الآن؟\nأشهى وجبتك في الطريق!',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                height: 1.25,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'عروض وخصومات يومية حتى 40% • توصيل سريع لباب بيتك',
+                              style: TextStyle(
+                                color: Colors.white.withAlpha(235),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(42),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.local_fire_department_rounded,
+                          color: Colors.white,
+                          size: 38,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Seasonal Ramadan Banner (active now & 1 week after Ramadan)
+            if (state.isRamadanActive)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const RamadanHubScreen(),
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF0A1430), Color(0xFF1E3266)],
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: const Color(0xFFF5B841).withAlpha(150),
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF5B841).withAlpha(35),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.nights_stay_rounded,
+                              color: Color(0xFFF5B841),
+                              size: 27,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'ركن رمضان كريم — احجز إفطارك الآن 🌙',
+                                  style: TextStyle(
+                                    color: Color(0xFFF5B841),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                Text(
+                                  'عدّاد الإفطار • طلب مسبق • حريرة، شباكية، وبوكسات عائلية',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: Color(0xFFF5B841),
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // Nearby Restaurants GPS Scan Hero Card
             SliverToBoxAdapter(

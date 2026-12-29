@@ -425,7 +425,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const GoogleSignInPlaceholderButton(),
+                      SocialAuthButtons(isDemoMode: state.isDemoMode),
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: () => setState(() {

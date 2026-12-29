@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
+import 'order_history_screen.dart';
 import 'order_tracking_screen.dart';
 
 class CustomerOrdersScreen extends StatelessWidget {
@@ -14,7 +15,20 @@ class CustomerOrdersScreen extends StatelessWidget {
     final orders = state.customerOrders;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('طلباتي')),
+      appBar: AppBar(
+        title: const Text('طلباتي'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const CustomerOrderHistoryScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.history_rounded, size: 18),
+            label: const Text('السجل'),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: state.refreshUserData,
         child: orders.isEmpty

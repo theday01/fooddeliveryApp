@@ -42,6 +42,8 @@ class UserProfile {
     this.defaultLng,
     this.ratingAvg = 0.0,
     this.ratingCount = 0,
+    this.referralCode = '',
+    this.referralCredit = 0.0,
   });
 
   final String id;
@@ -56,6 +58,8 @@ class UserProfile {
   final double? defaultLng;
   final double ratingAvg;
   final int ratingCount;
+  final String referralCode;
+  final double referralCredit;
 
   bool get hasSavedLocation => defaultLat != null && defaultLng != null;
 
@@ -73,6 +77,8 @@ class UserProfile {
       defaultLng: (json['default_lng'] as num?)?.toDouble(),
       ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
+      referralCode: (json['referral_code'] ?? '') as String,
+      referralCredit: ((json['referral_credit'] as num?) ?? 0.0).toDouble(),
     );
   }
 
@@ -89,6 +95,8 @@ class UserProfile {
         'default_lng': defaultLng,
         'rating_avg': ratingAvg,
         'rating_count': ratingCount,
+        'referral_code': referralCode,
+        'referral_credit': referralCredit,
       };
 
   UserProfile copyWith({
@@ -103,6 +111,8 @@ class UserProfile {
     double? defaultLng,
     double? ratingAvg,
     int? ratingCount,
+    String? referralCode,
+    double? referralCredit,
   }) {
     return UserProfile(
       id: id,
@@ -117,6 +127,8 @@ class UserProfile {
       defaultLng: defaultLng ?? this.defaultLng,
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
+      referralCode: referralCode ?? this.referralCode,
+      referralCredit: referralCredit ?? this.referralCredit,
     );
   }
 }

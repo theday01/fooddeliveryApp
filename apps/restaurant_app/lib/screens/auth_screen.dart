@@ -29,6 +29,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _referralCtrl = TextEditingController();
   String _businessType = AppConfig.businessTypes.first;
   LatLng _restaurantPoint =
       const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
@@ -65,6 +66,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
+    _referralCtrl.dispose();
     super.dispose();
   }
 
@@ -90,6 +92,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
               ? _restAddressCtrl.text.trim()
               : AppConfig.defaultCityName,
           businessType: _businessType,
+          referralCode: _referralCtrl.text.trim(),
           restaurantLat: _restaurantPoint.latitude,
           restaurantLng: _restaurantPoint.longitude,
         );
@@ -370,6 +373,16 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           },
                         ),
                         const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _referralCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: const InputDecoration(
+                            labelText: 'رمز دعوة صديق (اختياري)',
+                            hintText: 'مثال: YE-A1B2C3',
+                            prefixIcon: Icon(Icons.card_giftcard_rounded),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
                       ],
                       TextFormField(
                         controller: _emailCtrl,
@@ -453,7 +466,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const GoogleSignInPlaceholderButton(),
+                      SocialAuthButtons(isDemoMode: state.isDemoMode),
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: () => setState(() {

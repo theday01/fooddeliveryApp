@@ -7,6 +7,7 @@ import '../models/meal.dart';
 import '../models/meal_category.dart';
 import '../models/order_model.dart';
 import '../models/platform_settings.dart';
+import '../models/referral_model.dart';
 import '../models/restaurant.dart';
 import '../models/review_model.dart';
 import '../models/user_profile.dart';
@@ -33,6 +34,7 @@ abstract class BackendService {
     String? restaurantName,
     String? restaurantAddress,
     String? businessType,
+    String? referralCode,
     double? restaurantLat,
     double? restaurantLng,
   });
@@ -71,6 +73,8 @@ abstract class BackendService {
     required double deliveryLng,
     required String customerPhone,
     String notes = '',
+    bool isRamadanPreorder = false,
+    String preorderSlot = '',
   });
   Future<List<OrderModel>> getOrdersForCustomer(String customerId);
   Future<List<OrderModel>> getOrdersForRestaurant(String restaurantId);
@@ -177,4 +181,7 @@ abstract class BackendService {
   });
   Future<List<WalletTopUpRequest>> getTopUpRequests(String restaurantId);
   Future<List<WalletTransaction>> getWalletTransactions(String restaurantId);
+
+  /// Referrals ("دعوة صديق" — reward granted strictly after invited store completes first delivered sale)
+  Future<List<ReferralRecord>> getMyReferrals(String userId);
 }

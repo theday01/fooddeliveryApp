@@ -4,6 +4,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../restaurant_state.dart';
 import 'order_detail_screen.dart';
+import 'partner_order_history_screen.dart';
 import 'partner_shell.dart';
 
 class DashboardOrdersScreen extends StatefulWidget {
@@ -76,6 +77,15 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
         ),
         actions: [
           IconButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const PartnerOrderHistoryScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.history_rounded),
+            tooltip: 'سجل الطلبات المرجعي',
+          ),
+          IconButton(
             onPressed: () => PartnerShell.showUsageGuide(context),
             icon: const Icon(Icons.help_outline_rounded),
             tooltip: 'دليل الاستخدام',
@@ -91,6 +101,52 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (state.platformSettings.isRamadanActive) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0A1430), Color(0xFF1E3266)],
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFF5B841).withAlpha(150),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.nights_stay_rounded,
+                        color: Color(0xFFF5B841), size: 28),
+                    SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'موسم رمضان مفعّل الآن 🌙',
+                            style: TextStyle(
+                              color: Color(0xFFF5B841),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          Text(
+                            'أضف وجبات الإفطار والسحور والبوكسات العائلية من الكاتالوغ لتتصدر الطلب المسبق!',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (isBanned) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 14),

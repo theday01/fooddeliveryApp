@@ -123,6 +123,9 @@
         <button class="tab" data-tab="reports">
           البلاغات <span id="tab-reports-badge" class="pill-count hidden">0</span>
         </button>
+        <button class="tab" data-tab="referrals">
+          الدعوات <span id="tab-referrals-badge" class="pill-count hidden">0</span>
+        </button>
         <button class="tab" data-tab="transactions">سجل الحركات</button>
         <button class="tab" data-tab="settings">إعدادات المنصة والبنك</button>
       </nav>
@@ -209,6 +212,32 @@
         <div id="reports-list" class="cards-list"></div>
       </section>
 
+      <!-- Tab: Referrals -->
+      <section id="tab-referrals" class="tab-panel">
+        <div class="toolbar">
+          <div class="filter-group" id="ref-filters">
+            <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="pending">بانتظار أول مبيعة</button>
+            <button class="chip" data-filter="rewarded">تمت المكافأة</button>
+          </div>
+          <input id="ref-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو رمز الدعوة..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>المطعم المدعو</th>
+                <th>رمز الدعوة</th>
+                <th>المكافأة</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="referrals-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Tab: Transactions -->
       <section id="tab-transactions" class="tab-panel">
         <div class="toolbar">
@@ -281,6 +310,25 @@
             <div class="field full">
               <label for="s-iban">IBAN</label>
               <input id="s-iban" type="text" dir="ltr" required />
+            </div>
+            <div class="field">
+              <label for="s-referral-reward">مكافأة دعوة متجر جديد (د.م)</label>
+              <input id="s-referral-reward" type="number" step="1" min="0" required />
+            </div>
+            <div class="field">
+              <label for="s-ramadan-enabled">موسم رمضان (رمضان + أسبوع بعده)</label>
+              <select id="s-ramadan-enabled">
+                <option value="true">مفعّل الآن 🌙</option>
+                <option value="false">معطّل</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="s-ramadan-start">تاريخ بداية موسم رمضان</label>
+              <input id="s-ramadan-start" type="date" />
+            </div>
+            <div class="field">
+              <label for="s-ramadan-end">تاريخ نهاية موسم رمضان (يشمل الأسبوع الإضافي)</label>
+              <input id="s-ramadan-end" type="date" />
             </div>
           </div>
           <div class="form-actions">

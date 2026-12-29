@@ -137,41 +137,79 @@ class MenuManagementScreen extends StatelessWidget {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Switch(
-                                    value: meal.isAvailable,
-                                    onChanged: (v) async {
-                                      if (!context
-                                          .read<ConnectivityService>()
-                                          .ensureOnline(context)) return;
-                                      try {
-                                        await state.toggleMealAvailability(
-                                            meal, v);
-                                      } catch (e) {
-                                        if (!context.mounted) return;
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                                ErrorTranslator.toArabic(e)),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size(0, 36),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
                                           ),
-                                        );
-                                      }
-                                    },
-                                  ),
-                                  Text(
-                                    meal.isAvailable ? 'متاحة للطلب' : 'مخفية',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: meal.isAvailable
-                                          ? AppTheme.success
-                                          : AppTheme.textSecondary(context),
+                                          foregroundColor: meal.isAvailable
+                                              ? AppTheme.accent
+                                              : AppTheme.success,
+                                          side: BorderSide(
+                                            color: meal.isAvailable
+                                                ? AppTheme.accent
+                                                : AppTheme.success,
+                                          ),
+                                          backgroundColor: meal.isAvailable
+                                              ? AppTheme.softAccent(context)
+                                              : AppTheme.softSuccess(context),
+                                        ),
+                                        onPressed: () async {
+                                          if (!context
+                                              .read<ConnectivityService>()
+                                              .ensureOnline(context)) return;
+                                          try {
+                                            final next = !meal.isAvailable;
+                                            await state.toggleMealAvailability(
+                                              meal,
+                                              next,
+                                            );
+                                            if (!context.mounted) return;
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  next
+                                                      ? 'أصبحت "${meal.name}" متاحة للطلب الآن'
+                                                      : 'تم تحديد "${meal.name}" كـ غير متاح / نفد',
+                                                ),
+                                              ),
+                                            );
+                                          } catch (e) {
+                                            if (!context.mounted) return;
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  ErrorTranslator.toArabic(e),
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                        icon: Icon(
+                                          meal.isAvailable
+                                              ? Icons.remove_shopping_cart_outlined
+                                              : Icons.check_circle_outline_rounded,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          meal.isAvailable
+                                              ? 'نفد / غير متاح'
+                                              : 'إعادة التوفر الآن',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),

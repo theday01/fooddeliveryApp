@@ -10,6 +10,7 @@
     transactions: [],
     cancellations: [],
     reports: [],
+    referrals: [],
     settings: null,
     activeTab: 'requests',
     reqFilter: 'pending',
@@ -17,6 +18,7 @@
     txFilter: 'all',
     cancelFilter: 'all',
     reportFilter: 'all',
+    refFilter: 'all',
     rejectingId: null,
     adjustingRestId: null,
     reviewingRequestId: null,
@@ -125,12 +127,13 @@
   async function loadAllData() {
     if (!state.sb) return;
     try {
-      const [restRes, reqRes, txRes, cancelRes, repRes, setRes] = await Promise.all([
+      const [restRes, reqRes, txRes, cancelRes, repRes, refRes, setRes] = await Promise.all([
         state.sb.from('restaurants').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_topup_requests').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(250),
         state.sb.from('order_cancellations').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200),
+        state.sb.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
       ]);
 
@@ -144,6 +147,7 @@
       state.transactions = txRes.data || [];
       state.cancellations = cancelRes.data || [];
       state.reports = repRes.data || [];
+      state.referrals = refRes.data || [];
       state.settings = setRes.data || {
         commission_percent: 5,
         min_active_balance: 30,
@@ -169,6 +173,7 @@
     renderRestaurants();
     renderCancellations();
     renderReports();
+    renderReferrals();
     renderTransactions();
     fillSettingsForm();
   }
@@ -215,6 +220,17 @@
       reportBadge.classList.remove('hidden');
     } else {
       reportBadge.classList.add('hidden');
+    }
+
+    const rewardedRefs = state.referrals.filter((r) => r.status === 'pending').length;
+    const refBadge = $('tab-referrals-badge');
+    if (refBadge) {
+      if (rewardedRefs > 0) {
+        refBadge.textContent = rewardedRefs;
+        refBadge.classList.remove('hidden');
+      } else {
+        refBadge.classList.add('hidden');
+      }
     }
   }
 
@@ -562,6 +578,37 @@
     }).join('');
   }
 
+  function renderReferrals() {
+    const tbody = $('referrals-tbody');
+    if (!tbody) return;
+    const q = ($('ref-search')?.value || '').trim().toLowerCase();
+    const list = state.referrals.filter((r) => {
+      if (state.refFilter !== 'all' && r.status !== state.refFilter) return false;
+      if (q) {
+        const hay = `${restName(r.referred_restaurant_id)} ${r.referral_code}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-2)">لا توجد دعوات مسجلة حالياً.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map((r) => `
+      <tr>
+        <td>${formatDate(r.created_at)}</td>
+        <td><strong>${esc(restName(r.referred_restaurant_id))}</strong></td>
+        <td dir="ltr" style="text-align:right"><code>${esc(r.referral_code)}</code></td>
+        <td><strong>${money(r.reward_amount)}</strong></td>
+        <td>
+          <span class="status-pill ${r.status === 'rewarded' ? 'status-approved' : 'status-pending'}">
+            ${r.status === 'rewarded' ? 'تمت المكافأة ✓' : 'بانتظار أول مبيعة مُسلَّمة'}
+          </span>
+        </td>
+      </tr>
+    `).join('');
+  }
+
   function fillSettingsForm() {
     const s = state.settings;
     if (!s) return;
@@ -575,6 +622,10 @@
     $('s-swift').value = s.bank_swift || 'CIHMMAMC';
     $('s-rib').value = s.bank_rib || '230 374 3684002211024200 25';
     $('s-iban').value = s.bank_iban || 'MA64 2303 7436 8400 2211 0242 0025';
+    if ($('s-referral-reward')) $('s-referral-reward').value = s.referral_reward_amount ?? 25;
+    if ($('s-ramadan-enabled')) $('s-ramadan-enabled').value = s.ramadan_mode_enabled === false ? 'false' : 'true';
+    if ($('s-ramadan-start')) $('s-ramadan-start').value = s.ramadan_start_date ? String(s.ramadan_start_date).slice(0, 10) : '';
+    if ($('s-ramadan-end')) $('s-ramadan-end').value = s.ramadan_end_date ? String(s.ramadan_end_date).slice(0, 10) : '';
   }
 
   async function approveRequest(id, btn) {
@@ -777,6 +828,16 @@
     });
     $('report-search').addEventListener('input', renderReports);
 
+    document.querySelectorAll('#ref-filters .chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#ref-filters .chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        state.refFilter = c.dataset.filter;
+        renderReferrals();
+      });
+    });
+    if ($('ref-search')) $('ref-search').addEventListener('input', renderReferrals);
+
     $('settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('save-settings-btn');
@@ -793,6 +854,10 @@
           bank_rib: $('s-rib').value.trim(),
           bank_iban: $('s-iban').value.trim(),
           bank_swift: $('s-swift').value.trim(),
+          referral_reward_amount: parseFloat($('s-referral-reward')?.value || '25'),
+          ramadan_mode_enabled: ($('s-ramadan-enabled')?.value || 'true') === 'true',
+          ramadan_start_date: $('s-ramadan-start')?.value ? new Date($('s-ramadan-start').value + 'T00:00:00Z').toISOString() : null,
+          ramadan_end_date: $('s-ramadan-end')?.value ? new Date($('s-ramadan-end').value + 'T23:59:59Z').toISOString() : null,
           updated_at: new Date().toISOString(),
         };
         const { error } = await state.sb.from('platform_settings').update(payload).eq('id', 1);

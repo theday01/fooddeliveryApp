@@ -216,6 +216,39 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                                 color: AppTheme.textSecondary(context),
                                 fontSize: 13),
                           ),
+                          if (order.isRamadanPreorder &&
+                              order.preorderSlot.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0E1B3D).withAlpha(24),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFF5B841).withAlpha(140),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.nights_stay_rounded,
+                                      size: 16, color: Color(0xFFD97706)),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'طلب مسبق لرمضان: ${order.preorderSlot}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFB45309),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           if (order.notes.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Text(

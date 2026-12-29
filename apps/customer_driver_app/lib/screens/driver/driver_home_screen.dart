@@ -373,6 +373,40 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                 ),
                               ],
                             ),
+                            if (order.isRamadanPreorder &&
+                                order.preorderSlot.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0E1B3D).withAlpha(22),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color:
+                                        const Color(0xFFF5B841).withAlpha(140),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.nights_stay_rounded,
+                                        size: 14, color: Color(0xFFD97706)),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        'طلب مسبق رمضان: ${order.preorderSlot}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFFB45309),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             Row(
                               children: [

@@ -14,6 +14,10 @@ class PlatformSettings {
     this.supportWhatsApp = AppConfig.defaultSupportWhatsApp,
     this.freeTrialDays = AppConfig.freeTrialDays,
     this.maxRestaurantCancellations = AppConfig.maxRestaurantCancellations,
+    this.ramadanModeEnabled = true,
+    this.ramadanStartDate,
+    this.ramadanEndDate,
+    this.referralRewardAmount = 25.0,
   });
 
   final double commissionPercent;
@@ -28,6 +32,23 @@ class PlatformSettings {
   final String supportWhatsApp;
   final int freeTrialDays;
   final int maxRestaurantCancellations;
+  final bool ramadanModeEnabled;
+  final DateTime? ramadanStartDate;
+  final DateTime? ramadanEndDate;
+  final double referralRewardAmount;
+
+  /// True when Ramadan mode is toggled ON and current date is within start..end (if set).
+  bool get isRamadanActive {
+    if (!ramadanModeEnabled) return false;
+    final now = DateTime.now();
+    if (ramadanStartDate != null && now.isBefore(ramadanStartDate!)) {
+      return false;
+    }
+    if (ramadanEndDate != null && now.isAfter(ramadanEndDate!)) {
+      return false;
+    }
+    return true;
+  }
 
   factory PlatformSettings.fromJson(Map<String, dynamic> json) {
     String pick(String key, String fallback) {
@@ -61,6 +82,15 @@ class PlatformSettings {
           ((json['max_restaurant_cancellations'] as num?) ??
                   AppConfig.maxRestaurantCancellations)
               .toInt(),
+      ramadanModeEnabled: (json['ramadan_mode_enabled'] as bool?) ?? true,
+      ramadanStartDate: json['ramadan_start_date'] != null
+          ? DateTime.tryParse(json['ramadan_start_date'].toString())
+          : null,
+      ramadanEndDate: json['ramadan_end_date'] != null
+          ? DateTime.tryParse(json['ramadan_end_date'].toString())
+          : null,
+      referralRewardAmount:
+          ((json['referral_reward_amount'] as num?) ?? 25.0).toDouble(),
     );
   }
 }

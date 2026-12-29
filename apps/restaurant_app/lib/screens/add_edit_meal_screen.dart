@@ -135,6 +135,124 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     });
   }
 
+  Future<void> _openGlobalCatalogPicker() async {
+    String selectedGroup = 'الكل';
+    String search = '';
+    final chosen = await showModalBottomSheet<MealCatalogEntry>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) {
+          final groups = ['الكل', ...GlobalMealCatalog.groups];
+          final filtered = GlobalMealCatalog.entries.where((e) {
+            if (selectedGroup != 'الكل' && e.group != selectedGroup) {
+              return false;
+            }
+            if (search.isNotEmpty) {
+              final q = search.toLowerCase();
+              return e.name.toLowerCase().contains(q) ||
+                  e.group.toLowerCase().contains(q) ||
+                  e.keywords.any((k) => k.toLowerCase().contains(q));
+            }
+            return true;
+          }).toList();
+
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.78,
+            maxChildSize: 0.94,
+            minChildSize: 0.5,
+            builder: (_, scrollCtrl) => Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withAlpha(90),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Text(
+                    'كاتالوغ الوجبات العالمية الجاهز',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    onChanged: (v) => setModal(() => search = v.trim()),
+                    decoration: const InputDecoration(
+                      hintText: 'ابحث: برجر، سوشي، بانيني، طاجين، حريرة...',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 42,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: groups.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 6),
+                    itemBuilder: (_, idx) {
+                      final g = groups[idx];
+                      return ChoiceChip(
+                        selected: selectedGroup == g,
+                        onSelected: (_) => setModal(() => selectedGroup = g),
+                        label: Text(g, style: const TextStyle(fontSize: 12)),
+                      );
+                    },
+                  ),
+                ),
+                const Divider(height: 14),
+                Expanded(
+                  child: ListView.separated(
+                    controller: scrollCtrl,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, idx) {
+                      final entry = filtered[idx];
+                      return ListTile(
+                        title: Text(
+                          entry.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          '${entry.group} • ${entry.keywords.take(3).join('، ')}',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        trailing: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: AppTheme.primary,
+                        ),
+                        onTap: () => Navigator.pop(ctx, entry),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (chosen == null) return;
+    setState(() {
+      _nameCtrl.text = chosen.name;
+      for (final k in chosen.keywords) {
+        if (!_keywords.contains(k)) _keywords.add(k);
+      }
+    });
+  }
+
   void _addKeyword() {
     final raw = _keywordCtrl.text.trim();
     if (raw.isEmpty) return;
@@ -357,6 +475,21 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 ],
               ),
               const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'اسم الوجبة',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                  ),
+                  TextButton.icon(
+                    onPressed: _openGlobalCatalogPicker,
+                    icon: const Icon(Icons.menu_book_rounded, size: 18),
+                    label: const Text('اختيار من الكاتالوغ الجاهز'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: const InputDecoration(
@@ -566,7 +699,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'يرجى الانتظار لحظات حتى يكتمل رفع الصور والحفظ بسلاسة.',
+                            'يتم ضغط الصور تلقائياً لتسريع الرفع وتقليل الحجم بأكثر من 80%...',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12.5,
