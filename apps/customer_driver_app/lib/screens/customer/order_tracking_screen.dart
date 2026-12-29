@@ -432,10 +432,99 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     ),
 
+                  // Delivery OTP Card (give this 4-digit code to the driver upon receiving the order)
+                  if (order.status.isActive &&
+                      order.deliveryOtp.trim().isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Card(
+                      color: AppTheme.softPrimary(context),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(
+                          color: AppTheme.primary.withAlpha(110),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary.withAlpha(28),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(
+                                Icons.pin_rounded,
+                                color: AppTheme.primary,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'رمز تأكيد التسليم (OTP)',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    'أعطِ هذا الرمز للسائق فقط بعد استلام طلبك كاملاً.',
+                                    style: TextStyle(fontSize: 11.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                order.deliveryOtp,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 20,
+                                  letterSpacing: 4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
                   // Dual Delivery Confirmation (Customer side)
                   if (order.status.canConfirmDelivery) ...[
                     const SizedBox(height: 14),
-                    if (order.customerConfirmedDelivery &&
+                    if (order.isDisputed)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softAccent(context),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.accent),
+                        ),
+                        child: Text(
+                          'تم تسجيل اعتراضك على تسليم الطلب (${order.disputeReason}). تم إيقاف التأكيد التلقائي حتى تراجع الإدارة البلاغ.',
+                          style: const TextStyle(
+                            color: AppTheme.accent,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      )
+                    else if (order.customerConfirmedDelivery &&
                         !order.driverConfirmedDelivery)
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -479,9 +568,94 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   : 'توصلت بالطلبية — تأكيد الاستلام'),
                         ),
                       ),
+                    if (order.driverConfirmedDelivery &&
+                        !order.customerConfirmedDelivery &&
+                        !order.isDisputed) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.accent,
+                          side: const BorderSide(color: AppTheme.accent),
+                        ),
+                        onPressed: () async {
+                          final reasonCtrl = TextEditingController();
+                          final reason = await showDialog<String>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('الاعتراض على التسليم'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text(
+                                    'إذا لم تستلم طلبك، اكتب السبب وسيُوقف التأكيد التلقائي لمدة 24 ساعة ويُحال الطلب للإدارة.',
+                                    style: TextStyle(fontSize: 12.5),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  TextField(
+                                    controller: reasonCtrl,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      labelText: 'سبب الاعتراض',
+                                      hintText:
+                                          'مثال: لم يصل السائق أو الطلب غير كامل',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('إلغاء'),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.accent,
+                                  ),
+                                  onPressed: () => Navigator.pop(
+                                    ctx,
+                                    reasonCtrl.text.trim(),
+                                  ),
+                                  child: const Text('إرسال الاعتراض'),
+                                ),
+                              ],
+                            ),
+                          );
+                          reasonCtrl.dispose();
+                          if (reason == null ||
+                              reason.isEmpty ||
+                              !context.mounted) return;
+                          try {
+                            final updated =
+                                await context.read<AppState>().disputeDelivery(
+                                      orderId: order.id,
+                                      reason: reason,
+                                    );
+                            if (!mounted) return;
+                            setState(() => _order = updated);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'تم تسجيل اعتراضك وإيقاف التأكيد التلقائي.',
+                                ),
+                              ),
+                            );
+                          } catch (e) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e)),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.report_problem_outlined,
+                            size: 18),
+                        label: const Text('لم أستلم طلبي — اعتراض'),
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     Text(
-                      'لضمان حق الجميع، يجب أن يؤكد كل من الزبون وعامل التوصيل إتمام التسليم.',
+                      'أعطِ رمز OTP للسائق لتأكيد التسليم فوراً، أو يُؤكد تلقائياً بعد 24 ساعة في حال عدم وجود اعتراض.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,

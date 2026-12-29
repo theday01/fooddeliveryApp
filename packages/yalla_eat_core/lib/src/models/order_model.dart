@@ -132,6 +132,10 @@ class OrderModel {
     this.confirmedAt,
     this.customerConfirmedDelivery = false,
     this.driverConfirmedDelivery = false,
+    this.deliveryOtp = '',
+    this.autoConfirmAt,
+    this.isDisputed = false,
+    this.disputeReason = '',
     this.cancelledByRole,
     this.cancellationReason = '',
     this.cancelledAt,
@@ -168,6 +172,10 @@ class OrderModel {
   final DateTime? confirmedAt;
   final bool customerConfirmedDelivery;
   final bool driverConfirmedDelivery;
+  final String deliveryOtp;
+  final DateTime? autoConfirmAt;
+  final bool isDisputed;
+  final String disputeReason;
   final String? cancelledByRole;
   final String cancellationReason;
   final DateTime? cancelledAt;
@@ -223,6 +231,12 @@ class OrderModel {
           (json['customer_confirmed_delivery'] as bool?) ?? false,
       driverConfirmedDelivery:
           (json['driver_confirmed_delivery'] as bool?) ?? false,
+      deliveryOtp: (json['delivery_otp'] ?? '') as String,
+      autoConfirmAt: json['auto_confirm_at'] != null
+          ? DateTime.tryParse(json['auto_confirm_at'].toString())
+          : null,
+      isDisputed: (json['is_disputed'] as bool?) ?? false,
+      disputeReason: (json['dispute_reason'] ?? '') as String,
       cancelledByRole: json['cancelled_by_role'] as String?,
       cancellationReason: (json['cancellation_reason'] ?? '') as String,
       cancelledAt: json['cancelled_at'] != null
@@ -251,6 +265,10 @@ class OrderModel {
     DateTime? confirmedAt,
     bool? customerConfirmedDelivery,
     bool? driverConfirmedDelivery,
+    String? deliveryOtp,
+    DateTime? autoConfirmAt,
+    bool? isDisputed,
+    String? disputeReason,
     String? cancelledByRole,
     String? cancellationReason,
     DateTime? cancelledAt,
@@ -288,6 +306,10 @@ class OrderModel {
           customerConfirmedDelivery ?? this.customerConfirmedDelivery,
       driverConfirmedDelivery:
           driverConfirmedDelivery ?? this.driverConfirmedDelivery,
+      deliveryOtp: deliveryOtp ?? this.deliveryOtp,
+      autoConfirmAt: autoConfirmAt ?? this.autoConfirmAt,
+      isDisputed: isDisputed ?? this.isDisputed,
+      disputeReason: disputeReason ?? this.disputeReason,
       cancelledByRole: cancelledByRole ?? this.cancelledByRole,
       cancellationReason: cancellationReason ?? this.cancellationReason,
       cancelledAt: cancelledAt ?? this.cancelledAt,

@@ -64,6 +64,17 @@ jobs:
         working-directory: apps/${{ matrix.dir }}
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Verify required Supabase secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "${SUPABASE_URL// }" ] || [ -z "${SUPABASE_ANON_KEY// }" ]; then
+            echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY is missing! Refusing to build a release APK in Demo Mode."
+            exit 1
+          fi
+          echo "Supabase secrets verified."
+
       - name: Build Release APK
         working-directory: apps/${{ matrix.dir }}
         run: |

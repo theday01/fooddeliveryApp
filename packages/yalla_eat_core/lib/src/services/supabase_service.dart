@@ -609,6 +609,38 @@ class SupabaseBackendService implements BackendService {
   }
 
   @override
+  Future<OrderModel> verifyDeliveryOtp({
+    required String orderId,
+    required String otp,
+  }) async {
+    final res = await _client.rpc(
+      'verify_delivery_otp',
+      params: {
+        'p_order_id': orderId,
+        'p_otp': otp.trim(),
+      },
+    );
+    final row = Map<String, dynamic>.from(res as Map);
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
+  Future<OrderModel> disputeDelivery({
+    required String orderId,
+    required String reason,
+  }) async {
+    final res = await _client.rpc(
+      'dispute_order_delivery',
+      params: {
+        'p_order_id': orderId,
+        'p_reason': reason.trim(),
+      },
+    );
+    final row = Map<String, dynamic>.from(res as Map);
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
   Future<void> updateDriverLocation({
     required String driverId,
     String? orderId,

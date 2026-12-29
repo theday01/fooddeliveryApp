@@ -96,44 +96,99 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
 
   Future<void> _confirmDelivered(OrderModel order) async {
     if (!context.read<ConnectivityService>().ensureOnline(context)) return;
-    final ok = await showDialog<bool>(
+    final otpCtrl = TextEditingController();
+    final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('تأكيد تسليم الطلبية'),
-        content: Text(
-          'هل سلمت الطلبية إلى الزبون واستلمت مبلغ ${AppConfig.formatPrice(order.total)}؟ سيتم إغلاق الطلب نهائياً لدى الجميع.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'استلم مبلغ ${AppConfig.formatPrice(order.total)} ثم أدخل رمز التسليم (OTP) المكون من 4 أرقام من الزبون لإغلاق الطلب فوراً:',
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: otpCtrl,
+              keyboardType: TextInputType.number,
+              maxLength: 4,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 8,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'رمز OTP من الزبون',
+                hintText: '••••',
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'إذا تعذر إدخال الرمز، يمكنك التأكيد بدون OTP وسيُغلق الطلب تلقائياً بعد 24 ساعة ما لم يعترض الزبون.',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: AppTheme.textSecondary(ctx),
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx),
             child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'no_otp'),
+            child: const Text('تأكيد بدون رمز'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.success),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('نعم، تم التسليم'),
+            onPressed: () => Navigator.pop(ctx, 'otp'),
+            child: const Text('تحقق وإغلاق فوري'),
           ),
         ],
       ),
     );
-    if (ok != true || !mounted) return;
+    final enteredOtp = otpCtrl.text.trim();
+    otpCtrl.dispose();
+    if (action == null || !mounted) return;
 
     setState(() => _confirming = true);
     try {
-      final updated = await context.read<AppState>().confirmDelivery(
-            orderId: order.id,
-            role: UserRole.driver,
-          );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            updated.status == OrderStatus.delivered
-                ? 'تم تأكيد التسليم من الطرفين بنجاح! أحسنت.'
-                : 'تم تسجيل تأكيدك! بانتظار تأكيد الزبون لإغلاق الطلب نهائياً.',
+      if (action == 'otp') {
+        if (enteredOtp.length < 4) {
+          throw StateError('يرجى إدخال رمز التسليم المكون من 4 أرقام.');
+        }
+        await context.read<AppState>().verifyDeliveryOtp(
+              orderId: order.id,
+              otp: enteredOtp,
+            );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم التحقق من رمز OTP وإغلاق الطلب بنجاح! أحسنت.'),
           ),
-        ),
-      );
+        );
+      } else {
+        final updated = await context.read<AppState>().confirmDelivery(
+              orderId: order.id,
+              role: UserRole.driver,
+            );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              updated.status == OrderStatus.delivered
+                  ? 'تم تأكيد التسليم بنجاح! أحسنت.'
+                  : 'تم تسجيل تأكيدك! سيُؤكد تلقائياً خلال 24 ساعة ما لم يعترض الزبون.',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

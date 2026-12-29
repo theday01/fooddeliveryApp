@@ -95,10 +95,22 @@ abstract class BackendService {
     required UserRole confirmedBy,
   });
 
-  /// Cancel an order with a required reason (enforces 5-cancel limit & auto-ban for restaurants).
+  /// Cancel an order with a required reason (enforces rolling 30-day 5-cancel limit for restaurants).
   Future<OrderModel> cancelOrder({
     required String orderId,
     required UserRole role,
+    required String reason,
+  });
+
+  /// Verify the 4-digit delivery OTP given by the customer to the driver (instant close + commission).
+  Future<OrderModel> verifyDeliveryOtp({
+    required String orderId,
+    required String otp,
+  });
+
+  /// Customer disputes a driver-marked delivery (pauses 24h auto-confirmation and creates a report).
+  Future<OrderModel> disputeDelivery({
+    required String orderId,
     required String reason,
   });
 

@@ -1030,12 +1030,55 @@ class DemoBackendService implements BackendService {
           isBanned: banned,
           isOpen: banned ? false : _restaurants[rIdx].isOpen,
           banReason: banned
-              ? 'تم حظر الحساب لتجاوز ${AppConfig.maxRestaurantCancellations} إلغاءات'
+              ? 'تم حظر الحساب لتجاوز ${AppConfig.maxRestaurantCancellations} إلغاءات خلال آخر 30 يوماً'
               : '',
         );
         _restaurantsCtrl.add(List.unmodifiable(_restaurants));
       }
     }
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    return updated;
+  }
+
+  @override
+  Future<OrderModel> verifyDeliveryOtp({
+    required String orderId,
+    required String otp,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final cur = _orders[idx];
+    if (cur.deliveryOtp.isNotEmpty && otp.trim() != cur.deliveryOtp.trim()) {
+      throw StateError('رمز التسليم (OTP) غير صحيح.');
+    }
+    final updated = cur.copyWith(
+      customerConfirmedDelivery: true,
+      driverConfirmedDelivery: true,
+      status: OrderStatus.delivered,
+      confirmedByRole: UserRole.driver,
+      confirmedAt: DateTime.now(),
+      isDisputed: false,
+    );
+    _orders[idx] = updated;
+    if (cur.status != OrderStatus.delivered) {
+      _deductDemoCommission(updated);
+    }
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    return updated;
+  }
+
+  @override
+  Future<OrderModel> disputeDelivery({
+    required String orderId,
+    required String reason,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final updated = _orders[idx].copyWith(
+      isDisputed: true,
+      disputeReason: reason.trim(),
+    );
+    _orders[idx] = updated;
     _ordersCtrl.add(List.unmodifiable(_orders));
     return updated;
   }

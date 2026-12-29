@@ -519,6 +519,30 @@ class AppState extends ChangeNotifier {
     return order;
   }
 
+  Future<OrderModel> verifyDeliveryOtp({
+    required String orderId,
+    required String otp,
+  }) async {
+    final order = await _backend.verifyDeliveryOtp(
+      orderId: orderId,
+      otp: otp,
+    );
+    await refreshUserData();
+    return order;
+  }
+
+  Future<OrderModel> disputeDelivery({
+    required String orderId,
+    required String reason,
+  }) async {
+    final order = await _backend.disputeDelivery(
+      orderId: orderId,
+      reason: reason,
+    );
+    await refreshUserData();
+    return order;
+  }
+
   Future<void> pushDriverLocation({
     required String orderId,
     required LatLng location,
