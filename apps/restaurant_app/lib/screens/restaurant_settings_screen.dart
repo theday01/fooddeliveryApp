@@ -25,6 +25,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
   final _feeCtrl = TextEditingController();
   final _prepCtrl = TextEditingController();
   final _keywordsCtrl = TextEditingController();
+  String _businessType = AppConfig.businessTypes.first;
   LatLng _location = const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
   String? _imageUrl;
   String? _coverUrl;
@@ -48,6 +49,9 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
         _feeCtrl.text = r.deliveryFee.toString();
         _prepCtrl.text = r.avgPrepMinutes.toString();
         _keywordsCtrl.text = r.searchKeywords.join('، ');
+        _businessType = AppConfig.businessTypes.contains(r.businessType)
+            ? r.businessType
+            : AppConfig.businessTypes.first;
         _location = LatLng(r.latitude, r.longitude);
         _imageUrl = r.imageUrl;
         _coverUrl = r.coverUrl;
@@ -111,6 +115,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           id: '',
           ownerId: ownerId,
           name: _nameCtrl.text.trim(),
+          businessType: _businessType,
           description: _descCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           address: _addressCtrl.text.trim().isNotEmpty
@@ -144,6 +149,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
       await state.saveRestaurant(
         r.copyWith(
           name: _nameCtrl.text.trim(),
+          businessType: _businessType,
           description: _descCtrl.text.trim(),
           phone: _phoneCtrl.text.trim(),
           address: _addressCtrl.text.trim(),
@@ -326,9 +332,29 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           TextField(
             controller: _nameCtrl,
             decoration: const InputDecoration(
-              labelText: 'اسم المطعم',
+              labelText: 'اسم المحل / المطعم',
               prefixIcon: Icon(Icons.storefront_outlined),
             ),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _businessType,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'نوع المحل / النشاط',
+              prefixIcon: Icon(Icons.category_outlined),
+            ),
+            items: AppConfig.businessTypes
+                .map(
+                  (t) => DropdownMenuItem(
+                    value: t,
+                    child: Text(t),
+                  ),
+                )
+                .toList(),
+            onChanged: (v) {
+              if (v != null) setState(() => _businessType = v);
+            },
           ),
           const SizedBox(height: 12),
           TextField(

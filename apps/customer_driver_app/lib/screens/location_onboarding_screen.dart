@@ -39,6 +39,10 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
 
   Future<void> _save({bool useDefault = false}) async {
     final state = context.read<AppState>();
+    if (!useDefault &&
+        !context.read<ConnectivityService>().ensureOnline(context)) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       final pt = useDefault
@@ -53,9 +57,9 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
       if (!mounted) return;
       if (widget.isFromSettings) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم حفظ موقعك بنجاح')),
+          SnackBar(content: Text('تم حفظ عنوانك الجديد: $addr')),
         );
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(true);
         return;
       }
       Navigator.of(context).pushReplacement(
@@ -64,6 +68,11 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
               ? const DriverShell()
               : const CustomerShell(),
         ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

@@ -13,7 +13,7 @@ class DriverShell extends StatefulWidget {
 
   final int initialIndex;
 
-  static const String guidePrefKey = 'driver_usage_guide_seen_v1';
+  static const String guidePrefKey = 'driver_usage_guide_seen_v2';
 
   static Future<void> showUsageGuide(
     BuildContext context, {
@@ -92,8 +92,10 @@ class _DriverShellState extends State<DriverShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      DriverShell.showUsageGuide(context, onlyFirstTime: true);
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
+        DriverShell.showUsageGuide(context, onlyFirstTime: true);
+      });
     });
   }
 

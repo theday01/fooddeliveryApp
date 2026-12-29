@@ -42,6 +42,25 @@ class AppConfig {
     'بنك مغربي آخر',
   ];
 
+  /// Business / store types available for partners during signup & settings.
+  static const List<String> businessTypes = [
+    'مطعم (Restaurant)',
+    'ريستورون (Resto)',
+    'سناك / وجبات سريعة (Snack / Fast Food)',
+    'بيتزيريا (Pizzeria)',
+    'تاكوس / برجر (Tacos / Burger)',
+    'مشاوي / شواية (Grill / Rôtisserie)',
+    'أطباق مغربية تقليدية',
+    'سوشي / مطبخ آسيوي (Sushi / Asian)',
+    'أسماك ومأكولات بحرية (Poissonnerie)',
+    'مقهى (Café)',
+    'مخبزة وحلويات (Boulangerie / Pâtisserie)',
+    'عصائر ومثلجات (Glacier / Jus)',
+    'طباخ منزلي / كاترينغ (Traiteur)',
+    'بقالة / سوبرماركت (Épicerie)',
+    'نوع محل آخر',
+  ];
+
   /// Real CIH Bank transfer details (also synced via Supabase platform_settings).
   static const String defaultBankAccountHolder = 'MONSIEUR HAMZA SAADI';
   static const String defaultBankName = 'CIH Bank';

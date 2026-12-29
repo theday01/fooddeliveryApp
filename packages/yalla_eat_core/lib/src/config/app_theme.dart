@@ -101,11 +101,12 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: surface,
-        elevation: 0,
+        elevation: 1.5,
+        shadowColor: const Color(0x141F1C1A),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: border, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: border, width: 0.9),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -135,12 +136,13 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
-          elevation: 0,
-          minimumSize: const Size(double.infinity, 52),
+          elevation: 2,
+          shadowColor: primary.withAlpha(75),
+          minimumSize: const Size(double.infinity, 54),
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle:
-              GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700),
+              GoogleFonts.cairo(fontSize: 15.5, fontWeight: FontWeight.w800),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -169,8 +171,10 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         indicatorColor: primarySoft,
-        elevation: 4,
+        elevation: 8,
+        height: 68,
         surfaceTintColor: Colors.transparent,
+        shadowColor: const Color(0x22000000),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return GoogleFonts.cairo(
@@ -236,11 +240,12 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: darkSurface,
-        elevation: 0,
+        elevation: 1.5,
+        shadowColor: Colors.black54,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: darkBorder, width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: darkBorder, width: 0.9),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -271,12 +276,13 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Colors.white,
-          elevation: 0,
-          minimumSize: const Size(double.infinity, 52),
+          elevation: 2,
+          shadowColor: primary.withAlpha(75),
+          minimumSize: const Size(double.infinity, 54),
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           textStyle:
-              GoogleFonts.cairo(fontSize: 15, fontWeight: FontWeight.w700),
+              GoogleFonts.cairo(fontSize: 15.5, fontWeight: FontWeight.w800),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(

@@ -233,6 +233,7 @@ class RestaurantState extends ChangeNotifier {
     required String password,
     required String restaurantName,
     required String restaurantAddress,
+    String? businessType,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -247,6 +248,7 @@ class RestaurantState extends ChangeNotifier {
         role: UserRole.restaurant,
         restaurantName: restaurantName,
         restaurantAddress: restaurantAddress,
+        businessType: businessType,
         restaurantLat: restaurantLat,
         restaurantLng: restaurantLng,
       );

@@ -29,6 +29,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  String _businessType = AppConfig.businessTypes.first;
   LatLng _restaurantPoint =
       const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
 
@@ -88,6 +89,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
           restaurantAddress: _restAddressCtrl.text.trim().isNotEmpty
               ? _restAddressCtrl.text.trim()
               : AppConfig.defaultCityName,
+          businessType: _businessType,
           restaurantLat: _restaurantPoint.latitude,
           restaurantLng: _restaurantPoint.longitude,
         );
@@ -275,12 +277,32 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         TextFormField(
                           controller: _restNameCtrl,
                           decoration: const InputDecoration(
-                            labelText: 'اسم المطعم',
+                            labelText: 'اسم المحل / المطعم',
                             prefixIcon: Icon(Icons.storefront_rounded),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'يرجى إدخال اسم المطعم'
                               : null,
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String>(
+                          value: _businessType,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'نوع المحل / النشاط',
+                            prefixIcon: Icon(Icons.category_outlined),
+                          ),
+                          items: AppConfig.businessTypes
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(t),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _businessType = v);
+                          },
                         ),
                         const SizedBox(height: 12),
                         TextFormField(

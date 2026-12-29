@@ -32,6 +32,7 @@ abstract class BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    String? businessType,
     double? restaurantLat,
     double? restaurantLng,
   });

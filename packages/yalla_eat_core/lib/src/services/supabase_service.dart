@@ -85,6 +85,7 @@ class SupabaseBackendService implements BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    String? businessType,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -115,6 +116,7 @@ class SupabaseBackendService implements BackendService {
         'name': restaurantName.trim(),
         'phone': phone.trim(),
         'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
+        'business_type': (businessType ?? 'مطعم (Restaurant)').trim(),
         'latitude': restaurantLat ?? 33.5731,
         'longitude': restaurantLng ?? -7.5898,
         'rating_avg': 0.0,
@@ -234,6 +236,7 @@ class SupabaseBackendService implements BackendService {
       'description': restaurant.description,
       'phone': restaurant.phone,
       'address': restaurant.address,
+      'business_type': restaurant.businessType,
       'latitude': restaurant.latitude,
       'longitude': restaurant.longitude,
       'image_url': restaurant.imageUrl,
@@ -517,47 +520,58 @@ class SupabaseBackendService implements BackendService {
     required String orderId,
     required String driverId,
   }) async {
-    final existing = await _client
-        .from('orders')
-        .select('status, driver_id')
-        .eq('id', orderId)
-        .maybeSingle();
-
-    if (existing == null) {
-      throw StateError('الطلب لم يعد متاحاً.');
+    try {
+      final res = await _client.rpc(
+        'claim_order_as_driver',
+        params: {'p_order_id': orderId},
+      );
+      final row = Map<String, dynamic>.from(res as Map);
+      return (await _hydrateOrders([row])).first;
+    } on PostgrestException catch (e) {
+      // Friendly Arabic message from RPC or fallback if v8 migration isn't applied yet.
+      if (e.code != '42883' && !e.message.contains('claim_order_as_driver')) {
+        if (RegExp(r'[\u0600-\u06FF]').hasMatch(e.message)) {
+          throw StateError(e.message);
+        }
+        rethrow;
+      }
+      final existing = await _client
+          .from('orders')
+          .select('status, driver_id')
+          .eq('id', orderId)
+          .maybeSingle();
+      if (existing == null) {
+        throw StateError('الطلب لم يعد متاحاً.');
+      }
+      if (existing['driver_id'] != null) {
+        throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
+      }
+      final currentStatus = OrderStatus.fromDb(existing['status'] as String?);
+      if (currentStatus == OrderStatus.pending) {
+        throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
+      }
+      if (currentStatus == OrderStatus.cancelled ||
+          currentStatus == OrderStatus.delivered) {
+        throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
+      }
+      final nextStatus = currentStatus == OrderStatus.readyForPickup
+          ? OrderStatus.onTheWay
+          : OrderStatus.assigned;
+      final updated = await _client
+          .from('orders')
+          .update({
+            'driver_id': driverId,
+            'status': nextStatus.dbValue,
+          })
+          .eq('id', orderId)
+          .isFilter('driver_id', null)
+          .select()
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر قبل لحظات.');
+      }
+      return (await _hydrateOrders([updated])).first;
     }
-    if (existing['driver_id'] != null) {
-      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
-    }
-
-    final currentStatus = OrderStatus.fromDb(existing['status'] as String?);
-    if (currentStatus == OrderStatus.pending) {
-      throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
-    }
-    if (currentStatus == OrderStatus.cancelled ||
-        currentStatus == OrderStatus.delivered) {
-      throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
-    }
-
-    final nextStatus = currentStatus == OrderStatus.readyForPickup
-        ? OrderStatus.onTheWay
-        : OrderStatus.assigned;
-
-    final updated = await _client
-        .from('orders')
-        .update({
-          'driver_id': driverId,
-          'status': nextStatus.dbValue,
-        })
-        .eq('id', orderId)
-        .isFilter('driver_id', null)
-        .select()
-        .maybeSingle();
-
-    if (updated == null) {
-      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر قبل لحظات.');
-    }
-    return (await _hydrateOrders([updated])).first;
   }
 
   @override

@@ -278,12 +278,17 @@ class AppState extends ChangeNotifier {
     required LatLng point,
     required String address,
   }) async {
-    if (user == null) return;
+    if (user == null) {
+      throw StateError('يرجى تسجيل الدخول أولاً لحفظ الموقع.');
+    }
     user = await _backend.updateProfile(
       defaultAddress: address,
       defaultLat: point.latitude,
       defaultLng: point.longitude,
     );
+    // Keep driver active zone in sync immediately after updating address.
+    driverGpsLocation = point;
+    driverLocationLabel = address;
     notifyListeners();
   }
 

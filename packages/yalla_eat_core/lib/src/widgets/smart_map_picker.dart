@@ -73,8 +73,13 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
   }
 
   void _onSearchChanged(String value) {
+    final trimmed = value.trim();
+    // Immediately propagate manual address edits so saving NEVER loses typed text.
+    _resolvedAddress = trimmed;
+    widget.onChanged(SelectedPlace(point: _point, address: trimmed));
+
     _searchDebounce?.cancel();
-    if (value.trim().length < 2) {
+    if (trimmed.length < 2) {
       setState(() {
         _suggestions = [];
         _searching = false;
@@ -85,7 +90,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
       if (!mounted) return;
       setState(() => _searching = true);
       final found = await SmartGeocodingService.search(
-        value,
+        trimmed,
         biasCenter: _point,
       );
       if (!mounted) return;
@@ -118,8 +123,10 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
     }
     _point = camera.center;
     _gpsAccuracy = null;
+    // Immediately notify parent of the new coordinates before reverse-geocode finishes.
+    widget.onChanged(SelectedPlace(point: _point, address: _resolvedAddress));
     _reverseDebounce?.cancel();
-    _reverseDebounce = Timer(const Duration(milliseconds: 550), () async {
+    _reverseDebounce = Timer(const Duration(milliseconds: 500), () async {
       if (!mounted) return;
       await _resolveCenterAddress(_point);
     });
@@ -142,6 +149,9 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
     if (!mounted) return;
     setState(() {
       _resolvedAddress = addr;
+      if (addr.trim().isNotEmpty) {
+        _searchCtrl.text = addr;
+      }
       _resolving = false;
     });
     widget.onChanged(SelectedPlace(point: pt, address: addr));

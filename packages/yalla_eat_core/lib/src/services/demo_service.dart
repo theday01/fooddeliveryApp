@@ -616,6 +616,7 @@ class DemoBackendService implements BackendService {
     required UserRole role,
     String? restaurantName,
     String? restaurantAddress,
+    String? businessType,
     double? restaurantLat,
     double? restaurantLng,
   }) async {
@@ -641,6 +642,9 @@ class DemoBackendService implements BackendService {
           address: (restaurantAddress ?? '').trim().isNotEmpty
               ? restaurantAddress!.trim()
               : _restaurants[idx].address,
+          businessType: (businessType ?? '').trim().isNotEmpty
+              ? businessType!.trim()
+              : _restaurants[idx].businessType,
           latitude: restaurantLat ?? _restaurants[idx].latitude,
           longitude: restaurantLng ?? _restaurants[idx].longitude,
           phone: phone.trim(),
@@ -913,11 +917,23 @@ class DemoBackendService implements BackendService {
     final idx = _orders.indexWhere((o) => o.id == orderId);
     if (idx < 0) throw StateError('الطلب غير موجود');
     final order = _orders[idx];
+    if (order.driverId != null) {
+      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
+    }
+    if (order.status == OrderStatus.pending) {
+      throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
+    }
+    if (order.status == OrderStatus.cancelled ||
+        order.status == OrderStatus.delivered) {
+      throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
+    }
     final updated = order.copyWith(
       driverId: driverId,
       driverName: _currentUser?.fullName ?? 'كريم بنعلي',
       driverPhone: _currentUser?.phone ?? '0677889900',
-      status: OrderStatus.onTheWay,
+      status: order.status == OrderStatus.readyForPickup
+          ? OrderStatus.onTheWay
+          : OrderStatus.assigned,
     );
     _orders[idx] = updated;
     _driverLocations[driverId] = DriverLocation(

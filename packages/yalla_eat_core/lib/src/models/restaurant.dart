@@ -23,6 +23,7 @@ class Restaurant {
     this.cancelCount = 0,
     this.isBanned = false,
     this.banReason = '',
+    this.businessType = 'مطعم (Restaurant)',
   });
 
   final String id;
@@ -46,6 +47,7 @@ class Restaurant {
   final int cancelCount;
   final bool isBanned;
   final String banReason;
+  final String businessType;
 
   /// True when the restaurant balance is strictly above the minimum threshold (30 MAD).
   bool get hasSufficientBalance =>
@@ -104,6 +106,9 @@ class Restaurant {
       cancelCount: ((json['cancel_count'] as num?) ?? 0).toInt(),
       isBanned: (json['is_banned'] as bool?) ?? false,
       banReason: (json['ban_reason'] ?? '') as String,
+      businessType: (json['business_type'] as String?)?.trim().isNotEmpty == true
+          ? (json['business_type'] as String).trim()
+          : 'مطعم (Restaurant)',
     );
   }
 
@@ -129,6 +134,7 @@ class Restaurant {
         'cancel_count': cancelCount,
         'is_banned': isBanned,
         'ban_reason': banReason,
+        'business_type': businessType,
       };
 
   Restaurant copyWith({
@@ -151,6 +157,7 @@ class Restaurant {
     int? cancelCount,
     bool? isBanned,
     String? banReason,
+    String? businessType,
   }) {
     return Restaurant(
       id: id,
@@ -174,6 +181,7 @@ class Restaurant {
       cancelCount: cancelCount ?? this.cancelCount,
       isBanned: isBanned ?? this.isBanned,
       banReason: banReason ?? this.banReason,
+      businessType: businessType ?? this.businessType,
     );
   }
 }
