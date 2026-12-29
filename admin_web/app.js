@@ -8,11 +8,15 @@
     restaurants: [],
     requests: [],
     transactions: [],
+    cancellations: [],
+    reports: [],
     settings: null,
     activeTab: 'requests',
     reqFilter: 'pending',
     restFilter: 'all',
     txFilter: 'all',
+    cancelFilter: 'all',
+    reportFilter: 'all',
     rejectingId: null,
     adjustingRestId: null,
   };
@@ -118,10 +122,12 @@
   async function loadAllData() {
     if (!state.sb) return;
     try {
-      const [restRes, reqRes, txRes, setRes] = await Promise.all([
+      const [restRes, reqRes, txRes, cancelRes, repRes, setRes] = await Promise.all([
         state.sb.from('restaurants').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_topup_requests').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(250),
+        state.sb.from('order_cancellations').select('*').order('created_at', { ascending: false }).limit(200),
+        state.sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
       ]);
 
@@ -133,6 +139,8 @@
       state.restaurants = restRes.data || [];
       state.requests = reqRes.data || [];
       state.transactions = txRes.data || [];
+      state.cancellations = cancelRes.data || [];
+      state.reports = repRes.data || [];
       state.settings = setRes.data || {
         commission_percent: 5,
         min_active_balance: 30,
@@ -156,6 +164,8 @@
     renderKpis();
     renderRequests();
     renderRestaurants();
+    renderCancellations();
+    renderReports();
     renderTransactions();
     fillSettingsForm();
   }
@@ -185,6 +195,23 @@
       badge.classList.remove('hidden');
     } else {
       badge.classList.add('hidden');
+    }
+
+    const cancelBadge = $('tab-cancels-badge');
+    if (state.cancellations.length > 0) {
+      cancelBadge.textContent = state.cancellations.length;
+      cancelBadge.classList.remove('hidden');
+    } else {
+      cancelBadge.classList.add('hidden');
+    }
+
+    const openReports = state.reports.filter((r) => r.status === 'open').length;
+    const reportBadge = $('tab-reports-badge');
+    if (openReports > 0) {
+      reportBadge.textContent = openReports;
+      reportBadge.classList.remove('hidden');
+    } else {
+      reportBadge.classList.add('hidden');
     }
   }
 
@@ -273,28 +300,41 @@
 
     const tbody = $('restaurants-tbody');
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-2)">لا توجد مطاعم مطابقة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-2)">لا توجد مطاعم مطابقة.</td></tr>`;
       return;
     }
 
+    const maxCancels = Number(state.settings?.max_restaurant_cancellations ?? 5);
     tbody.innerHTML = list.map((r) => {
       const bal = Number(r.wallet_balance || 0);
-      const isActive = bal > minActive;
+      const banned = Boolean(r.is_banned);
+      const trialEnd = r.trial_ends_at ? new Date(r.trial_ends_at) : null;
+      const inTrial = trialEnd && trialEnd.getTime() > Date.now();
+      const trialDays = inTrial ? Math.max(1, Math.ceil((trialEnd.getTime() - Date.now()) / 86400000)) : 0;
+      const isActive = !banned && (inTrial || bal > minActive);
+      const cancels = Number(r.cancel_count || 0);
       return `
         <tr>
           <td>
             <strong>${esc(r.name)}</strong>
             <div class="muted">${esc(r.address || '')}</div>
+            ${banned && r.ban_reason ? `<div style="color:var(--danger);font-size:0.78rem;font-weight:700">${esc(r.ban_reason)}</div>` : ''}
           </td>
           <td dir="ltr" style="text-align:right">${esc(r.phone || '—')}</td>
           <td>
-            <span class="status-pill ${isActive ? 'status-active' : 'status-paused'}">
-              ${isActive ? 'نشط للطلبات' : 'موقوف (≤ ' + minActive + ' د.م)'}
+            <span class="status-pill ${banned ? 'status-paused' : (inTrial ? 'status-adjustment' : (isActive ? 'status-active' : 'status-paused'))}">
+              ${banned ? 'محظور' : (inTrial ? 'تجربة مجانية (' + trialDays + ' يوم)' : (isActive ? 'نشط للطلبات' : 'موقوف (≤ ' + minActive + ' د.م)'))}
             </span>
           </td>
-          <td><strong>${money(bal)}</strong></td>
           <td>
+            <strong style="color:${cancels >= maxCancels ? 'var(--danger)' : (cancels >= 3 ? 'var(--amber)' : 'inherit')}">${cancels} / ${maxCancels}</strong>
+          </td>
+          <td><strong>${money(bal)}</strong></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap">
             <button class="btn btn-outline" data-adjust="${esc(r.id)}">تعديل الرصيد</button>
+            <button class="btn ${banned ? 'btn-success' : 'btn-danger-outline'}" data-toggle-ban="${esc(r.id)}" data-banned="${banned ? '1' : '0'}">
+              ${banned ? 'فك الحظر' : 'حظر'}
+            </button>
           </td>
         </tr>
       `;
@@ -309,6 +349,133 @@
         $('adjust-amount').value = '';
         $('adjust-reason').value = '';
         $('adjust-modal').classList.remove('hidden');
+      });
+    });
+
+    tbody.querySelectorAll('[data-toggle-ban]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.toggleBan;
+        const isCurrentlyBanned = btn.dataset.banned === '1';
+        const r = state.restaurants.find((x) => x.id === id);
+        if (!r) return;
+        if (isCurrentlyBanned) {
+          if (!confirm(`هل تريد فك الحظر عن "${r.name}" وتصفير عداد الإلغاءات؟`)) return;
+          try {
+            const { error } = await state.sb.rpc('admin_set_restaurant_ban', {
+              p_restaurant_id: id,
+              p_banned: false,
+              p_reason: '',
+              p_reset_cancels: true,
+            });
+            if (error) throw error;
+            toast('تم فك الحظر وتصفير عداد الإلغاءات بنجاح', 'success');
+            await loadAllData();
+          } catch (e) {
+            toast(e.message || 'فشل فك الحظر', 'error');
+          }
+        } else {
+          const reason = prompt(`سبب حظر "${r.name}":`, 'مخالفة سياسة الإلغاء');
+          if (reason === null) return;
+          try {
+            const { error } = await state.sb.rpc('admin_set_restaurant_ban', {
+              p_restaurant_id: id,
+              p_banned: true,
+              p_reason: reason.trim() || 'محظور من طرف الإدارة',
+              p_reset_cancels: false,
+            });
+            if (error) throw error;
+            toast('تم حظر حساب المطعم', 'success');
+            await loadAllData();
+          } catch (e) {
+            toast(e.message || 'فشل حظر المطعم', 'error');
+          }
+        }
+      });
+    });
+  }
+
+  function renderCancellations() {
+    const q = $('cancel-search').value.trim().toLowerCase();
+    const list = state.cancellations.filter((c) => {
+      if (state.cancelFilter !== 'all' && c.cancelled_by_role !== state.cancelFilter) return false;
+      if (q) {
+        const hay = `${c.order_number} ${restName(c.restaurant_id)} ${c.reason} ${c.cancelled_by_role}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const roleLabels = { restaurant: 'المطعم', customer: 'الزبون', driver: 'عامل التوصيل', admin: 'الإدارة' };
+    const tbody = $('cancellations-tbody');
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-2)">لا توجد إلغاءات مسجلة حالياً.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map((c) => `
+      <tr>
+        <td>${formatDate(c.created_at)}</td>
+        <td><strong>${esc(c.order_number || '—')}</strong></td>
+        <td>${esc(restName(c.restaurant_id))}</td>
+        <td><span class="status-pill ${c.cancelled_by_role === 'restaurant' ? 'status-paused' : 'status-pending'}">${roleLabels[c.cancelled_by_role] || esc(c.cancelled_by_role)}</span></td>
+        <td>${esc(c.reason)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderReports() {
+    const q = $('report-search').value.trim().toLowerCase();
+    const list = state.reports.filter((r) => {
+      if (state.reportFilter !== 'all' && r.status !== state.reportFilter) return false;
+      if (q) {
+        const hay = `${r.category} ${r.subject} ${r.description} ${r.contact_phone} ${r.reporter_role}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const roleLabels = { restaurant: 'مطعم', customer: 'زبون', driver: 'سائق' };
+    const statusLabels = { open: 'مفتوح', in_review: 'قيد المراجعة', resolved: 'تم الحل', closed: 'مغلق' };
+    const container = $('reports-list');
+    if (list.length === 0) {
+      container.innerHTML = `<div class="empty-box">لا توجد بلاغات مطابقة حالياً.</div>`;
+      return;
+    }
+    container.innerHTML = list.map((r) => `
+      <article class="req-card">
+        <div class="req-head">
+          <div>
+            <span class="req-title">${esc(r.subject || r.category || 'بلاغ مشكلة')}</span>
+            <span class="status-pill ${r.status === 'resolved' || r.status === 'closed' ? 'status-approved' : (r.status === 'in_review' ? 'status-adjustment' : 'status-paused')}">${statusLabels[r.status] || r.status}</span>
+          </div>
+          <span class="badge-soft">${roleLabels[r.reporter_role] || esc(r.reporter_role)}</span>
+        </div>
+        <div class="req-meta">
+          <span>🏷 <strong>التصنيف:</strong> ${esc(r.category)}</span>
+          ${r.contact_phone ? `<span dir="ltr">📞 ${esc(r.contact_phone)}</span>` : ''}
+          <span>🕒 ${formatDate(r.created_at)}</span>
+        </div>
+        <p style="margin:4px 0;font-size:0.92rem;white-space:pre-wrap">${esc(r.description)}</p>
+        <div class="req-actions">
+          <select data-report-status="${esc(r.id)}" style="max-width:200px">
+            <option value="open" ${r.status === 'open' ? 'selected' : ''}>مفتوح</option>
+            <option value="in_review" ${r.status === 'in_review' ? 'selected' : ''}>قيد المراجعة</option>
+            <option value="resolved" ${r.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
+            <option value="closed" ${r.status === 'closed' ? 'selected' : ''}>مغلق</option>
+          </select>
+        </div>
+      </article>
+    `).join('');
+
+    container.querySelectorAll('[data-report-status]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const id = sel.dataset.reportStatus;
+        const nextStatus = sel.value;
+        try {
+          const { error } = await state.sb.from('reports').update({ status: nextStatus }).eq('id', id);
+          if (error) throw error;
+          toast('تم تحديث حالة البلاغ بنجاح', 'success');
+          await loadAllData();
+        } catch (e) {
+          toast(e.message || 'فشل تحديث البلاغ', 'error');
+        }
       });
     });
   }
@@ -541,6 +708,26 @@
       });
     });
     $('tx-search').addEventListener('input', renderTransactions);
+
+    document.querySelectorAll('#cancel-filters .chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#cancel-filters .chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        state.cancelFilter = c.dataset.filter;
+        renderCancellations();
+      });
+    });
+    $('cancel-search').addEventListener('input', renderCancellations);
+
+    document.querySelectorAll('#report-filters .chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#report-filters .chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        state.reportFilter = c.dataset.filter;
+        renderReports();
+      });
+    });
+    $('report-search').addEventListener('input', renderReports);
 
     $('settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();

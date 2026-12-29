@@ -47,3 +47,4 @@ export 'src/widgets/theme_mode_tile.dart';
 export 'src/widgets/report_issue_screen.dart';
 export 'src/widgets/google_sign_in_button.dart';
 export 'src/widgets/usage_guide_dialog.dart';
+export 'src/widgets/cancel_order_dialog.dart';

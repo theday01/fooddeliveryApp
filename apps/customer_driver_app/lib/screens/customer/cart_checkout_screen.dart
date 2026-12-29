@@ -49,7 +49,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     final rest = context.read<AppState>().cartRestaurant;
     if (rest != null) {
       final liveRest = context.read<AppState>().findRestaurant(rest.id) ?? rest;
-      if (!liveRest.hasSufficientBalance) {
+      if (!liveRest.isAvailableForOrders) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(AppConfig.unavailableRestaurantMessage),
@@ -322,8 +322,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                             !(state
                                         .findRestaurant(
                                             state.cartRestaurant!.id)
-                                        ?.hasSufficientBalance ??
-                                    state.cartRestaurant!.hasSufficientBalance))
+                                        ?.isAvailableForOrders ??
+                                    state.cartRestaurant!.isAvailableForOrders))
                           Container(
                             width: double.infinity,
                             margin: const EdgeInsets.only(bottom: 12),

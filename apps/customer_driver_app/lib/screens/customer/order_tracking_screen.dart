@@ -136,9 +136,17 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       if (!mounted) return;
       setState(() => _order = updated);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تأكيد الاستلام بنجاح. بالصحة والعافية!')),
+        SnackBar(
+          content: Text(
+            updated.status == OrderStatus.delivered
+                ? 'تم تأكيد الاستلام من الطرفين بنجاح. بالصحة والعافية!'
+                : 'تم تسجيل تأكيدك! بانتظار ضغط عامل التوصيل على "تم التسليم" لإغلاق الطلب.',
+          ),
+        ),
       );
-      _showRatingDialog();
+      if (updated.status == OrderStatus.delivered) {
+        _showRatingDialog();
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -424,29 +432,100 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                     ),
 
-                  // Shared Delivery Confirmation button (Customer side)
+                  // Dual Delivery Confirmation (Customer side)
                   if (order.status.canConfirmDelivery) ...[
                     const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.success,
+                    if (order.customerConfirmedDelivery &&
+                        !order.driverConfirmedDelivery)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softAmber(context),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppTheme.amber.withAlpha(110),
+                          ),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.hourglass_top_rounded,
+                                color: AppTheme.amber),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'لقد أكدت استلام الطلبية. بانتظار تأكيد عامل التوصيل لإتمام الطلب نهائياً.',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                  color: AppTheme.amber,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.success,
+                        ),
+                        onPressed: _confirming ? null : _confirmReceived,
+                        icon: const Icon(Icons.check_circle_rounded),
+                        label: Text(
+                          _confirming
+                              ? 'جاري التأكيد...'
+                              : (order.driverConfirmedDelivery
+                                  ? 'أكد السائق التسليم — اضغط لتأكيد الاستلام'
+                                  : 'توصلت بالطلبية — تأكيد الاستلام'),
+                        ),
                       ),
-                      onPressed: _confirming ? null : _confirmReceived,
-                      icon: const Icon(Icons.check_circle_rounded),
-                      label: Text(
-                        _confirming
-                            ? 'جاري التأكيد...'
-                            : 'توصلت بالطلبية — تأكيد الاستلام',
-                      ),
-                    ),
                     const SizedBox(height: 6),
                     Text(
-                      'يمكنك أنت أو عامل التوصيل تأكيد استلام الطلبية لإتمامها لدى الطرفين.',
+                      'لضمان حق الجميع، يجب أن يؤكد كل من الزبون وعامل التوصيل إتمام التسليم.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary(context),
                       ),
+                    ),
+                  ],
+
+                  if (order.status == OrderStatus.pending) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.accent,
+                        side: const BorderSide(color: AppTheme.accent),
+                      ),
+                      onPressed: () async {
+                        final reason = await CancelOrderDialog.show(
+                          context,
+                          role: UserRole.customer,
+                        );
+                        if (reason == null || !context.mounted) return;
+                        try {
+                          final updated =
+                              await context.read<AppState>().cancelOrder(
+                                    orderId: order.id,
+                                    role: UserRole.customer,
+                                    reason: reason,
+                                  );
+                          if (!mounted) return;
+                          setState(() => _order = updated);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('تم إلغاء الطلب وحفظ السبب.')),
+                          );
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e))),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.cancel_outlined, size: 18),
+                      label: const Text('إلغاء الطلب'),
                     ),
                   ],
 

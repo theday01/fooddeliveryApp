@@ -62,7 +62,7 @@ class FavoritesScreen extends StatelessWidget {
   void _handleAddMeal(BuildContext context, AppState state, Meal meal) {
     final rest = state.findRestaurant(meal.restaurantId);
     if (rest == null) return;
-    if (!rest.hasSufficientBalance) {
+    if (!rest.isAvailableForOrders) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppConfig.unavailableRestaurantMessage)),
       );
@@ -169,7 +169,7 @@ class FavoritesScreen extends StatelessWidget {
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (_, idx) {
                         final r = favRestaurants[idx];
-                        final isUnavailable = !r.hasSufficientBalance;
+                        final isUnavailable = !r.isAvailableForOrders;
                         final statusLabel = isUnavailable
                             ? 'غير متاح حالياً'
                             : (r.isOpen ? 'مفتوح الآن' : 'مغلق');
@@ -320,7 +320,7 @@ class FavoritesScreen extends StatelessWidget {
                         final meal = favMeals[idx];
                         final rest = state.findRestaurant(meal.restaurantId);
                         final isUnavailable =
-                            rest != null && !rest.hasSufficientBalance;
+                            rest != null && !rest.isAvailableForOrders;
 
                         return Card(
                           child: InkWell(

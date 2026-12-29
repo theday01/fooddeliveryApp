@@ -72,7 +72,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     final state = context.watch<AppState>();
     final r = state.findRestaurant(widget.restaurant.id) ?? widget.restaurant;
     final isFav = state.isFavoriteRestaurant(r.id);
-    final isUnavailable = !r.hasSufficientBalance;
+    final isUnavailable = !r.isAvailableForOrders;
     final statusLabel = isUnavailable
         ? 'غير متاح حالياً'
         : (r.isOpen ? 'مفتوح الآن' : 'مغلق حالياً');
@@ -183,10 +183,34 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                       ),
                       const Spacer(),
                       IconButton.filledTonal(
-                        onPressed: () => CallService.callPhone(context, r.phone),
-                        icon: const Icon(Icons.phone_rounded,
-                            color: AppTheme.primary),
-                        tooltip: 'اتصال مباشر بالمطعم',
+                        onPressed: isUnavailable
+                            ? () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      AppConfig.unavailableRestaurantMessage,
+                                    ),
+                                  ),
+                                );
+                              }
+                            : () => CallService.callPhone(context, r.phone),
+                        style: isUnavailable
+                            ? IconButton.styleFrom(
+                                backgroundColor:
+                                    AppTheme.mutedSurface(context),
+                              )
+                            : null,
+                        icon: Icon(
+                          isUnavailable
+                              ? Icons.phone_disabled_rounded
+                              : Icons.phone_rounded,
+                          color: isUnavailable
+                              ? AppTheme.textSecondary(context)
+                              : AppTheme.primary,
+                        ),
+                        tooltip: isUnavailable
+                            ? 'الاتصال غير متاح حالياً'
+                            : 'اتصال مباشر بالمطعم',
                       ),
                     ],
                   ),

@@ -101,11 +101,66 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           ),
                           const SizedBox(height: 12),
                           OrderStatusStepper(status: order.status),
+                          if (order.status.canConfirmDelivery) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                Chip(
+                                  avatar: Icon(
+                                    order.customerConfirmedDelivery
+                                        ? Icons.check_circle_rounded
+                                        : Icons.hourglass_empty_rounded,
+                                    size: 16,
+                                    color: order.customerConfirmedDelivery
+                                        ? AppTheme.success
+                                        : AppTheme.amber,
+                                  ),
+                                  label: Text(
+                                    order.customerConfirmedDelivery
+                                        ? 'تأكيد الزبون: تم'
+                                        : 'تأكيد الزبون: بالانتظار',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                ),
+                                Chip(
+                                  avatar: Icon(
+                                    order.driverConfirmedDelivery
+                                        ? Icons.check_circle_rounded
+                                        : Icons.hourglass_empty_rounded,
+                                    size: 16,
+                                    color: order.driverConfirmedDelivery
+                                        ? AppTheme.success
+                                        : AppTheme.amber,
+                                  ),
+                                  label: Text(
+                                    order.driverConfirmedDelivery
+                                        ? 'تأكيد السائق: تم'
+                                        : 'تأكيد السائق: بالانتظار',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (order.status == OrderStatus.cancelled &&
+                              order.cancellationReason.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              'سبب الإلغاء: ${order.cancellationReason}',
+                              style: const TextStyle(
+                                color: AppTheme.accent,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
                           if (order.status == OrderStatus.delivered &&
                               order.confirmedByRole != null) ...[
                             const SizedBox(height: 10),
                             Text(
-                              'تم تأكيد التسليم نهائياً من طرف: ${order.confirmedByRole == UserRole.customer ? 'الزبون' : 'عامل التوصيل'}',
+                              'تم تأكيد التسليم نهائياً من طرف الزبون وعامل التوصيل معاً.',
                               style: const TextStyle(
                                 color: AppTheme.success,
                                 fontWeight: FontWeight.w700,
@@ -230,6 +285,42 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                       },
                       icon: const Icon(Icons.restaurant_rounded),
                       label: const Text('قبول وبدء التحضير'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.accent,
+                        side: const BorderSide(color: AppTheme.accent),
+                      ),
+                      onPressed: () async {
+                        if (!context
+                            .read<ConnectivityService>()
+                            .ensureOnline(context)) return;
+                        final maxCancels = state
+                            .platformSettings.maxRestaurantCancellations;
+                        final used = state.cancelCount;
+                        final remaining =
+                            (maxCancels - used).clamp(0, maxCancels);
+                        final reason = await CancelOrderDialog.show(
+                          context,
+                          role: UserRole.restaurant,
+                          warningText:
+                              'تنبيه: لقد ألغيت $used من أصل $maxCancels طلبات مسموحة (يتبقى $remaining قبل حظر الحساب تلقائياً).',
+                        );
+                        if (reason == null || !context.mounted) return;
+                        try {
+                          await state.cancelOrder(order.id, reason);
+                          await _load();
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(ErrorTranslator.toArabic(e))),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('رفض / إلغاء الطلب'),
                     ),
                   ] else if (order.status == OrderStatus.preparing ||
                       order.status == OrderStatus.confirmed ||

@@ -130,6 +130,11 @@ class OrderModel {
     this.paymentMethod = 'cash_on_delivery',
     this.confirmedByRole,
     this.confirmedAt,
+    this.customerConfirmedDelivery = false,
+    this.driverConfirmedDelivery = false,
+    this.cancelledByRole,
+    this.cancellationReason = '',
+    this.cancelledAt,
     this.customerRated = false,
     required this.createdAt,
     this.items = const [],
@@ -161,6 +166,11 @@ class OrderModel {
   final String paymentMethod;
   final UserRole? confirmedByRole;
   final DateTime? confirmedAt;
+  final bool customerConfirmedDelivery;
+  final bool driverConfirmedDelivery;
+  final String? cancelledByRole;
+  final String cancellationReason;
+  final DateTime? cancelledAt;
   final bool customerRated;
   final DateTime createdAt;
   final List<OrderItem> items;
@@ -209,6 +219,15 @@ class OrderModel {
       confirmedAt: json['confirmed_at'] != null
           ? DateTime.tryParse(json['confirmed_at'].toString())
           : null,
+      customerConfirmedDelivery:
+          (json['customer_confirmed_delivery'] as bool?) ?? false,
+      driverConfirmedDelivery:
+          (json['driver_confirmed_delivery'] as bool?) ?? false,
+      cancelledByRole: json['cancelled_by_role'] as String?,
+      cancellationReason: (json['cancellation_reason'] ?? '') as String,
+      cancelledAt: json['cancelled_at'] != null
+          ? DateTime.tryParse(json['cancelled_at'].toString())
+          : null,
       customerRated: (json['customer_rated'] as bool?) ?? false,
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
@@ -230,6 +249,11 @@ class OrderModel {
     OrderStatus? status,
     UserRole? confirmedByRole,
     DateTime? confirmedAt,
+    bool? customerConfirmedDelivery,
+    bool? driverConfirmedDelivery,
+    String? cancelledByRole,
+    String? cancellationReason,
+    DateTime? cancelledAt,
     bool? customerRated,
     List<OrderItem>? items,
     String? restaurantName,
@@ -260,6 +284,13 @@ class OrderModel {
       paymentMethod: paymentMethod,
       confirmedByRole: confirmedByRole ?? this.confirmedByRole,
       confirmedAt: confirmedAt ?? this.confirmedAt,
+      customerConfirmedDelivery:
+          customerConfirmedDelivery ?? this.customerConfirmedDelivery,
+      driverConfirmedDelivery:
+          driverConfirmedDelivery ?? this.driverConfirmedDelivery,
+      cancelledByRole: cancelledByRole ?? this.cancelledByRole,
+      cancellationReason: cancellationReason ?? this.cancellationReason,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
       customerRated: customerRated ?? this.customerRated,
       createdAt: createdAt,
       items: items ?? this.items,

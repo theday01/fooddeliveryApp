@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   provider: ^6.1.2
   image_picker: ^1.1.2
+  audioplayers: ^6.1.0
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   yalla_eat_core:
@@ -28,3 +29,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/bank_qr.png
+    - assets/order_alert.wav

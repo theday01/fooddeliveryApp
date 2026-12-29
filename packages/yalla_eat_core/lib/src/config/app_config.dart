@@ -21,6 +21,8 @@ class AppConfig {
   static const double defaultCommissionPercent = 5.0;
   static const double minRestaurantActiveBalance = 30.0;
   static const double minTopUpAmount = 100.0;
+  static const int freeTrialDays = 7;
+  static const int maxRestaurantCancellations = 5;
 
   /// Polite Arabic message shown to customers when a store cannot accept orders
   /// because its wallet balance has dropped to or below the minimum threshold.

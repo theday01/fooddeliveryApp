@@ -66,15 +66,62 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   }
 
   Future<void> _pickMultipleImages() async {
-    final picker = ImagePicker();
-    final files = await picker.pickMultiImage(
-      maxWidth: 1200,
-      imageQuality: 82,
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'إضافة صور الوجبة',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded,
+                    color: AppTheme.primary),
+                title: const Text('تصوير الوجبة بالكاميرا',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded,
+                    color: AppTheme.info),
+                title: const Text('اختيار صور متعددة من المعرض (الغالوري)',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (files.isEmpty) return;
-    for (final file in files) {
+    if (choice == null) return;
+    final picker = ImagePicker();
+    if (choice == 'camera') {
+      final file = await picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1200,
+        imageQuality: 82,
+      );
+      if (file == null) return;
       final bytes = await file.readAsBytes();
       _pickedImages.add((bytes: bytes, name: file.name));
+    } else {
+      final files = await picker.pickMultiImage(
+        maxWidth: 1200,
+        imageQuality: 82,
+      );
+      if (files.isEmpty) return;
+      for (final file in files) {
+        final bytes = await file.readAsBytes();
+        _pickedImages.add((bytes: bytes, name: file.name));
+      }
     }
     if (mounted) setState(() {});
   }

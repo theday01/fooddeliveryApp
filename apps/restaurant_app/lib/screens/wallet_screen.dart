@@ -50,9 +50,45 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Future<void> _pickReceipt() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'إرفاق وصل التحويل البنكي',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded,
+                    color: AppTheme.primary),
+                title: const Text('تصوير المستند بالكاميرا',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_rounded,
+                    color: AppTheme.info),
+                title: const Text('الاختيار من المعرض (الغالوري)',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
     final picker = ImagePicker();
     final file = await picker.pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 1600,
       imageQuality: 85,
     );
@@ -83,15 +119,23 @@ class _WalletScreenState extends State<WalletScreen> {
       return;
     }
 
+    if (_receiptBytes == null || _receiptName == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'إرفاق صورة وصل التحويل البنكي إجباري لإتمام الطلب (تصوير أو من المعرض).',
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() => _submitting = true);
     try {
-      String? receiptUrl;
-      if (_receiptBytes != null && _receiptName != null) {
-        receiptUrl = await state.uploadTopUpReceipt(
-          _receiptBytes!,
-          _receiptName!,
-        );
-      }
+      final receiptUrl = await state.uploadTopUpReceipt(
+        _receiptBytes!,
+        _receiptName!,
+      );
       await state.submitTopUpRequest(
         bankName: _selectedBank,
         amount: amount,
@@ -217,7 +261,9 @@ class _WalletScreenState extends State<WalletScreen> {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          needsTopUp ? 'موقوف مؤقتاً' : 'نشط للطلبات',
+                          state.isInFreeTrial
+                              ? 'فترة مجانية (${state.trialDaysLeft} يوم)'
+                              : (needsTopUp ? 'موقوف مؤقتاً' : 'نشط للطلبات'),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11.5,
@@ -682,7 +728,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'إرفاق صورة وصل التحويل (مستحسن)',
+                                    'إرفاق صورة وصل التحويل (إجباري — كاميرا أو معرض)',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.textPrimary(context),

@@ -53,6 +53,11 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
         title: const BrandLogo(size: 32),
         actions: [
           IconButton(
+            onPressed: () => DriverShell.showUsageGuide(context),
+            icon: const Icon(Icons.help_outline_rounded),
+            tooltip: 'إرشادات التوصيل',
+          ),
+          IconButton(
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(

@@ -500,6 +500,20 @@ class AppState extends ChangeNotifier {
     return order;
   }
 
+  Future<OrderModel> cancelOrder({
+    required String orderId,
+    required UserRole role,
+    required String reason,
+  }) async {
+    final order = await _backend.cancelOrder(
+      orderId: orderId,
+      role: role,
+      reason: reason,
+    );
+    await refreshUserData();
+    return order;
+  }
+
   Future<void> pushDriverLocation({
     required String orderId,
     required LatLng location,

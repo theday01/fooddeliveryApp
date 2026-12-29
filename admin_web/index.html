@@ -117,6 +117,12 @@
           طلبات التعبئة <span id="tab-pending-badge" class="pill-count hidden">0</span>
         </button>
         <button class="tab" data-tab="restaurants">المطاعم والأرصدة</button>
+        <button class="tab" data-tab="cancellations">
+          الإلغاءات <span id="tab-cancels-badge" class="pill-count hidden">0</span>
+        </button>
+        <button class="tab" data-tab="reports">
+          البلاغات <span id="tab-reports-badge" class="pill-count hidden">0</span>
+        </button>
         <button class="tab" data-tab="transactions">سجل الحركات</button>
         <button class="tab" data-tab="settings">إعدادات المنصة والبنك</button>
       </nav>
@@ -151,7 +157,8 @@
               <tr>
                 <th>المطعم</th>
                 <th>الهاتف</th>
-                <th>الحالة</th>
+                <th>الحالة والتجربة</th>
+                <th>الإلغاءات</th>
                 <th>الرصيد الحالي</th>
                 <th>إجراءات</th>
               </tr>
@@ -159,6 +166,47 @@
             <tbody id="restaurants-tbody"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Tab: Cancellations -->
+      <section id="tab-cancellations" class="tab-panel">
+        <div class="toolbar">
+          <div class="filter-group" id="cancel-filters">
+            <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="restaurant">المطاعم</button>
+            <button class="chip" data-filter="customer">الزبناء</button>
+            <button class="chip" data-filter="driver">السائقين</button>
+          </div>
+          <input id="cancel-search" type="search" class="search-input" placeholder="ابحث برقم الطلب أو المطعم أو السبب..." />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>رقم الطلب</th>
+                <th>المطعم</th>
+                <th>ألغى بواسطة</th>
+                <th>سبب الإلغاء</th>
+              </tr>
+            </thead>
+            <tbody id="cancellations-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Reports -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="toolbar">
+          <div class="filter-group" id="report-filters">
+            <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="open">مفتوحة</button>
+            <button class="chip" data-filter="in_review">قيد المراجعة</button>
+            <button class="chip" data-filter="resolved">تم الحل</button>
+          </div>
+          <input id="report-search" type="search" class="search-input" placeholder="ابحث في البلاغات والمشاكل..." />
+        </div>
+        <div id="reports-list" class="cards-list"></div>
       </section>
 
       <!-- Tab: Transactions -->

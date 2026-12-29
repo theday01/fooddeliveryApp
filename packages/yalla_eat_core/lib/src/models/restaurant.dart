@@ -19,6 +19,10 @@ class Restaurant {
     this.ratingAvg = 0.0,
     this.ratingCount = 0,
     this.walletBalance = 0.0,
+    this.trialEndsAt,
+    this.cancelCount = 0,
+    this.isBanned = false,
+    this.banReason = '',
   });
 
   final String id;
@@ -38,16 +42,37 @@ class Restaurant {
   final double ratingAvg;
   final int ratingCount;
   final double walletBalance;
+  final DateTime? trialEndsAt;
+  final int cancelCount;
+  final bool isBanned;
+  final String banReason;
 
   /// True when the restaurant balance is strictly above the minimum threshold (30 MAD).
   bool get hasSufficientBalance =>
       walletBalance > AppConfig.minRestaurantActiveBalance;
 
-  /// True when the restaurant owner has stopped/needs to top up balance (<= 30 MAD).
-  bool get needsTopUp => walletBalance <= AppConfig.minRestaurantActiveBalance;
+  /// True when the restaurant is still within its 7-day free trial period.
+  bool get isInFreeTrial =>
+      trialEndsAt != null && trialEndsAt!.isAfter(DateTime.now());
 
-  /// True only when the store is manually open AND has balance > 30 MAD.
-  bool get canAcceptOrders => isOpen && hasSufficientBalance;
+  /// Remaining full/partial days in the free trial (0 if expired).
+  int get trialDaysLeft {
+    if (!isInFreeTrial) return 0;
+    final diff = trialEndsAt!.difference(DateTime.now());
+    final days = (diff.inHours / 24.0).ceil();
+    return days < 1 ? 1 : days;
+  }
+
+  /// True when the store is NOT banned and is either in its 7-day free trial
+  /// OR has wallet balance strictly above 30 MAD.
+  bool get isAvailableForOrders =>
+      !isBanned && (isInFreeTrial || hasSufficientBalance);
+
+  /// True when the restaurant owner must top up balance (not in trial and <= 30 MAD).
+  bool get needsTopUp => !isInFreeTrial && !hasSufficientBalance;
+
+  /// True only when the store is manually open, not banned, and either in trial or balance > 30 MAD.
+  bool get canAcceptOrders => isOpen && isAvailableForOrders;
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {
     final rawKeywords = json['search_keywords'];
@@ -73,6 +98,12 @@ class Restaurant {
       ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
       walletBalance: ((json['wallet_balance'] as num?) ?? 0.0).toDouble(),
+      trialEndsAt: json['trial_ends_at'] != null
+          ? DateTime.tryParse(json['trial_ends_at'].toString())
+          : null,
+      cancelCount: ((json['cancel_count'] as num?) ?? 0).toInt(),
+      isBanned: (json['is_banned'] as bool?) ?? false,
+      banReason: (json['ban_reason'] ?? '') as String,
     );
   }
 
@@ -94,6 +125,10 @@ class Restaurant {
         'rating_avg': ratingAvg,
         'rating_count': ratingCount,
         'wallet_balance': walletBalance,
+        if (trialEndsAt != null) 'trial_ends_at': trialEndsAt!.toIso8601String(),
+        'cancel_count': cancelCount,
+        'is_banned': isBanned,
+        'ban_reason': banReason,
       };
 
   Restaurant copyWith({
@@ -112,6 +147,10 @@ class Restaurant {
     double? ratingAvg,
     int? ratingCount,
     double? walletBalance,
+    DateTime? trialEndsAt,
+    int? cancelCount,
+    bool? isBanned,
+    String? banReason,
   }) {
     return Restaurant(
       id: id,
@@ -131,6 +170,10 @@ class Restaurant {
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
       walletBalance: walletBalance ?? this.walletBalance,
+      trialEndsAt: trialEndsAt ?? this.trialEndsAt,
+      cancelCount: cancelCount ?? this.cancelCount,
+      isBanned: isBanned ?? this.isBanned,
+      banReason: banReason ?? this.banReason,
     );
   }
 }

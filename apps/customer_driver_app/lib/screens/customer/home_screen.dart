@@ -31,7 +31,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   void _handleAddToCart(BuildContext context, AppState state, Meal meal) {
     final restaurant = state.findRestaurant(meal.restaurantId);
     if (restaurant == null) return;
-    if (!restaurant.hasSufficientBalance) {
+    if (!restaurant.isAvailableForOrders) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text(AppConfig.unavailableRestaurantMessage)),
       );
@@ -495,7 +495,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: !r.hasSufficientBalance
+                                          color: !r.isAvailableForOrders
                                               ? AppTheme.accent
                                               : (r.isOpen
                                                   ? AppTheme.success
@@ -505,7 +505,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                               BorderRadius.circular(8),
                                         ),
                                         child: Text(
-                                          !r.hasSufficientBalance
+                                          !r.isAvailableForOrders
                                               ? 'غير متاح'
                                               : (r.isOpen ? 'مفتوح' : 'مغلق'),
                                           style: const TextStyle(
@@ -619,7 +619,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     final rest = state.findRestaurant(meal.restaurantId);
                     final isFavMeal = state.isFavoriteMeal(meal.id);
                     final isUnavailable =
-                        rest != null && !rest.hasSufficientBalance;
+                        rest != null && !rest.isAvailableForOrders;
                     final imageCount = meal.allImages.length;
                     return Card(
                       child: InkWell(
@@ -649,8 +649,19 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                     child: InkWell(
                                       onTap: () async {
                                         try {
-                                          await state
+                                          final added = await state
                                               .toggleFavoriteMeal(meal.id);
+                                          if (!context.mounted) return;
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                added
+                                                    ? 'تمت إضافة "${meal.name}" إلى المفضلة'
+                                                    : 'تمت إزالة "${meal.name}" من المفضلة',
+                                              ),
+                                            ),
+                                          );
                                         } catch (e) {
                                           if (!context.mounted) return;
                                           ScaffoldMessenger.of(context)

@@ -367,21 +367,27 @@ class SupabaseBackendService implements BackendService {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
 
-    // Verify live restaurant availability & wallet balance (> 30 MAD) before inserting order.
+    // Verify live restaurant availability (open, not banned, in 7-day trial OR balance > 30 MAD).
     final freshRest = await _client
         .from('restaurants')
-        .select('is_open, wallet_balance')
+        .select('is_open, wallet_balance, trial_ends_at, is_banned')
         .eq('id', restaurant.id)
         .maybeSingle();
     if (freshRest == null) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
     }
     final isOpen = (freshRest['is_open'] as bool?) ?? false;
+    final isBanned = (freshRest['is_banned'] as bool?) ?? false;
     final balance = ((freshRest['wallet_balance'] as num?) ?? 0.0).toDouble();
+    final trialEndsAt = freshRest['trial_ends_at'] != null
+        ? DateTime.tryParse(freshRest['trial_ends_at'].toString())
+        : null;
+    final inTrial =
+        trialEndsAt != null && trialEndsAt.isAfter(DateTime.now());
     if (!isOpen) {
       throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
     }
-    if (balance <= AppConfig.minRestaurantActiveBalance) {
+    if (isBanned || (!inTrial && balance <= AppConfig.minRestaurantActiveBalance)) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
     }
 
@@ -559,16 +565,32 @@ class SupabaseBackendService implements BackendService {
     required String orderId,
     required UserRole confirmedBy,
   }) async {
-    final row = await _client
-        .from('orders')
-        .update({
-          'status': OrderStatus.delivered.dbValue,
-          'confirmed_by_role': confirmedBy.value,
-          'confirmed_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', orderId)
-        .select()
-        .single();
+    final res = await _client.rpc(
+      'confirm_order_delivery',
+      params: {
+        'p_order_id': orderId,
+        'p_role': confirmedBy.value,
+      },
+    );
+    final row = Map<String, dynamic>.from(res as Map);
+    return (await _hydrateOrders([row])).first;
+  }
+
+  @override
+  Future<OrderModel> cancelOrder({
+    required String orderId,
+    required UserRole role,
+    required String reason,
+  }) async {
+    final res = await _client.rpc(
+      'cancel_order_with_reason',
+      params: {
+        'p_order_id': orderId,
+        'p_role': role.value,
+        'p_reason': reason.trim(),
+      },
+    );
+    final row = Map<String, dynamic>.from(res as Map);
     return (await _hydrateOrders([row])).first;
   }
 

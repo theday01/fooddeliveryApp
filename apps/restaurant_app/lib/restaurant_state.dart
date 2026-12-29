@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 class RestaurantState extends ChangeNotifier {
@@ -26,17 +28,69 @@ class RestaurantState extends ChangeNotifier {
   StreamSubscription<List<OrderModel>>? _ordersSub;
   StreamSubscription<List<Meal>>? _mealsSub;
   StreamSubscription<List<Restaurant>>? _restSub;
+  Timer? _reminderTimer;
+  AudioPlayer? _alertPlayer;
+  int _lastPendingCount = 0;
 
   double get walletBalance => restaurant?.walletBalance ?? 0.0;
 
-  bool get needsTopUp => walletBalance <= platformSettings.minActiveBalance;
+  bool get isInFreeTrial => restaurant?.isInFreeTrial ?? false;
+
+  int get trialDaysLeft => restaurant?.trialDaysLeft ?? 0;
+
+  bool get isBanned => restaurant?.isBanned ?? false;
+
+  int get cancelCount => restaurant?.cancelCount ?? 0;
+
+  bool get needsTopUp =>
+      !isInFreeTrial && walletBalance <= platformSettings.minActiveBalance;
 
   bool get canAcceptOrders =>
       (restaurant?.isOpen ?? false) &&
-      walletBalance > platformSettings.minActiveBalance;
+      !isBanned &&
+      (isInFreeTrial || walletBalance > platformSettings.minActiveBalance);
 
   int get pendingTopUpsCount =>
       topUpRequests.where((r) => r.status == TopUpStatus.pending).length;
+
+  /// Plays the custom restaurant order chime (assets/order_alert.wav) + haptic feedback.
+  Future<void> playOrderAlertSound() async {
+    try {
+      await HapticFeedback.heavyImpact();
+      _alertPlayer ??= AudioPlayer();
+      await _alertPlayer!.stop();
+      await _alertPlayer!.play(AssetSource('order_alert.wav'));
+    } catch (_) {
+      try {
+        await SystemSound.play(SystemSoundType.alert);
+      } catch (_) {}
+    }
+  }
+
+  void _syncPendingReminderTimer() {
+    final pending = pendingOrdersCount;
+    if (pending > _lastPendingCount && pending > 0) {
+      playOrderAlertSound();
+    }
+    _lastPendingCount = pending;
+
+    if (pending > 0) {
+      _reminderTimer ??= Timer.periodic(
+        const Duration(seconds: 25),
+        (_) {
+          if (pendingOrdersCount > 0) {
+            playOrderAlertSound();
+          } else {
+            _reminderTimer?.cancel();
+            _reminderTimer = null;
+          }
+        },
+      );
+    } else {
+      _reminderTimer?.cancel();
+      _reminderTimer = null;
+    }
+  }
 
   int get pendingOrdersCount =>
       orders.where((o) => o.status == OrderStatus.pending).length;
@@ -86,6 +140,7 @@ class RestaurantState extends ChangeNotifier {
       orders = results[1] as List<OrderModel>;
       reviews = results[2] as List<ReviewModel>;
       await refreshWallet();
+      _syncPendingReminderTimer();
     }
     notifyListeners();
   }
@@ -147,6 +202,7 @@ class RestaurantState extends ChangeNotifier {
   Future<void> refreshOrders() async {
     if (restaurant == null) return;
     orders = await _backend.getOrdersForRestaurant(restaurant!.id);
+    _syncPendingReminderTimer();
     notifyListeners();
   }
 
@@ -284,11 +340,23 @@ class RestaurantState extends ChangeNotifier {
     await refreshOrders();
   }
 
+  Future<void> cancelOrder(String orderId, String reason) async {
+    await _backend.cancelOrder(
+      orderId: orderId,
+      role: UserRole.restaurant,
+      reason: reason,
+    );
+    await refreshOrders();
+    await refreshWallet();
+  }
+
   @override
   void dispose() {
     _ordersSub?.cancel();
     _mealsSub?.cancel();
     _restSub?.cancel();
+    _reminderTimer?.cancel();
+    _alertPlayer?.dispose();
     super.dispose();
   }
 }

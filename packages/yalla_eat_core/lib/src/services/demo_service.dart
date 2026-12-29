@@ -787,7 +787,7 @@ class DemoBackendService implements BackendService {
     if (!liveRest.isOpen) {
       throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
     }
-    if (!liveRest.hasSufficientBalance) {
+    if (!liveRest.isAvailableForOrders) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
     }
 
@@ -945,25 +945,82 @@ class DemoBackendService implements BackendService {
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
     if (idx < 0) throw StateError('الطلب غير موجود');
-    final previousStatus = _orders[idx].status;
-    final updated = _orders[idx].copyWith(
-      status: OrderStatus.delivered,
-      confirmedByRole: confirmedBy,
-      confirmedAt: DateTime.now(),
+    final cur = _orders[idx];
+    final custConf =
+        confirmedBy == UserRole.customer ? true : cur.customerConfirmedDelivery;
+    final drvConf =
+        confirmedBy == UserRole.driver ? true : cur.driverConfirmedDelivery;
+    final bothConfirmed = custConf && drvConf;
+
+    final updated = cur.copyWith(
+      customerConfirmedDelivery: custConf,
+      driverConfirmedDelivery: drvConf,
+      status: bothConfirmed ? OrderStatus.delivered : cur.status,
+      confirmedByRole: bothConfirmed ? confirmedBy : cur.confirmedByRole,
+      confirmedAt: bothConfirmed ? DateTime.now() : cur.confirmedAt,
     );
     _orders[idx] = updated;
-    if (previousStatus != OrderStatus.delivered) {
+    if (bothConfirmed && cur.status != OrderStatus.delivered) {
       _deductDemoCommission(updated);
     }
     _ordersCtrl.add(List.unmodifiable(_orders));
-    _pushNotification(
-      updated.customerId,
-      'تم تسليم الطلب ${updated.orderNumber}',
-      confirmedBy == UserRole.customer
-          ? 'تم تأكيد الاستلام من طرف الزبون. بالصحة والعافية!'
-          : 'تم تأكيد التسليم من طرف عامل التوصيل.',
-      updated.id,
+    if (bothConfirmed) {
+      _pushNotification(
+        updated.customerId,
+        'اكتمل تسليم الطلب ${updated.orderNumber}',
+        'تم تأكيد التسليم من الطرفين (الزبون وعامل التوصيل). بالصحة والعافية!',
+        updated.id,
+      );
+    } else if (confirmedBy == UserRole.customer) {
+      _pushNotification(
+        updated.driverId ?? _demoDriverId,
+        'أكد الزبون استلام الطلب ${updated.orderNumber}',
+        'يرجى تأكيد التسليم لإغلاق الطلب نهائياً.',
+        updated.id,
+      );
+    } else {
+      _pushNotification(
+        updated.customerId,
+        'أكد عامل التوصيل تسليم الطلب ${updated.orderNumber}',
+        'يرجى تأكيد استلامك للطلبية لإغلاق الطلب نهائياً.',
+        updated.id,
+      );
+    }
+    return updated;
+  }
+
+  @override
+  Future<OrderModel> cancelOrder({
+    required String orderId,
+    required UserRole role,
+    required String reason,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError('الطلب غير موجود');
+    final updated = _orders[idx].copyWith(
+      status: OrderStatus.cancelled,
+      cancelledByRole: role.value,
+      cancellationReason: reason.trim(),
+      cancelledAt: DateTime.now(),
     );
+    _orders[idx] = updated;
+    if (role == UserRole.restaurant) {
+      final rIdx = _restaurants.indexWhere((r) => r.id == updated.restaurantId);
+      if (rIdx >= 0) {
+        final nextCount = _restaurants[rIdx].cancelCount + 1;
+        final banned = nextCount >= AppConfig.maxRestaurantCancellations;
+        _restaurants[rIdx] = _restaurants[rIdx].copyWith(
+          cancelCount: nextCount,
+          isBanned: banned,
+          isOpen: banned ? false : _restaurants[rIdx].isOpen,
+          banReason: banned
+              ? 'تم حظر الحساب لتجاوز ${AppConfig.maxRestaurantCancellations} إلغاءات'
+              : '',
+        );
+        _restaurantsCtrl.add(List.unmodifiable(_restaurants));
+      }
+    }
+    _ordersCtrl.add(List.unmodifiable(_orders));
     return updated;
   }
 

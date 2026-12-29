@@ -23,13 +23,21 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
     final state = context.watch<RestaurantState>();
     final restaurant = state.restaurant;
     final needsTopUp = state.needsTopUp;
+    final isBanned = state.isBanned;
+    final inTrial = state.isInFreeTrial;
     final isOpen = restaurant?.isOpen ?? true;
-    final statusText = needsTopUp
-        ? 'موقوف - يجب تعبئة الرصيد (${AppConfig.formatPrice(state.walletBalance)})'
-        : (isOpen ? 'مفتوح ويستقبل الطلبات' : 'مغلق مؤقتاً');
-    final statusColor = needsTopUp
+    final statusText = isBanned
+        ? 'الحساب محظور — تواصل مع الدعم'
+        : (needsTopUp
+            ? 'موقوف - يجب تعبئة الرصيد (${AppConfig.formatPrice(state.walletBalance)})'
+            : (inTrial
+                ? 'فترة تجريبية مجانية (${state.trialDaysLeft} يوم متبقٍ)'
+                : (isOpen ? 'مفتوح ويستقبل الطلبات' : 'مغلق مؤقتاً')));
+    final statusColor = isBanned || needsTopUp
         ? AppTheme.accent
-        : (isOpen ? AppTheme.success : AppTheme.accent);
+        : (inTrial
+            ? AppTheme.info
+            : (isOpen ? AppTheme.success : AppTheme.accent));
 
     final filtered = state.orders.where((o) {
       if (_filter == 'new') return o.status == OrderStatus.pending;
@@ -83,7 +91,91 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (needsTopUp) ...[
+            if (isBanned) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.softAccent(context),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.accent),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.block_rounded,
+                            color: AppTheme.accent, size: 22),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'تم حظر حساب متجرك مؤقتاً',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14.5,
+                              color: AppTheme.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      restaurant?.banReason.isNotEmpty == true
+                          ? restaurant!.banReason
+                          : 'تم حظر الحساب لتجاوز الحد الأقصى لإلغاء الطلبات (${state.platformSettings.maxRestaurantCancellations}).',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => CallService.openWhatsApp(
+                        context,
+                        state.platformSettings.supportWhatsApp,
+                        message:
+                            'السلام عليكم، تم حظر حساب مطعمي "${restaurant?.name ?? ''}" وأرغب في مراجعة الحالة.',
+                      ),
+                      icon: const Icon(Icons.chat_rounded,
+                          color: AppTheme.success),
+                      label: const Text(
+                        'تواصل مع الدعم عبر واتساب',
+                        style: TextStyle(color: AppTheme.success),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (inTrial) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.softInfo(context),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.info.withAlpha(80)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.card_giftcard_rounded,
+                        color: AppTheme.info, size: 24),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'أنت تستمتع بالأسبوع المجاني! يتبقى لك ${state.trialDaysLeft} يوم. بعد انتهائه يجب تعبئة الرصيد (أقل مبلغ 100 د.م) للاستمرار في استقبال الطلبات.',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.info,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (needsTopUp) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(14),
@@ -378,10 +470,25 @@ class _PartnerOrderCard extends StatelessWidget {
                         if (!context
                             .read<ConnectivityService>()
                             .ensureOnline(context)) return;
+                        final maxCancels = state
+                            .platformSettings.maxRestaurantCancellations;
+                        final used = state.cancelCount;
+                        final remaining =
+                            (maxCancels - used).clamp(0, maxCancels);
+                        final reason = await CancelOrderDialog.show(
+                          context,
+                          role: UserRole.restaurant,
+                          warningText:
+                              'تنبيه: لقد ألغيت $used من أصل $maxCancels طلبات مسموحة (يتبقى $remaining قبل حظر الحساب تلقائياً).',
+                        );
+                        if (reason == null || !context.mounted) return;
                         try {
-                          await state.updateOrderStatus(
-                            order.id,
-                            OrderStatus.cancelled,
+                          await state.cancelOrder(order.id, reason);
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('تم إلغاء الطلب وحفظ السبب.'),
+                            ),
                           );
                         } catch (e) {
                           if (!context.mounted) return;

@@ -4,6 +4,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
 import 'cart_checkout_screen.dart';
+import 'restaurant_detail_screen.dart';
 
 class MealDetailScreen extends StatefulWidget {
   const MealDetailScreen({super.key, required this.meal});
@@ -23,7 +24,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
     final meal = widget.meal;
     final rest = state.findRestaurant(meal.restaurantId);
     final isFavMeal = state.isFavoriteMeal(meal.id);
-    final isUnavailable = rest != null && !rest.hasSufficientBalance;
+    final isUnavailable = rest != null && !rest.isAvailableForOrders;
     final total = meal.finalPrice * _qty;
 
     final otherMeals = state.meals
@@ -105,28 +106,42 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (rest != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.softPrimary(context),
+                    Material(
+                      color: AppTheme.softPrimary(context),
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
                         borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.storefront_rounded,
-                              size: 16, color: AppTheme.primary),
-                          const SizedBox(width: 6),
-                          Text(
-                            rest.name,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.primary,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RestaurantDetailScreen(restaurant: rest),
                             ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.storefront_rounded,
+                                  size: 16, color: AppTheme.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                rest.name,
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.arrow_forward_ios_rounded,
+                                  size: 12, color: AppTheme.primary),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   const SizedBox(height: 12),

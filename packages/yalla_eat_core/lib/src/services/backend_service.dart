@@ -87,10 +87,18 @@ abstract class BackendService {
     required String driverId,
   });
 
-  /// Shared Delivery Confirmation: either Customer OR Driver can finalize delivery.
+  /// Dual Delivery Confirmation: BOTH Customer AND Driver must confirm delivery
+  /// before the order becomes 'delivered' and the 5% commission is deducted.
   Future<OrderModel> confirmDelivery({
     required String orderId,
     required UserRole confirmedBy,
+  });
+
+  /// Cancel an order with a required reason (enforces 5-cancel limit & auto-ban for restaurants).
+  Future<OrderModel> cancelOrder({
+    required String orderId,
+    required UserRole role,
+    required String reason,
   });
 
   /// Live Driver Tracking

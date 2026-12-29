@@ -268,7 +268,7 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
                                 RatingPill(rating: r.ratingAvg),
                               ],
                             ),
-                            if (!r.hasSufficientBalance) ...[
+                            if (!r.isAvailableForOrders) ...[
                               const SizedBox(height: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(

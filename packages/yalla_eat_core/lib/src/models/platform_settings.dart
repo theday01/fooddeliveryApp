@@ -12,6 +12,8 @@ class PlatformSettings {
     this.bankIban = AppConfig.defaultBankIban,
     this.bankSwift = AppConfig.defaultBankSwift,
     this.supportWhatsApp = AppConfig.defaultSupportWhatsApp,
+    this.freeTrialDays = AppConfig.freeTrialDays,
+    this.maxRestaurantCancellations = AppConfig.maxRestaurantCancellations,
   });
 
   final double commissionPercent;
@@ -24,6 +26,8 @@ class PlatformSettings {
   final String bankIban;
   final String bankSwift;
   final String supportWhatsApp;
+  final int freeTrialDays;
+  final int maxRestaurantCancellations;
 
   factory PlatformSettings.fromJson(Map<String, dynamic> json) {
     String pick(String key, String fallback) {
@@ -51,6 +55,12 @@ class PlatformSettings {
       bankSwift: pick('bank_swift', AppConfig.defaultBankSwift),
       supportWhatsApp:
           pick('support_whatsapp', AppConfig.defaultSupportWhatsApp),
+      freeTrialDays:
+          ((json['free_trial_days'] as num?) ?? AppConfig.freeTrialDays).toInt(),
+      maxRestaurantCancellations:
+          ((json['max_restaurant_cancellations'] as num?) ??
+                  AppConfig.maxRestaurantCancellations)
+              .toInt(),
     );
   }
 }
