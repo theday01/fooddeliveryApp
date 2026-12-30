@@ -30,7 +30,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   String _category = AppStrings.tr('مشكلة تقنية في التطبيق');
   bool _submitting = false;
 
-  static const List<({String label, IconData icon})> _categories = [
+  static List<({String label, IconData icon})> get _categories => [
     (label: AppStrings.tr('مشكلة تقنية في التطبيق'), icon: Icons.bug_report_outlined),
     (label: AppStrings.tr('مشكلة في طلبية أو توصيل'), icon: Icons.delivery_dining_outlined),
     (label: AppStrings.tr('مشكلة في مطعم أو وجبة'), icon: Icons.restaurant_outlined),
