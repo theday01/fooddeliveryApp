@@ -115,6 +115,30 @@ class MenuManagementScreen extends StatelessWidget {
                                       color: AppTheme.primary,
                                     ),
                                   ),
+                                  if (meal.isRamadanMeal) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0E1B3D)
+                                            .withAlpha(24),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: const Color(0xFFF5B841)
+                                              .withAlpha(150),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        '🌙 رمضان',
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFFB45309),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                   if (meal.hasDiscount) ...[
                                     const SizedBox(width: 6),
                                     Container(

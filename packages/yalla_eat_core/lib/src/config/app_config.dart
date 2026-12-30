@@ -17,10 +17,11 @@ class AppConfig {
   static const String currency = 'د.م';
 
   /// Restaurant wallet / balance policy.
-  /// 5% commission — lowest competitive rate in Morocco (competitors charge 15%–30%).
-  static const double defaultCommissionPercent = 5.0;
-  static const double minRestaurantActiveBalance = 30.0;
+  /// 15% commission on meal subtotal ONLY (delivery fee is 100% for the driver).
+  static const double defaultCommissionPercent = 15.0;
+  static const double minRestaurantActiveBalance = 20.0; // Low-balance alert threshold
   static const double minTopUpAmount = 100.0;
+  static const double minDeliveryFee = 15.0; // 100% goes to the driver
   static const int freeTrialDays = 7;
   static const int maxRestaurantCancellations = 5;
 

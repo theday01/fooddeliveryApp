@@ -64,7 +64,7 @@ class ReferralScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'شارك رمز دعوتك مع أصحاب المطاعم أو السناكات أو المقاهي. تُضاف المكافأة فقط بعد أن يُنجز المحل المدعو أول مبيعة مُسلَّمة بنجاح.',
+                    'شارك رمز دعوتك مع أصحاب المطاعم أو السناكات أو المقاهي. تُراجع الدعوة من الإدارة وتُضاف المكافأة فقط بعد أن يُنجز المحل المدعو أول مبيعة مُسلَّمة بنجاح.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white.withAlpha(235),
@@ -124,8 +124,10 @@ class ReferralScreen extends StatelessWidget {
                               );
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم نسخ رمز الدعوة'),
+                                SnackBar(
+                                  content: Text(
+                                    '${AppStrings.t('copied')}: $code',
+                                  ),
                                 ),
                               );
                             },
@@ -137,8 +139,11 @@ class ReferralScreen extends StatelessWidget {
                         Expanded(
                           child: ElevatedButton.icon(
                             onPressed: () {
+                              final comm = state
+                                  .platformSettings.commissionPercent
+                                  .toStringAsFixed(0);
                               Share.share(
-                                'انضم بمتجرك إلى منصة ${AppConfig.brandName} بأقل عمولة (5% فقط) وأسبوع مجاني!\nاستخدم رمز الدعوة: $code\nhttps://yallaeat.app/invite/$code',
+                                'انضم بمتجرك إلى منصة ${AppConfig.brandName} بأسبوع مجاني، وعمولة $comm% على الوجبات فقط (ثمن التوصيل 100% للسائق)!\nاستخدم رمز الدعوة: $code\nhttps://yallaeat.app/invite/$code',
                                 subject: 'دعوة للانضمام إلى ${AppConfig.brandName}',
                               );
                             },
@@ -203,7 +208,7 @@ class ReferralScreen extends StatelessWidget {
                     _StepLine(
                       numText: '3',
                       text:
-                          'فور إنجاز المحل وتسليم أول طلبية بنجاح، تُضاف المكافأة تلقائياً إلى رصيدك!',
+                          'فور إنجاز المحل وتسليم أول طلبية بنجاح، تنتقل الدعوة لمراجعة الإدارة للتحقق ومنع التلاعب ثم تُضاف المكافأة لرصيدك!',
                     ),
                   ],
                 ),
@@ -231,27 +236,52 @@ class ReferralScreen extends StatelessWidget {
                       leading: CircleAvatar(
                         backgroundColor: r.isRewarded
                             ? AppTheme.softSuccess(context)
-                            : AppTheme.softAmber(context),
+                            : (r.isRejected
+                                ? AppTheme.softAccent(context)
+                                : AppTheme.softAmber(context)),
                         child: Icon(
                           r.isRewarded
                               ? Icons.check_circle_rounded
-                              : Icons.hourglass_top_rounded,
-                          color:
-                              r.isRewarded ? AppTheme.success : AppTheme.amber,
+                              : (r.isRejected
+                                  ? Icons.cancel_rounded
+                                  : (r.isAwaitingReview
+                                      ? Icons.verified_user_outlined
+                                      : Icons.hourglass_top_rounded)),
+                          color: r.isRewarded
+                              ? AppTheme.success
+                              : (r.isRejected
+                                  ? AppTheme.accent
+                                  : AppTheme.amber),
                         ),
                       ),
                       title: Text(
                         r.restaurantName ?? 'متجر جديد',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      subtitle: Text(
-                        r.arabicStatus,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color:
-                              r.isRewarded ? AppTheme.success : AppTheme.amber,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            r.arabicStatus,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: r.isRewarded
+                                  ? AppTheme.success
+                                  : (r.isRejected
+                                      ? AppTheme.accent
+                                      : AppTheme.amber),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (r.adminNote.isNotEmpty)
+                            Text(
+                              r.adminNote,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary(context),
+                              ),
+                            ),
+                        ],
                       ),
                       trailing: Text(
                         AppConfig.formatPrice(r.rewardAmount),

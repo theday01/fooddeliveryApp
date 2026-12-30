@@ -30,7 +30,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
     final statusText = isBanned
         ? 'الحساب محظور — تواصل مع الدعم'
         : (needsTopUp
-            ? 'موقوف - يجب تعبئة الرصيد (${AppConfig.formatPrice(state.walletBalance)})'
+            ? 'رصيد منخفض (${AppConfig.formatPrice(state.walletBalance)}) — يرجى التعبئة'
             : (inTrial
                 ? 'فترة تجريبية مجانية (${state.trialDaysLeft} يوم متبقٍ)'
                 : (isOpen ? 'مفتوح ويستقبل الطلبات' : 'مغلق مؤقتاً')));
@@ -253,8 +253,8 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'ضروري: تم إيقاف استقبال الطلبات',
-                            style: TextStyle(
+                            'تنبيه: رصيدك منخفض (${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل)',
+                            style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                               color: AppTheme.accent,
@@ -265,7 +265,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'رصيدك الحالي ${AppConfig.formatPrice(state.walletBalance)} وصل إلى ${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل. يرجى تعبئة الرصيد (أقل مبلغ ${AppConfig.formatPrice(state.platformSettings.minTopUpAmount)}) لاستئناف استقبال الطلبات. يمكنك الاستمرار في إضافة وتعديل وجباتك بشكل طبيعي.',
+                      'رصيدك الحالي ${AppConfig.formatPrice(state.walletBalance)} وصل إلى ${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل. لن يمكنك قبول أي طلب جديد إذا كان الرصيد أقل من عمولة الطلب (${state.platformSettings.commissionPercent.toStringAsFixed(0)}% من ثمن الوجبات). يرجى التعبئة (أقل مبلغ ${AppConfig.formatPrice(state.platformSettings.minTopUpAmount)}). يمكنك الاستمرار في إضافة وتعديل وجباتك بشكل طبيعي.',
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.5,
@@ -498,6 +498,17 @@ class _PartnerOrderCard extends StatelessWidget {
                           if (!context
                               .read<ConnectivityService>()
                               .ensureOnline(context)) return;
+                          if (!state.canCoverOrder(order)) {
+                            final comm = state.commissionForOrder(order);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'رصيدك (${AppConfig.formatPrice(state.walletBalance)}) أقل من عمولة هذا الطلب (${AppConfig.formatPrice(comm)}). يرجى تعبئة الرصيد أولاً.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
                           try {
                             await state.updateOrderStatus(
                               order.id,

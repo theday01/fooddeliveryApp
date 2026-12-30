@@ -256,8 +256,10 @@ class SupabaseBackendService implements BackendService {
 
   @override
   Future<Restaurant> saveRestaurant(Restaurant restaurant) async {
-    final payload = {
-      'owner_id': restaurant.ownerId,
+    final fee = restaurant.deliveryFee < AppConfig.minDeliveryFee
+        ? AppConfig.minDeliveryFee
+        : restaurant.deliveryFee;
+    final updatePayload = <String, dynamic>{
       'name': restaurant.name,
       'description': restaurant.description,
       'phone': restaurant.phone,
@@ -269,20 +271,26 @@ class SupabaseBackendService implements BackendService {
       'cover_url': restaurant.coverUrl,
       'search_keywords': restaurant.searchKeywords,
       'is_open': restaurant.isOpen,
-      'delivery_fee': restaurant.deliveryFee,
+      'delivery_fee': fee,
       'avg_prep_minutes': restaurant.avgPrepMinutes,
+      'updated_at': DateTime.now().toIso8601String(),
     };
     if (restaurant.id.isEmpty) {
       final row = await _client
           .from('restaurants')
-          .insert(payload)
+          .insert({
+            'owner_id': restaurant.ownerId,
+            ...updatePayload,
+          })
           .select()
           .single();
       return Restaurant.fromJson(row);
     }
+    // IMPORTANT: Never include 'owner_id' or sensitive wallet/ban columns in UPDATE
+    // because column-level UPDATE privileges intentionally exclude them.
     final row = await _client
         .from('restaurants')
-        .update(payload)
+        .update(updatePayload)
         .eq('id', restaurant.id)
         .select()
         .single();
@@ -409,7 +417,7 @@ class SupabaseBackendService implements BackendService {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
 
-    // Verify live restaurant availability (open, not banned, in 7-day trial OR balance > 30 MAD).
+    // Verify live restaurant availability (open, not banned, and can cover this order's 15% commission).
     final freshRest = await _client
         .from('restaurants')
         .select('is_open, wallet_balance, trial_ends_at, is_banned')
@@ -429,12 +437,20 @@ class SupabaseBackendService implements BackendService {
     if (!isOpen) {
       throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
     }
-    if (isBanned || (!inTrial && balance <= AppConfig.minRestaurantActiveBalance)) {
+
+    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
+    final effectiveFee = restaurant.deliveryFee < AppConfig.minDeliveryFee
+        ? AppConfig.minDeliveryFee
+        : restaurant.deliveryFee;
+    final requiredComm = double.parse(
+      (subtotal * AppConfig.defaultCommissionPercent / 100.0)
+          .toStringAsFixed(2),
+    );
+    if (isBanned || (!inTrial && balance < requiredComm)) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
     }
 
-    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
-    final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
+    final total = (subtotal + effectiveFee).clamp(0.0, 999999.0);
 
     final orderRow = await _client
         .from('orders')
@@ -450,7 +466,7 @@ class SupabaseBackendService implements BackendService {
           'is_ramadan_preorder': isRamadanPreorder,
           'preorder_slot': preorderSlot,
           'subtotal': subtotal,
-          'delivery_fee': restaurant.deliveryFee,
+          'delivery_fee': effectiveFee,
           'discount_amount': 0,
           'total': total,
           'payment_method': 'cash_on_delivery',

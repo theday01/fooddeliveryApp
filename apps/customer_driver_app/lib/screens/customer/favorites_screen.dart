@@ -64,7 +64,7 @@ class FavoritesScreen extends StatelessWidget {
     if (rest == null) return;
     if (!rest.isAvailableForOrders) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppConfig.unavailableRestaurantMessage)),
+        SnackBar(content: Text(AppStrings.t('unavailable_store_msg'))),
       );
       return;
     }

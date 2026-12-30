@@ -186,9 +186,9 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                         onPressed: isUnavailable
                             ? () {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      AppConfig.unavailableRestaurantMessage,
+                                      AppStrings.t('unavailable_store_msg'),
                                     ),
                                   ),
                                 );
@@ -225,18 +225,18 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                         border:
                             Border.all(color: AppTheme.accent.withAlpha(90)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.info_outline_rounded,
                             color: AppTheme.accent,
                             size: 20,
                           ),
-                          SizedBox(width: 10),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              AppConfig.unavailableRestaurantMessage,
-                              style: TextStyle(
+                              AppStrings.t('unavailable_store_msg'),
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.accent,
@@ -391,9 +391,9 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                         onPressed: () {
                           if (isUnavailable) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  AppConfig.unavailableRestaurantMessage,
+                                  AppStrings.t('unavailable_store_msg'),
                                 ),
                               ),
                             );

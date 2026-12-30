@@ -30,7 +30,10 @@ class YallaEatPartnerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ThemeController.instance,
+      listenable: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+      ]),
       builder: (context, _) {
         return MaterialApp(
           title: AppConfig.partnerAppName,
@@ -38,8 +41,8 @@ class YallaEatPartnerApp extends StatelessWidget {
           theme: AppTheme.lightTheme(),
           darkTheme: AppTheme.darkTheme(),
           themeMode: ThemeController.instance.mode,
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
+          locale: LocaleController.instance.flutterLocale,
+          supportedLocales: const [Locale('ar'), Locale('fr')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,

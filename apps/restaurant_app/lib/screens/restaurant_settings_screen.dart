@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -111,6 +112,20 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
       );
       return;
     }
+    final minFee = state.platformSettings.minDeliveryFee;
+    final parsedFee =
+        double.tryParse(_feeCtrl.text.trim().replaceAll(',', '.'));
+    if (parsedFee != null && parsedFee < minFee) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'أقل ثمن للتوصيل هو ${AppConfig.formatPrice(minFee)} ويذهب بالكامل لعامل التوصيل دون أي نقصان.',
+          ),
+        ),
+      );
+      setState(() => _feeCtrl.text = minFee.toStringAsFixed(0));
+      return;
+    }
     final r = existing ??
         Restaurant(
           id: '',
@@ -157,7 +172,9 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           searchKeywords: keywords,
           imageUrl: nextLogo,
           coverUrl: nextCover ?? nextLogo,
-          deliveryFee: double.tryParse(_feeCtrl.text.trim()) ?? r.deliveryFee,
+          deliveryFee: (parsedFee ?? r.deliveryFee) < minFee
+              ? minFee
+              : (parsedFee ?? r.deliveryFee),
           avgPrepMinutes:
               int.tryParse(_prepCtrl.text.trim()) ?? r.avgPrepMinutes,
           latitude: _location.latitude,
@@ -221,6 +238,10 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
 
           // Theme Mode Setting (Light / Dark / System)
           const ThemeModeSettingsCard(),
+          const SizedBox(height: 12),
+
+          // App Language (Arabic / Darija / French)
+          const LanguageSettingsCard(),
           const SizedBox(height: 14),
 
           // Restaurant Photos (Store Logo + Cover Banner)
@@ -398,9 +419,13 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
               Expanded(
                 child: TextField(
                   controller: _feeCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'رسوم التوصيل (د.م)',
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText:
+                        'ثمن التوصيل (أقل: ${state.platformSettings.minDeliveryFee.toStringAsFixed(0)} د.م)',
+                    helperText: 'يذهب 100% لعامل التوصيل',
+                    helperMaxLines: 2,
                   ),
                 ),
               ),
@@ -509,20 +534,67 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
             ),
           const SizedBox(height: 16),
           if (state.user != null)
-            Card(
-              color: AppTheme.softSuccess(context),
-              child: ListTile(
-                leading: const Icon(Icons.card_giftcard_rounded,
-                    color: AppTheme.success),
-                title: const Text(
-                  'دعوة مطعم أو صديق (اربح رصيداً)',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(
-                  'رمزك: ${state.user!.referralCode.isNotEmpty ? state.user!.referralCode : 'YE-${state.user!.id.replaceAll('-', '').substring(0, 6).toUpperCase()}'} • تحصل على ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} بعد أول مبيعة مُسلَّمة للمحل',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
+            Builder(
+              builder: (context) {
+                final refCode = state.user!.referralCode.isNotEmpty
+                    ? state.user!.referralCode
+                    : 'YE-${state.user!.id.replaceAll('-', '').substring(0, 6).toUpperCase()}';
+                return Card(
+                  color: AppTheme.softSuccess(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.card_giftcard_rounded,
+                                color: AppTheme.success),
+                            const SizedBox(width: 8),
+                            const Expanded(
+                              child: Text(
+                                'دعوة مطعم أو صديق (اربح رصيداً)',
+                                style: TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                    ClipboardData(text: refCode));
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      '${AppStrings.t('copied')}: $refCode',
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.copy_rounded, size: 17),
+                              label: Text(AppStrings.t('copy')),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        SelectableText(
+                          'رمزك: $refCode',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.success,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'تحصل على ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} بعد أول مبيعة مُسلَّمة للمحل ومراجعتها من الإدارة لضمان المصداقية ومنع التلاعب.',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           const SizedBox(height: 10),
           Card(

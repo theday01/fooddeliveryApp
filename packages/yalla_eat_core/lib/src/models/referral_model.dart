@@ -8,6 +8,8 @@ class ReferralRecord {
     required this.rewardAmount,
     this.restaurantName,
     this.firstOrderId,
+    this.fraudFlags = '',
+    this.adminNote = '',
     this.rewardedAt,
     this.createdAt,
   });
@@ -16,17 +18,31 @@ class ReferralRecord {
   final String referrerId;
   final String referredRestaurantId;
   final String referralCode;
-  final String status; // 'pending' | 'rewarded'
+  final String status; // 'pending' | 'awaiting_review' | 'rewarded' | 'rejected'
   final double rewardAmount;
   final String? restaurantName;
   final String? firstOrderId;
+  final String fraudFlags;
+  final String adminNote;
   final DateTime? rewardedAt;
   final DateTime? createdAt;
 
   bool get isRewarded => status == 'rewarded';
+  bool get isAwaitingReview => status == 'awaiting_review';
+  bool get isRejected => status == 'rejected';
 
-  String get arabicStatus =>
-      isRewarded ? 'مكتمل (تمت المكافأة)' : 'بانتظار أول مبيعة مُسلَّمة';
+  String get arabicStatus {
+    switch (status) {
+      case 'rewarded':
+        return 'معتمدة (تمت المكافأة ✓)';
+      case 'awaiting_review':
+        return 'قيد التحقق والمراجعة من الإدارة';
+      case 'rejected':
+        return 'مرفوضة بعد التحقق';
+      default:
+        return 'بانتظار أول مبيعة مُسلَّمة';
+    }
+  }
 
   factory ReferralRecord.fromJson(
     Map<String, dynamic> json, {
@@ -41,6 +57,8 @@ class ReferralRecord {
       rewardAmount: ((json['reward_amount'] as num?) ?? 25.0).toDouble(),
       restaurantName: restaurantName,
       firstOrderId: json['first_order_id'] as String?,
+      fraudFlags: (json['fraud_flags'] ?? '') as String,
+      adminNote: (json['admin_note'] ?? '') as String,
       rewardedAt: json['rewarded_at'] != null
           ? DateTime.tryParse(json['rewarded_at'].toString())
           : null,

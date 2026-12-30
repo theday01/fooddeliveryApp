@@ -13,7 +13,7 @@ class DriverShell extends StatefulWidget {
 
   final int initialIndex;
 
-  static const String guidePrefKey = 'driver_usage_guide_seen_v2';
+  static const String guidePrefKey = 'driver_usage_guide_seen_v3';
 
   static Future<void> showUsageGuide(
     BuildContext context, {
@@ -28,6 +28,13 @@ class DriverShell extends StatefulWidget {
         color: AppTheme.success,
       ),
       GuideTipItem(
+        icon: Icons.payments_rounded,
+        title: 'ثمن التوصيل كامل لك 100% (15 د.م كحد أدنى)',
+        description:
+            'لا يتم اقتطاع أي عمولة من أجر التوصيل! تحصل على ثمن التوصيل كاملاً (أقل ثمن للتوصيل هو 15 د.م).',
+        color: AppTheme.success,
+      ),
+      GuideTipItem(
         icon: Icons.navigation_rounded,
         title: 'استخدم الخريطة والملاحة المباشرة',
         description:
@@ -36,17 +43,10 @@ class DriverShell extends StatefulWidget {
       ),
       GuideTipItem(
         icon: Icons.verified_rounded,
-        title: 'تأكيد التسليم المشترك (الطرفان معاً)',
+        title: 'تأكيد التسليم (رمز OTP أو تأكيد مشترك)',
         description:
-            'عند تسليم الطلبية واستلام المبلغ نقداً، يجب أن يضغط كل منك أنت والزبون على "تأكيد التسليم" لإغلاق الطلب رسمياً.',
+            'عند تسليم الطلبية واستلام المبلغ نقداً، أدخل رمز التسليم (OTP) الذي يعطيه لك الزبون، أو أكّد التسليم المشترك لإغلاق الطلب فوراً.',
         color: AppTheme.primary,
-      ),
-      GuideTipItem(
-        icon: Icons.phone_rounded,
-        title: 'تواصل باحترافية وأمان',
-        description:
-            'تأكد من مطابقة مبلغ التحصيل مع الفاتورة، وتواصل هاتفياً مع الزبون أو المطعم عند الحاجة.',
-        color: AppTheme.amber,
       ),
       GuideTipItem(
         icon: Icons.cancel_outlined,
@@ -144,7 +144,7 @@ class _DriverShellState extends State<DriverShell> {
               label: Text('${state.availableOrders.length}'),
               child: const Icon(Icons.list_alt_rounded),
             ),
-            label: 'المتاحة',
+            label: AppStrings.t('nav_available'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -157,17 +157,17 @@ class _DriverShellState extends State<DriverShell> {
               smallSize: 8,
               child: const Icon(Icons.map_rounded),
             ),
-            label: 'التوصيل الحالي',
+            label: AppStrings.t('nav_active_delivery'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history_rounded),
-            label: 'السجل',
+          NavigationDestination(
+            icon: const Icon(Icons.history_outlined),
+            selectedIcon: const Icon(Icons.history_rounded),
+            label: AppStrings.t('nav_history'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'حسابي',
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: const Icon(Icons.person_rounded),
+            label: AppStrings.t('nav_profile'),
           ),
         ],
       ),

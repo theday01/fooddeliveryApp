@@ -149,8 +149,9 @@
       state.reports = repRes.data || [];
       state.referrals = refRes.data || [];
       state.settings = setRes.data || {
-        commission_percent: 5,
-        min_active_balance: 30,
+        commission_percent: 15,
+        min_active_balance: 20,
+        min_delivery_fee: 15,
         min_topup_amount: 100,
         bank_account_holder: 'MONSIEUR HAMZA SAADI',
         bank_name: 'CIH Bank',
@@ -179,7 +180,7 @@
   }
 
   function renderKpis() {
-    const minActive = Number(state.settings?.min_active_balance ?? 30);
+    const minActive = Number(state.settings?.min_active_balance ?? 20);
     const pending = state.requests.filter((r) => r.status === 'pending');
     const approved = state.requests.filter((r) => r.status === 'approved');
     const pendingSum = pending.reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -193,8 +194,8 @@
     $('kpi-approved-total').textContent = money(approvedSum);
     $('kpi-approved-count').textContent = `${approved.length} عملية مقبولة`;
     $('kpi-active-rests').textContent = activeRests.length;
-    $('kpi-paused-rests').textContent = `${pausedRests.length} متوقف (≤ ${minActive} د.م)`;
-    $('kpi-commission-rate').textContent = `${Number(state.settings?.commission_percent ?? 5)}%`;
+    $('kpi-paused-rests').textContent = `${pausedRests.length} برصيد منخفض (≤ ${minActive} د.م)`;
+    $('kpi-commission-rate').textContent = `${Number(state.settings?.commission_percent ?? 15)}%`;
     $('kpi-total-balances').textContent = `إجمالي الأرصدة: ${money(totalBalances)}`;
 
     const badge = $('tab-pending-badge');
@@ -222,11 +223,11 @@
       reportBadge.classList.add('hidden');
     }
 
-    const rewardedRefs = state.referrals.filter((r) => r.status === 'pending').length;
+    const reviewRefs = state.referrals.filter((r) => r.status === 'awaiting_review').length;
     const refBadge = $('tab-referrals-badge');
     if (refBadge) {
-      if (rewardedRefs > 0) {
-        refBadge.textContent = rewardedRefs;
+      if (reviewRefs > 0) {
+        refBadge.textContent = reviewRefs;
         refBadge.classList.remove('hidden');
       } else {
         refBadge.classList.add('hidden');
@@ -349,7 +350,7 @@
   }
 
   function renderRestaurants() {
-    const minActive = Number(state.settings?.min_active_balance ?? 30);
+    const minActive = Number(state.settings?.min_active_balance ?? 20);
     const q = $('rest-search').value.trim().toLowerCase();
     const list = state.restaurants.filter((r) => {
       const bal = Number(r.wallet_balance || 0);
@@ -387,7 +388,7 @@
           <td dir="ltr" style="text-align:right">${esc(r.phone || '—')}</td>
           <td>
             <span class="status-pill ${banned ? 'status-paused' : (inTrial ? 'status-adjustment' : (isActive ? 'status-active' : 'status-paused'))}">
-              ${banned ? 'محظور' : (inTrial ? 'تجربة مجانية (' + trialDays + ' يوم)' : (isActive ? 'نشط للطلبات' : 'موقوف (≤ ' + minActive + ' د.م)'))}
+              ${banned ? 'محظور' : (inTrial ? 'تجربة مجانية (' + trialDays + ' يوم)' : (isActive ? 'نشط للطلبات' : 'رصيد منخفض (≤ ' + minActive + ' د.م)'))}
             </span>
           </td>
           <td>
@@ -565,12 +566,19 @@
     tbody.innerHTML = list.map((t) => {
       const amt = Number(t.amount || 0);
       const isCredit = amt >= 0;
+      const metaParts = [];
+      if (t.order_number) metaParts.push(`طلب: ${esc(t.order_number)}`);
+      if (t.order_subtotal != null) metaParts.push(`ثمن الوجبات: ${money(t.order_subtotal)}`);
+      if (t.commission_rate != null) metaParts.push(`عمولة: ${Number(t.commission_rate)}%`);
       return `
         <tr>
           <td>${formatDate(t.created_at)}</td>
           <td><strong>${esc(restName(t.restaurant_id))}</strong></td>
           <td><span class="status-pill status-${esc(t.type)}">${labels[t.type] || t.type}</span></td>
-          <td>${esc(t.description || '—')}</td>
+          <td>
+            <div>${esc(t.description || '—')}</div>
+            ${metaParts.length > 0 ? `<div class="muted" style="font-size:0.78rem">${metaParts.join(' • ')}</div>` : ''}
+          </td>
           <td class="${isCredit ? 'text-credit' : 'text-debit'}">${isCredit ? '+' : ''}${money(amt)}</td>
           <td>${money(t.balance_after)}</td>
         </tr>
@@ -585,35 +593,88 @@
     const list = state.referrals.filter((r) => {
       if (state.refFilter !== 'all' && r.status !== state.refFilter) return false;
       if (q) {
-        const hay = `${restName(r.referred_restaurant_id)} ${r.referral_code}`.toLowerCase();
+        const hay = `${restName(r.referred_restaurant_id)} ${r.referral_code} ${r.fraud_flags || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-2)">لا توجد دعوات مسجلة حالياً.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-2)">لا توجد دعوات مسجلة حالياً.</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.map((r) => `
+    const statusMap = {
+      pending: { cls: 'status-pending', label: 'بانتظار أول مبيعة مُسلَّمة' },
+      awaiting_review: { cls: 'status-adjustment', label: 'بانتظار التحقق والموافقة' },
+      rewarded: { cls: 'status-approved', label: 'معتمدة وتم صرف المكافأة ✓' },
+      rejected: { cls: 'status-paused', label: 'مرفوضة' },
+    };
+    tbody.innerHTML = list.map((r) => {
+      const st = statusMap[r.status] || { cls: 'status-pending', label: esc(r.status) };
+      return `
       <tr>
         <td>${formatDate(r.created_at)}</td>
         <td><strong>${esc(restName(r.referred_restaurant_id))}</strong></td>
         <td dir="ltr" style="text-align:right"><code>${esc(r.referral_code)}</code></td>
         <td><strong>${money(r.reward_amount)}</strong></td>
         <td>
-          <span class="status-pill ${r.status === 'rewarded' ? 'status-approved' : 'status-pending'}">
-            ${r.status === 'rewarded' ? 'تمت المكافأة ✓' : 'بانتظار أول مبيعة مُسلَّمة'}
-          </span>
+          <span class="status-pill ${st.cls}">${st.label}</span>
+          ${r.fraud_flags ? `<div style="color:var(--danger);font-size:0.78rem;font-weight:700;margin-top:4px">⚠️ ${esc(r.fraud_flags)}</div>` : ''}
+          ${r.admin_note ? `<div class="muted" style="font-size:0.76rem;margin-top:2px">${esc(r.admin_note)}</div>` : ''}
         </td>
-      </tr>
-    `).join('');
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          ${r.status === 'awaiting_review' ? `
+            <button class="btn btn-success" data-approve-ref="${esc(r.id)}">✓ اعتماد وصرف</button>
+            <button class="btn btn-danger-outline" data-reject-ref="${esc(r.id)}">✕ رفض</button>
+          ` : '<span class="muted">—</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-approve-ref]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('هل تحققت من أن الدعوة وأول مبيعة حقيقية وخالية من أي تلاعب؟ سيتم صرف المكافأة الآن.')) return;
+        btn.disabled = true;
+        try {
+          const { data, error } = await state.sb.rpc('admin_approve_referral', {
+            p_referral_id: btn.dataset.approveRef,
+          });
+          if (error) throw error;
+          toast(`تم اعتماد الدعوة وصرف المكافأة (${money(data)}) بنجاح`, 'success');
+          await loadAllData();
+        } catch (e) {
+          toast(e.message || 'فشل اعتماد الدعوة', 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+
+    tbody.querySelectorAll('[data-reject-ref]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const reason = prompt('سبب رفض مكافأة الدعوة:', 'لم تستوفِ الدعوة شروط التحقق الأمني');
+        if (reason === null) return;
+        btn.disabled = true;
+        try {
+          const { error } = await state.sb.rpc('admin_reject_referral', {
+            p_referral_id: btn.dataset.rejectRef,
+            p_admin_note: reason.trim() || 'تم الرفض بعد المراجعة الأمنية',
+          });
+          if (error) throw error;
+          toast('تم رفض مكافأة الدعوة وإشعار المستخدم', 'success');
+          await loadAllData();
+        } catch (e) {
+          toast(e.message || 'فشل رفض الدعوة', 'error');
+          btn.disabled = false;
+        }
+      });
+    });
   }
 
   function fillSettingsForm() {
     const s = state.settings;
     if (!s) return;
-    $('s-commission').value = s.commission_percent ?? 5;
-    $('s-min-active').value = s.min_active_balance ?? 30;
+    $('s-commission').value = s.commission_percent ?? 15;
+    $('s-min-active').value = s.min_active_balance ?? 20;
+    if ($('s-min-delivery-fee')) $('s-min-delivery-fee').value = s.min_delivery_fee ?? 15;
     $('s-min-topup').value = s.min_topup_amount ?? 100;
     $('s-whatsapp').value = s.support_whatsapp || '+212623422858';
     $('s-holder').value = s.bank_account_holder || 'MONSIEUR HAMZA SAADI';
@@ -846,6 +907,7 @@
         const payload = {
           commission_percent: parseFloat($('s-commission').value),
           min_active_balance: parseFloat($('s-min-active').value),
+          min_delivery_fee: Math.max(15, parseFloat($('s-min-delivery-fee')?.value || '15')),
           min_topup_amount: parseFloat($('s-min-topup').value),
           support_whatsapp: $('s-whatsapp').value.trim(),
           bank_account_holder: $('s-holder').value.trim(),

@@ -100,13 +100,13 @@
           <small id="kpi-approved-count" class="kpi-sub">0 عملية</small>
         </div>
         <div class="kpi-card blue">
-          <span class="kpi-label">المطاعم النشطة (&gt; 30 د.م)</span>
+          <span class="kpi-label">المطاعم النشطة (&gt; 20 د.م)</span>
           <strong id="kpi-active-rests" class="kpi-value">0</strong>
-          <small id="kpi-paused-rests" class="kpi-sub">0 موقوفة</small>
+          <small id="kpi-paused-rests" class="kpi-sub">0 برصيد منخفض</small>
         </div>
         <div class="kpi-card primary">
           <span class="kpi-label">العمولة الحالية / إجمالي الأرصدة</span>
-          <strong id="kpi-commission-rate" class="kpi-value">5%</strong>
+          <strong id="kpi-commission-rate" class="kpi-value">15%</strong>
           <small id="kpi-total-balances" class="kpi-sub">0 د.م</small>
         </div>
       </section>
@@ -149,8 +149,8 @@
         <div class="toolbar">
           <div class="filter-group" id="rest-filters">
             <button class="chip active" data-filter="all">الكل</button>
-            <button class="chip" data-filter="active">نشطة (&gt; 30 د.م)</button>
-            <button class="chip" data-filter="paused">موقوفة (≤ 30 د.م)</button>
+            <button class="chip" data-filter="active">نشطة (&gt; 20 د.م)</button>
+            <button class="chip" data-filter="paused">رصيد منخفض (≤ 20 د.م)</button>
           </div>
           <input id="rest-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو الهاتف أو العنوان..." />
         </div>
@@ -217,8 +217,10 @@
         <div class="toolbar">
           <div class="filter-group" id="ref-filters">
             <button class="chip active" data-filter="all">الكل</button>
+            <button class="chip" data-filter="awaiting_review">بانتظار مراجعتك</button>
             <button class="chip" data-filter="pending">بانتظار أول مبيعة</button>
             <button class="chip" data-filter="rewarded">تمت المكافأة</button>
+            <button class="chip" data-filter="rejected">مرفوضة</button>
           </div>
           <input id="ref-search" type="search" class="search-input" placeholder="ابحث باسم المطعم أو رمز الدعوة..." />
         </div>
@@ -230,7 +232,8 @@
                 <th>المطعم المدعو</th>
                 <th>رمز الدعوة</th>
                 <th>المكافأة</th>
-                <th>الحالة</th>
+                <th>الحالة والتحقق</th>
+                <th>إجراءات</th>
               </tr>
             </thead>
             <tbody id="referrals-tbody"></tbody>
@@ -272,12 +275,16 @@
           <h3>إعدادات العمولة والحساب البنكي (تظهر فوراً في تطبيق المطاعم)</h3>
           <div class="form-grid">
             <div class="field">
-              <label for="s-commission">نسبة العمولة (%)</label>
+              <label for="s-commission">نسبة العمولة على الوجبات فقط (%)</label>
               <input id="s-commission" type="number" step="0.1" min="0" max="50" required />
             </div>
             <div class="field">
-              <label for="s-min-active">حد إيقاف استقبال الطلبات (د.م)</label>
+              <label for="s-min-active">حد تنبيه انخفاض الرصيد (د.م)</label>
               <input id="s-min-active" type="number" step="1" min="0" required />
+            </div>
+            <div class="field">
+              <label for="s-min-delivery-fee">أقل ثمن للتوصيل (100% للسائق - د.م)</label>
+              <input id="s-min-delivery-fee" type="number" step="1" min="15" required />
             </div>
             <div class="field">
               <label for="s-min-topup">أقل مبلغ للتعبئة (د.م)</label>

@@ -102,6 +102,10 @@ class CustomerProfileScreen extends StatelessWidget {
           const ThemeModeSettingsCard(),
           const SizedBox(height: 12),
 
+          // App Language (Arabic / Darija / French)
+          const LanguageSettingsCard(),
+          const SizedBox(height: 12),
+
           // Smart User Preferences & Shortcuts
           Card(
             child: Column(

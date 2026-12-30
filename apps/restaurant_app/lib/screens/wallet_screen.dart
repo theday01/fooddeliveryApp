@@ -284,18 +284,19 @@ class _WalletScreenState extends State<WalletScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'العمولة: ${settings.commissionPercent.toStringAsFixed(0)}% من كل طلب مُسلَّم • الحد الأدنى لاستقبال الطلبات: أكثر من ${AppConfig.formatPrice(minActive)}',
+                    'العمولة: ${settings.commissionPercent.toStringAsFixed(0)}% على الوجبات فقط (التوصيل كامل للسائق، أقل ثمن ${settings.minDeliveryFee.toStringAsFixed(0)} د.م) • تنبيه الرصيد عند ${AppConfig.formatPrice(minActive)}',
                     style: TextStyle(
                       color: Colors.white.withAlpha(230),
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Low balance alert (<= 30 MAD)
+            // Low balance alert (<= 20 MAD)
             if (needsTopUp) ...[
               const SizedBox(height: 14),
               Container(
@@ -318,9 +319,9 @@ class _WalletScreenState extends State<WalletScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'ضروري: يرجى تعبئة رصيد متجرك',
-                            style: TextStyle(
+                          Text(
+                            AppStrings.t('wallet_low_alert'),
+                            style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
                               color: AppTheme.accent,
@@ -328,7 +329,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'وصل رصيدك إلى ${AppConfig.formatPrice(minActive)} أو أقل، لذلك تم إيقاف استقبال طلبات الشراء مؤقتاً. لا يزال بإمكانك إضافة وتعديل الوجبات بشكل طبيعي. أقل مبلغ للتعبئة هو ${AppConfig.formatPrice(minTopUp)}.',
+                            'وصل رصيدك إلى ${AppConfig.formatPrice(minActive)} أو أقل! لن يمكنك قبول أي طلب جديد إذا كان رصيدك أقل من عمولته (${settings.commissionPercent.toStringAsFixed(0)}% من ثمن الوجبات). لا يزال بإمكانك إضافة وتعديل الوجبات بشكل طبيعي. أقل مبلغ للتعبئة هو ${AppConfig.formatPrice(minTopUp)}.',
                             style: TextStyle(
                               fontSize: 12.5,
                               height: 1.5,
@@ -917,52 +918,123 @@ class _WalletScreenState extends State<WalletScreen> {
               )
             else
               ...state.walletTransactions.map(
-                (tx) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: tx.isCredit
-                            ? AppTheme.softSuccess(context)
-                            : AppTheme.softAccent(context),
-                        child: Icon(
-                          tx.isCredit
-                              ? Icons.arrow_downward_rounded
-                              : Icons.arrow_upward_rounded,
-                          color: tx.isCredit
-                              ? AppTheme.success
-                              : AppTheme.accent,
-                        ),
-                      ),
-                      title: Text(
-                        tx.description.isNotEmpty
-                            ? tx.description
-                            : tx.type.arabicLabel,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${_formatDate(tx.createdAt)} • الرصيد بعدها: ${AppConfig.formatPrice(tx.balanceAfter)}',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: AppTheme.textSecondary(context),
-                        ),
-                      ),
-                      trailing: Text(
-                        '${tx.isCredit ? '+' : ''}${AppConfig.formatPrice(tx.amount)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                          color: tx.isCredit
-                              ? AppTheme.success
-                              : AppTheme.accent,
+                (tx) {
+                  final hasOrderMeta = (tx.orderNumber ?? '').isNotEmpty ||
+                      tx.orderSubtotal != null;
+                  final rateLabel = tx.commissionRate != null
+                      ? '${tx.commissionRate!.toStringAsFixed(0)}%'
+                      : '${settings.commissionPercent.toStringAsFixed(0)}%';
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: tx.isCredit
+                                      ? AppTheme.softSuccess(context)
+                                      : AppTheme.softAccent(context),
+                                  child: Icon(
+                                    tx.isCredit
+                                        ? Icons.arrow_downward_rounded
+                                        : Icons.arrow_upward_rounded,
+                                    color: tx.isCredit
+                                        ? AppTheme.success
+                                        : AppTheme.accent,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        tx.description.isNotEmpty
+                                            ? tx.description
+                                            : tx.type.arabicLabel,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${_formatDate(tx.createdAt)} • الرصيد بعدها: ${AppConfig.formatPrice(tx.balanceAfter)}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color:
+                                              AppTheme.textSecondary(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  '${tx.isCredit ? '+' : ''}${AppConfig.formatPrice(tx.amount)}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14.5,
+                                    color: tx.isCredit
+                                        ? AppTheme.success
+                                        : AppTheme.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (!tx.isCredit && hasOrderMeta) ...[
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.mutedSurface(context),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Wrap(
+                                  spacing: 12,
+                                  runSpacing: 6,
+                                  children: [
+                                    if ((tx.orderNumber ?? '').isNotEmpty)
+                                      Text(
+                                        'رقم الطلب: ${tx.orderNumber}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    if (tx.orderSubtotal != null)
+                                      Text(
+                                        'ثمن الوجبات: ${AppConfig.formatPrice(tx.orderSubtotal!)}',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    Text(
+                                      'العمولة ($rateLabel): ${AppConfig.formatPrice(tx.amount.abs())}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.accent,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             const SizedBox(height: 24),
           ],

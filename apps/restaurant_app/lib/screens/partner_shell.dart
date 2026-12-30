@@ -11,7 +11,7 @@ import 'wallet_screen.dart';
 class PartnerShell extends StatefulWidget {
   const PartnerShell({super.key});
 
-  static const String guidePrefKey = 'partner_usage_guide_seen_v1';
+  static const String guidePrefKey = 'partner_usage_guide_seen_v2';
 
   static Future<void> showUsageGuide(
     BuildContext context, {
@@ -27,30 +27,30 @@ class PartnerShell extends StatefulWidget {
       ),
       GuideTipItem(
         icon: Icons.account_balance_wallet_rounded,
-        title: 'تعبئة الرصيد وحد الإيقاف (30 د.م)',
+        title: 'تعبئة الرصيد وتنبيه 20 د.م',
         description:
-            'أقل مبلغ للتعبئة هو 100 د.م عبر التحويل البنكي أو رمز QR مع إرفاق صورة الوصل (إجباري). إذا وصل رصيدك إلى 30 د.م أو أقل بعد الفترة المجانية، يتوقف استقبال الطلبات مع بقاء تعديل الوجبات مفعّلاً.',
+            'أقل مبلغ للتعبئة هو 100 د.م عبر التحويل البنكي أو رمز QR مع إرفاق صورة الوصل (إجباري). يصلك تنبيه عندما يصل رصيدك إلى 20 د.م أو أقل، ولا تُقبل طلبات جديدة إذا كان الرصيد أقل من عمولة الطلب (مع بقاء تعديل الوجبات مفعّلاً).',
         color: AppTheme.primary,
       ),
       GuideTipItem(
-        icon: Icons.gavel_rounded,
-        title: 'سياسة إلغاء الطلبات (5 إلغاءات كحد أقصى)',
-        description:
-            'تجنب إلغاء الطلبات بدون سبب وجيه؛ عند الإلغاء يُطلب منك تحديد السبب، وبعد 5 إلغاءات يتم حظر حساب المطعم تلقائياً حمايةً للمنصة من التلاعب.',
-        color: AppTheme.accent,
-      ),
-      GuideTipItem(
         icon: Icons.percent_rounded,
-        title: 'أقل عمولة (5%) وتأكيد التسليم من الطرفين',
+        title: 'عمولة 15% على الوجبات فقط — والتوصيل كامل للسائق',
         description:
-            'تُخصم عمولة 5% فقط بعد أن يضغط كل من الزبون وعامل التوصيل على "تم التوصيل". كما يصلك تنبيه صوتي مخصص لتذكيرك بالطلبات الجديدة حتى لا تنساها.',
+            'تُخصم عمولة 15% من ثمن الوجبات فقط بعد تأكيد التسليم، ويذهب ثمن التوصيل كاملاً لعامل التوصيل دون أي نقصان (أقل ثمن للتوصيل 15 د.م). مثال: طلب بـ 30 د.م + توصيل 15 د.م ← العمولة 4.50 د.م والسائق يأخذ 15 د.م كاملة.',
         color: AppTheme.info,
       ),
       GuideTipItem(
-        icon: Icons.chat_rounded,
-        title: 'تفعيل سريع عبر واتساب الدعم',
+        icon: Icons.gavel_rounded,
+        title: 'سياسة إلغاء الطلبات (5 إلغاءات خلال 30 يوماً)',
         description:
-            'أرفق صورة الوصل (تصوير بالكاميرا أو من المعرض) في تبويب "الرصيد"، أو أرسله عبر واتساب الدعم (+212623422858) للتأكيد السريع.',
+            'تجنب إلغاء الطلبات بدون سبب وجيه؛ عند الإلغاء يُطلب منك تحديد السبب، وبعد 5 إلغاءات خلال 30 يوماً يتم حظر الحساب مؤقتاً حمايةً للمنصة من التلاعب.',
+        color: AppTheme.accent,
+      ),
+      GuideTipItem(
+        icon: Icons.receipt_long_rounded,
+        title: 'سجل اقتطاعات شفاف ودعم واتساب سريع',
+        description:
+            'في تبويب "الرصيد" ستجد سجلاً شفافاً لكل اقتطاع (رقم الطلب، ثمن الوجبات، نسبة 15%، والمبلغ المخصوم). أرسل الوصل عبر واتساب الدعم (+212623422858) للتأكيد السريع.',
         color: AppTheme.amber,
       ),
     ];
@@ -143,12 +143,12 @@ class _PartnerShellState extends State<PartnerShell> {
               label: Text('$pending'),
               child: const Icon(Icons.receipt_long_rounded),
             ),
-            label: 'الطلبات',
+            label: AppStrings.t('nav_orders'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.restaurant_menu_outlined),
-            selectedIcon: Icon(Icons.restaurant_menu_rounded),
-            label: 'الوجبات',
+          NavigationDestination(
+            icon: const Icon(Icons.restaurant_menu_outlined),
+            selectedIcon: const Icon(Icons.restaurant_menu_rounded),
+            label: AppStrings.t('nav_menu'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -163,12 +163,12 @@ class _PartnerShellState extends State<PartnerShell> {
               smallSize: 9,
               child: const Icon(Icons.account_balance_wallet_rounded),
             ),
-            label: 'الرصيد',
+            label: AppStrings.t('nav_wallet'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'المطعم',
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings_rounded),
+            label: AppStrings.t('nav_store'),
           ),
         ],
       ),

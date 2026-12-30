@@ -5,6 +5,7 @@ class PlatformSettings {
     this.commissionPercent = AppConfig.defaultCommissionPercent,
     this.minActiveBalance = AppConfig.minRestaurantActiveBalance,
     this.minTopUpAmount = AppConfig.minTopUpAmount,
+    this.minDeliveryFee = AppConfig.minDeliveryFee,
     this.bankAccountHolder = AppConfig.defaultBankAccountHolder,
     this.bankName = AppConfig.defaultBankName,
     this.bankAccountNumber = AppConfig.defaultBankAccountNumber,
@@ -23,6 +24,7 @@ class PlatformSettings {
   final double commissionPercent;
   final double minActiveBalance;
   final double minTopUpAmount;
+  final double minDeliveryFee;
   final String bankAccountHolder;
   final String bankName;
   final String bankAccountNumber;
@@ -37,12 +39,15 @@ class PlatformSettings {
   final DateTime? ramadanEndDate;
   final double referralRewardAmount;
 
-  /// True when Ramadan mode is toggled ON and current date is within start..end (if set).
+  /// True when Ramadan mode is toggled ON and current time is within
+  /// (start date MINUS 1 night) .. end date, because Ramadan begins the evening before!
   bool get isRamadanActive {
     if (!ramadanModeEnabled) return false;
     final now = DateTime.now();
-    if (ramadanStartDate != null && now.isBefore(ramadanStartDate!)) {
-      return false;
+    if (ramadanStartDate != null) {
+      final effectiveStart =
+          ramadanStartDate!.subtract(const Duration(days: 1));
+      if (now.isBefore(effectiveStart)) return false;
     }
     if (ramadanEndDate != null && now.isAfter(ramadanEndDate!)) {
       return false;
@@ -65,6 +70,9 @@ class PlatformSettings {
               .toDouble(),
       minTopUpAmount:
           ((json['min_topup_amount'] as num?) ?? AppConfig.minTopUpAmount)
+              .toDouble(),
+      minDeliveryFee:
+          ((json['min_delivery_fee'] as num?) ?? AppConfig.minDeliveryFee)
               .toDouble(),
       bankAccountHolder:
           pick('bank_account_holder', AppConfig.defaultBankAccountHolder),

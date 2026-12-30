@@ -123,7 +123,7 @@ class _CustomerShellState extends State<CustomerShell> {
               },
               icon: const Icon(Icons.shopping_bag_rounded),
               label: Text(
-                'السلة ($cartCount) • ${AppConfig.formatPrice(state.cartTotal)}',
+                '${AppStrings.t('cart')} ($cartCount) • ${AppConfig.formatPrice(state.cartTotal)}',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             )
@@ -132,20 +132,20 @@ class _CustomerShellState extends State<CustomerShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: AppStrings.t('nav_home'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.favorite_border_rounded),
-            selectedIcon: Icon(Icons.favorite_rounded),
-            label: 'المفضلات',
+          NavigationDestination(
+            icon: const Icon(Icons.favorite_border_rounded),
+            selectedIcon: const Icon(Icons.favorite_rounded),
+            label: AppStrings.t('nav_favorites'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'طلباتي',
+          NavigationDestination(
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long_rounded),
+            label: AppStrings.t('nav_orders'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -158,12 +158,12 @@ class _CustomerShellState extends State<CustomerShell> {
               label: Text('$unread'),
               child: const Icon(Icons.notifications_rounded),
             ),
-            label: 'الإشعارات',
+            label: AppStrings.t('nav_notifications'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'حسابي',
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: const Icon(Icons.person_rounded),
+            label: AppStrings.t('nav_profile'),
           ),
         ],
       ),

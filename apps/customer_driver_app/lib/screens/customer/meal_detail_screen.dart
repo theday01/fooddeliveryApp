@@ -292,8 +292,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                 : () {
                     if (isUnavailable) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(AppConfig.unavailableRestaurantMessage),
+                        SnackBar(
+                          content: Text(AppStrings.t('unavailable_store_msg')),
                         ),
                       );
                       return;

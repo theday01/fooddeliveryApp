@@ -101,6 +101,9 @@ class WalletTransaction {
     required this.amount,
     required this.balanceAfter,
     this.orderId,
+    this.orderNumber = '',
+    this.orderSubtotal,
+    this.commissionRate,
     this.topUpRequestId,
     this.description = '',
     this.createdAt,
@@ -109,6 +112,9 @@ class WalletTransaction {
   final String id;
   final String restaurantId;
   final String? orderId;
+  final String orderNumber;
+  final double? orderSubtotal;
+  final double? commissionRate;
   final String? topUpRequestId;
   final WalletTxType type;
   final double amount;
@@ -123,6 +129,9 @@ class WalletTransaction {
       id: json['id'] as String,
       restaurantId: json['restaurant_id'] as String,
       orderId: json['order_id'] as String?,
+      orderNumber: (json['order_number'] ?? '') as String,
+      orderSubtotal: (json['order_subtotal'] as num?)?.toDouble(),
+      commissionRate: (json['commission_rate'] as num?)?.toDouble(),
       topUpRequestId: json['topup_request_id'] as String?,
       type: WalletTxType.fromDb(json['type'] as String?),
       amount: ((json['amount'] as num?) ?? 0.0).toDouble(),

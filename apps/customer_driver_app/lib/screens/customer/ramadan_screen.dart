@@ -29,7 +29,8 @@ class _RamadanHubScreenState extends State<RamadanHubScreen> {
   String _selectedKeyword = 'الكل';
 
   static const _filters = [
-    ('الكل', '🌙'),
+    ('الكل', '✨'),
+    ('وجبات رمضان', '🌙'),
     ('فطور', '🍽️'),
     ('حريرة', '🥣'),
     ('شباكية', '🍯'),
@@ -82,9 +83,20 @@ class _RamadanHubScreenState extends State<RamadanHubScreen> {
     final ramadanMeals = state.meals.where((m) {
       if (!m.isAvailable) return false;
       final rest = state.findRestaurant(m.restaurantId);
+      if (_selectedKeyword == 'وجبات رمضان') {
+        return m.isRamadanMeal ||
+            SmartSearchService.matchesMeal(m, rest, 'رمضان') ||
+            SmartSearchService.matchesMeal(m, rest, 'فطور') ||
+            SmartSearchService.matchesMeal(m, rest, 'حريرة') ||
+            SmartSearchService.matchesMeal(m, rest, 'شباكية');
+      }
       if (_selectedKeyword == 'الكل') return true;
       return SmartSearchService.matchesMeal(m, rest, _selectedKeyword);
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        if (a.isRamadanMeal == b.isRamadanMeal) return 0;
+        return a.isRamadanMeal ? -1 : 1;
+      });
 
     return Scaffold(
       backgroundColor: AppTheme.isDark(context) ? _navyDeep : AppTheme.background,
@@ -381,11 +393,42 @@ class _RamadanHubScreenState extends State<RamadanHubScreen> {
                         height: 68,
                         borderRadius: 12,
                       ),
-                      title: Text(
-                        meal.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              meal.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          if (meal.isRamadanMeal) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _navy,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: _gold.withAlpha(170),
+                                ),
+                              ),
+                              child: const Text(
+                                '🌙 رمضان',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: _gold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,9 +461,9 @@ class _RamadanHubScreenState extends State<RamadanHubScreen> {
                           if (rest == null) return;
                           if (isUnavailable) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  AppConfig.unavailableRestaurantMessage,
+                                  AppStrings.t('unavailable_store_msg'),
                                 ),
                               ),
                             );

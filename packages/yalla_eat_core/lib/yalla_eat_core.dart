@@ -32,6 +32,7 @@ export 'src/services/error_translator.dart';
 export 'src/services/route_service.dart';
 export 'src/services/saved_accounts_service.dart';
 export 'src/services/image_compressor.dart';
+export 'src/services/locale_controller.dart';
 
 export 'src/widgets/brand_logo.dart';
 export 'src/widgets/food_splash_view.dart';
@@ -51,3 +52,4 @@ export 'src/widgets/report_issue_screen.dart';
 export 'src/widgets/google_sign_in_button.dart';
 export 'src/widgets/usage_guide_dialog.dart';
 export 'src/widgets/cancel_order_dialog.dart';
+export 'src/widgets/language_picker_screen.dart';

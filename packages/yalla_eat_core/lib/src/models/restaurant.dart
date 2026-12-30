@@ -49,7 +49,7 @@ class Restaurant {
   final String banReason;
   final String businessType;
 
-  /// True when the restaurant balance is strictly above the minimum threshold (30 MAD).
+  /// True when the restaurant balance is strictly above the low-balance alert threshold (20 MAD).
   bool get hasSufficientBalance =>
       walletBalance > AppConfig.minRestaurantActiveBalance;
 
@@ -65,15 +65,28 @@ class Restaurant {
     return days < 1 ? 1 : days;
   }
 
-  /// True when the store is NOT banned and is either in its 7-day free trial
-  /// OR has wallet balance strictly above 30 MAD.
-  bool get isAvailableForOrders =>
-      !isBanned && (isInFreeTrial || hasSufficientBalance);
+  /// True when the restaurant balance covers the exact commission of an order subtotal.
+  bool canCoverOrderCommission(
+    double mealSubtotal, {
+    double commissionPercent = AppConfig.defaultCommissionPercent,
+  }) {
+    if (isBanned) return false;
+    if (isInFreeTrial) return true;
+    final required = double.parse(
+      (mealSubtotal * commissionPercent / 100.0).toStringAsFixed(2),
+    );
+    return walletBalance >= required;
+  }
 
-  /// True when the restaurant owner must top up balance (not in trial and <= 30 MAD).
+  /// True when the store is NOT banned and can still accept orders
+  /// (either in 7-day free trial OR has positive wallet balance).
+  bool get isAvailableForOrders =>
+      !isBanned && (isInFreeTrial || walletBalance > 0);
+
+  /// True when the restaurant owner receives a low-balance warning (<= 20 MAD after trial).
   bool get needsTopUp => !isInFreeTrial && !hasSufficientBalance;
 
-  /// True only when the store is manually open, not banned, and either in trial or balance > 30 MAD.
+  /// True only when the store is manually open, not banned, and available for orders.
   bool get canAcceptOrders => isOpen && isAvailableForOrders;
 
   factory Restaurant.fromJson(Map<String, dynamic> json) {

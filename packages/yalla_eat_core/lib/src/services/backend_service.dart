@@ -93,7 +93,7 @@ abstract class BackendService {
   });
 
   /// Dual Delivery Confirmation: BOTH Customer AND Driver must confirm delivery
-  /// before the order becomes 'delivered' and the 5% commission is deducted.
+  /// before the order becomes 'delivered' and the 15% commission is deducted.
   Future<OrderModel> confirmDelivery({
     required String orderId,
     required UserRole confirmedBy,

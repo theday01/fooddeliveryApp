@@ -164,7 +164,7 @@ class DemoBackendService implements BackendService {
         type: WalletTxType.commission,
         amount: -55.0,
         balanceAfter: 145.0,
-        description: 'عمولة طلبات سابقة (5%)',
+        description: 'عمولة طلبات سابقة (15%)',
         createdAt: seedNow.subtract(const Duration(days: 2)),
       ),
     ]);
@@ -795,13 +795,16 @@ class DemoBackendService implements BackendService {
     if (!liveRest.isOpen) {
       throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
     }
-    if (!liveRest.isAvailableForOrders) {
+    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
+    final effectiveFee = liveRest.deliveryFee < AppConfig.minDeliveryFee
+        ? AppConfig.minDeliveryFee
+        : liveRest.deliveryFee;
+    if (!liveRest.canCoverOrderCommission(subtotal)) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
     }
 
     final orderId = _uuid.v4();
-    final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
-    final total = (subtotal + restaurant.deliveryFee).clamp(0.0, 999999.0);
+    final total = (subtotal + effectiveFee).clamp(0.0, 999999.0);
     final numSuffix = 300000 + _orders.length * 17;
 
     final order = OrderModel(
@@ -818,7 +821,7 @@ class DemoBackendService implements BackendService {
       isRamadanPreorder: isRamadanPreorder,
       preorderSlot: preorderSlot,
       subtotal: subtotal,
-      deliveryFee: restaurant.deliveryFee,
+      deliveryFee: effectiveFee,
       total: total,
       createdAt: DateTime.now(),
       items: items
@@ -1234,19 +1237,22 @@ class DemoBackendService implements BackendService {
         id: _uuid.v4(),
         restaurantId: rest.id,
         orderId: order.id,
+        orderNumber: order.orderNumber,
+        orderSubtotal: base,
+        commissionRate: AppConfig.defaultCommissionPercent,
         type: WalletTxType.commission,
         amount: -commission,
         balanceAfter: nextBalance,
         description:
-            'عمولة الطلب ${order.orderNumber} (${AppConfig.defaultCommissionPercent.toStringAsFixed(0)}%)',
+            'عمولة الطلب ${order.orderNumber} — ثمن الوجبات: ${AppConfig.formatPrice(base)} × ${AppConfig.defaultCommissionPercent.toStringAsFixed(0)}% = ${AppConfig.formatPrice(commission)}',
         createdAt: DateTime.now(),
       ),
     );
     if (nextBalance <= AppConfig.minRestaurantActiveBalance) {
       _pushNotification(
         rest.ownerId,
-        'تنبيه: يجب تعبئة رصيد متجرك',
-        'وصل رصيد متجرك إلى ${AppConfig.formatPrice(nextBalance)}. تم إيقاف استقبال الطلبات الجديدة حتى تعبئة الرصيد (100 د.م على الأقل).',
+        'تنبيه: رصيد متجرك منخفض (${AppConfig.formatPrice(nextBalance)})',
+        'وصل رصيد متجرك إلى ${AppConfig.formatPrice(nextBalance)} (أقل من أو يساوي 20 د.م). يرجى تعبئة الرصيد (100 د.م على الأقل).',
         order.id,
       );
     }

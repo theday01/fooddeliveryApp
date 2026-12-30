@@ -4,6 +4,7 @@ import '../config/app_config.dart';
 import 'backend_service.dart';
 import 'connectivity_service.dart';
 import 'demo_service.dart';
+import 'locale_controller.dart';
 import 'supabase_service.dart';
 import 'theme_controller.dart';
 
@@ -28,6 +29,9 @@ class ServiceLocator {
   static Future<void> initialize() async {
     try {
       await ThemeController.instance.load().timeout(const Duration(seconds: 2));
+    } catch (_) {}
+    try {
+      await LocaleController.instance.load().timeout(const Duration(seconds: 2));
     } catch (_) {}
     _connectivity = ConnectivityService();
     if (AppConfig.isSupabaseConfigured) {

@@ -33,6 +33,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   String? _categoryId;
   bool _isAvailable = true;
   bool _isFeatured = false;
+  bool _isRamadanMeal = false;
   bool _saving = false;
 
   @override
@@ -50,6 +51,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
       _categoryId = m.categoryId;
       _isAvailable = m.isAvailable;
       _isFeatured = m.isFeatured;
+      _isRamadanMeal = m.isRamadanMeal;
     }
   }
 
@@ -310,6 +312,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         prepMinutes: (int.tryParse(_prepCtrl.text.trim()) ?? 20).clamp(5, 180),
         isAvailable: _isAvailable,
         isFeatured: _isFeatured,
+        isRamadanMeal: _isRamadanMeal,
       );
 
       await state.saveMeal(meal, isNew: widget.existingMeal == null);
@@ -642,6 +645,24 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                       onChanged: (v) => setState(() => _isFeatured = v),
                       title: const Text('تمييز الوجبة في العروض',
                           style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      value: _isRamadanMeal,
+                      onChanged: (v) => setState(() => _isRamadanMeal = v),
+                      activeColor: const Color(0xFFD97706),
+                      secondary: const Icon(
+                        Icons.nights_stay_rounded,
+                        color: Color(0xFFD97706),
+                      ),
+                      title: const Text(
+                        'وجبة خاصة برمضان 🌙',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: const Text(
+                        'تظهر تلقائياً في ركن رمضان والطلب المسبق قبل دخول رمضان بليلة واحدة',
+                        style: TextStyle(fontSize: 11.5),
+                      ),
                     ),
                   ],
                 ),

@@ -304,6 +304,17 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         if (!context
                             .read<ConnectivityService>()
                             .ensureOnline(context)) return;
+                        if (!state.canCoverOrder(order)) {
+                          final comm = state.commissionForOrder(order);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'رصيدك (${AppConfig.formatPrice(state.walletBalance)}) أقل من عمولة هذا الطلب (${AppConfig.formatPrice(comm)}). يرجى تعبئة الرصيد أولاً.',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         try {
                           await state.updateOrderStatus(
                               order.id, OrderStatus.preparing);

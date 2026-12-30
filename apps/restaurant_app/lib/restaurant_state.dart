@@ -48,7 +48,21 @@ class RestaurantState extends ChangeNotifier {
   bool get canAcceptOrders =>
       (restaurant?.isOpen ?? false) &&
       !isBanned &&
-      (isInFreeTrial || walletBalance > platformSettings.minActiveBalance);
+      (isInFreeTrial || walletBalance > 0);
+
+  bool canCoverOrder(OrderModel order) =>
+      restaurant?.canCoverOrderCommission(
+        order.subtotal - order.discountAmount,
+        commissionPercent: platformSettings.commissionPercent,
+      ) ??
+      false;
+
+  double commissionForOrder(OrderModel order) {
+    final base = (order.subtotal - order.discountAmount).clamp(0, double.infinity);
+    return double.parse(
+      (base * platformSettings.commissionPercent / 100.0).toStringAsFixed(2),
+    );
+  }
 
   int get pendingTopUpsCount =>
       topUpRequests.where((r) => r.status == TopUpStatus.pending).length;

@@ -46,13 +46,17 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       return;
     }
 
-    final rest = context.read<AppState>().cartRestaurant;
+    final state = context.read<AppState>();
+    final rest = state.cartRestaurant;
     if (rest != null) {
-      final liveRest = context.read<AppState>().findRestaurant(rest.id) ?? rest;
-      if (!liveRest.isAvailableForOrders) {
+      final liveRest = state.findRestaurant(rest.id) ?? rest;
+      if (!liveRest.canCoverOrderCommission(
+        state.cartSubtotal,
+        commissionPercent: state.platformSettings.commissionPercent,
+      )) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(AppConfig.unavailableRestaurantMessage),
+          SnackBar(
+            content: Text(AppStrings.t('unavailable_store_msg')),
           ),
         );
         return;
@@ -373,8 +377,18 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                             !(state
                                         .findRestaurant(
                                             state.cartRestaurant!.id)
-                                        ?.isAvailableForOrders ??
-                                    state.cartRestaurant!.isAvailableForOrders))
+                                        ?.canCoverOrderCommission(
+                                          state.cartSubtotal,
+                                          commissionPercent: state
+                                              .platformSettings
+                                              .commissionPercent,
+                                        ) ??
+                                    state.cartRestaurant!
+                                        .canCoverOrderCommission(
+                                      state.cartSubtotal,
+                                      commissionPercent: state
+                                          .platformSettings.commissionPercent,
+                                    )))
                           Container(
                             width: double.infinity,
                             margin: const EdgeInsets.only(bottom: 12),
@@ -386,18 +400,18 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                                 color: AppTheme.accent.withAlpha(90),
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.info_outline_rounded,
                                   color: AppTheme.accent,
                                   size: 20,
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    AppConfig.unavailableRestaurantMessage,
-                                    style: TextStyle(
+                                    AppStrings.t('unavailable_store_msg'),
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.accent,

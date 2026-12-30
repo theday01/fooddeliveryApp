@@ -13,6 +13,7 @@ class Meal {
     this.prepMinutes = 20,
     this.isAvailable = true,
     this.isFeatured = false,
+    this.isRamadanMeal = false,
     this.ratingAvg = 0.0,
     this.ratingCount = 0,
     this.createdAt,
@@ -31,6 +32,7 @@ class Meal {
   final int prepMinutes;
   final bool isAvailable;
   final bool isFeatured;
+  final bool isRamadanMeal;
   final double ratingAvg;
   final int ratingCount;
   final DateTime? createdAt;
@@ -92,6 +94,7 @@ class Meal {
       prepMinutes: ((json['prep_minutes'] as num?) ?? 20).toInt(),
       isAvailable: (json['is_available'] as bool?) ?? true,
       isFeatured: (json['is_featured'] as bool?) ?? false,
+      isRamadanMeal: (json['is_ramadan_meal'] as bool?) ?? false,
       ratingAvg: ((json['rating_avg'] as num?) ?? 0.0).toDouble(),
       ratingCount: ((json['rating_count'] as num?) ?? 0).toInt(),
       createdAt: json['created_at'] != null
@@ -115,6 +118,7 @@ class Meal {
       'prep_minutes': prepMinutes,
       'is_available': isAvailable,
       'is_featured': isFeatured,
+      'is_ramadan_meal': isRamadanMeal,
     };
   }
 
@@ -130,6 +134,7 @@ class Meal {
     int? prepMinutes,
     bool? isAvailable,
     bool? isFeatured,
+    bool? isRamadanMeal,
     double? ratingAvg,
     int? ratingCount,
     DateTime? createdAt,
@@ -148,6 +153,7 @@ class Meal {
       prepMinutes: prepMinutes ?? this.prepMinutes,
       isAvailable: isAvailable ?? this.isAvailable,
       isFeatured: isFeatured ?? this.isFeatured,
+      isRamadanMeal: isRamadanMeal ?? this.isRamadanMeal,
       ratingAvg: ratingAvg ?? this.ratingAvg,
       ratingCount: ratingCount ?? this.ratingCount,
       createdAt: createdAt ?? this.createdAt,

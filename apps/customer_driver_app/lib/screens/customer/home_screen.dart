@@ -34,7 +34,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     if (restaurant == null) return;
     if (!restaurant.isAvailableForOrders) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(AppConfig.unavailableRestaurantMessage)),
+        SnackBar(content: Text(AppStrings.t('unavailable_store_msg'))),
       );
       return;
     }
@@ -261,9 +261,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                 color: Colors.white.withAlpha(48),
                                 borderRadius: BorderRadius.circular(99),
                               ),
-                              child: const Text(
-                                '🔥 طازج وساخن الآن',
-                                style: TextStyle(
+                              child: Text(
+                                AppStrings.t('hero_badge'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
@@ -271,9 +271,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
-                              'جائع الآن؟\nأشهى وجبتك في الطريق!',
-                              style: TextStyle(
+                            Text(
+                              AppStrings.t('hero_title'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 19,
                                 height: 1.25,
@@ -282,7 +282,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'عروض وخصومات يومية حتى 40% • توصيل سريع لباب بيتك',
+                              AppStrings.t('hero_sub'),
                               style: TextStyle(
                                 color: Colors.white.withAlpha(235),
                                 fontSize: 11.5,
@@ -354,21 +354,21 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'ركن رمضان كريم — احجز إفطارك الآن 🌙',
-                                  style: TextStyle(
+                                  AppStrings.t('ramadan_banner_title'),
+                                  style: const TextStyle(
                                     color: Color(0xFFF5B841),
                                     fontWeight: FontWeight.w900,
                                     fontSize: 13.5,
                                   ),
                                 ),
                                 Text(
-                                  'عدّاد الإفطار • طلب مسبق • حريرة، شباكية، وبوكسات عائلية',
-                                  style: TextStyle(
+                                  AppStrings.t('ramadan_banner_sub'),
+                                  style: const TextStyle(
                                     color: Colors.white70,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -431,16 +431,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'اكتشف المطاعم القريبة منك',
-                                style: TextStyle(
+                              Text(
+                                AppStrings.t('gps_scan_title'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14.5,
                                 ),
                               ),
                               Text(
-                                'امسح محيطك الآن عبر GPS واطلب من أقرب مطعم',
+                                AppStrings.t('gps_scan_sub'),
                                 style: TextStyle(
                                   color: Colors.white.withAlpha(210),
                                   fontSize: 11.5,
@@ -456,9 +456,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             color: AppTheme.primary,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text(
-                            'بحث GPS',
-                            style: TextStyle(
+                          child: Text(
+                            AppStrings.t('gps_btn'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
                               fontSize: 12,
