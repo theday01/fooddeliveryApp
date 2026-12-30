@@ -17,6 +17,7 @@ dependencies:
   audioplayers: ^6.1.0
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
+  share_plus: ^10.1.4
   yalla_eat_core:
     path: ../../packages/yalla_eat_core
 
