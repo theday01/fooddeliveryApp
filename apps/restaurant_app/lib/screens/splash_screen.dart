@@ -37,12 +37,24 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
 
     final WidgetBuilder nextBuilder = (_) =>
         hasSession ? const PartnerShell() : const PartnerAuthScreen();
+    final WidgetBuilder themeBuilder = (_) => OnboardingThemeScreen(
+          nextScreenBuilder: nextBuilder,
+        );
 
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => LanguagePickerScreen(nextScreenBuilder: nextBuilder),
+          builder: (_) =>
+              LanguagePickerScreen(nextScreenBuilder: themeBuilder),
         ),
+      );
+      return;
+    }
+
+    if (!await OnboardingPrefs.isDone() && !hasSession) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: themeBuilder),
       );
       return;
     }
