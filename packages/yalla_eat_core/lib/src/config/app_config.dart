@@ -15,7 +15,7 @@ class AppConfig {
   static String get customerAppRole => AppStrings.tr(
       'تطبيق لطلب الوجبات من المطاعم وتوصيلها بسرعة مع تتبع مباشر للطلبية.');
   static String get partnerAppRole => AppStrings.tr(
-      'تطبيق مخصص لأصحاب المطاعم لتدبير قوائم الطعام واستقبال الطلبات وتتبع التوصيل.');
+      'تطبيق مخصص لأصحاب المطاعم لإدارة قوائم الطعام واستقبال الطلبات وتتبع التوصيل.');
 
   /// Currency & formatting (Moroccan Dirham).
   static String get currency => AppStrings.tr('د.م');

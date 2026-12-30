@@ -802,6 +802,7 @@ class UiTranslations {
     'إعداد اللغة': ('إعداد اللغة', 'Langue'),
     'إعداد الموقع': ('إعداد الموقع', 'Position'),
     'إعداد المظهر': ('إعداد المظهر', 'Apparence'),
+    'عذراً، هذا المتجر غير متاح حالياً، من فضلك جرّب مطعماً آخر.': ('سمح لينا، هاد المتجر غير متاح دابا، عافاك جرب مطعم آخر.', 'Désolé, ce commerce est indisponible actuellement, veuillez essayer un autre restaurant.'),
     'سبب آخر (سأكتبه بالأسفل)': ('سبب آخر (غانكتبو تحت)', 'Autre motif (je l’écris ci-dessous)'),
     'تسجيل الدخول عبر Google غير مفعّل حالياً. يرجى استخدام البريد الإلكتروني أو رقم الهاتف وكلمة المرور.': ('تسجيل الدخول عبر Google غير مفعّل حالياً. عافاك استعمل البريد الإلكتروني ولا رقم الهاتف وكلمة السر.', 'La connexion via Google n’est pas activée actuellement. Veuillez utiliser l’e-mail ou le numéro de téléphone et le mot de passe.'),
     'تسجيل الدخول عبر Google غير مفعّل حالياً. يرجى استخدام البريد الإلكتروني وكلمة المرور.': ('تسجيل الدخول عبر Google غير مفعّل حالياً. عافاك استعمل البريد الإلكتروني وكلمة السر.', 'La connexion via Google n’est pas activée actuellement. Veuillez utiliser l’e-mail et le mot de passe.'),
