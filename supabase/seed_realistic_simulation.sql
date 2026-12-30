@@ -9,7 +9,7 @@
 -- What this script creates and simulates end-to-end:
 --   1. 8 Moroccan restaurant partners (all major business types)
 --   2. 4 realistic customers + 2 delivery drivers (all inside auth.users + profiles)
---   3. 26 rich Moroccan & international meals (including Ramadan-flagged meals & promos)
+--   3. 21 rich Moroccan & international meals (including Ramadan-flagged meals & promos)
 --   4. Complete order lifecycles across EVERY status:
 --        - 8 DELIVERED orders (triggering real 15% commission deduction ONLY on food
 --          subtotal, keeping delivery fee >= 15 MAD 100% for drivers, transparent
@@ -81,19 +81,24 @@ delete from auth.users
 where lower(email) <> 'dev@anahamza.com';
 
 -- ---------------------------------------------------------------------
--- 2. Ensure core Moroccan meal categories exist
+-- 2. Ensure core meal categories exist (schema has no slug column)
 -- ---------------------------------------------------------------------
-insert into public.meal_categories (name, slug, icon_name, sort_order) values
-  ('أطباق مغربية', 'moroccan', 'restaurant', 1),
-  ('برجر وتاكوس', 'burgers-tacos', 'lunch_dining', 2),
-  ('بيتزا', 'pizza', 'local_pizza', 3),
-  ('مشاوي', 'grills', 'outdoor_grill', 4),
-  ('سوشي وآسيوي', 'sushi', 'set_meal', 5),
-  ('رمضانيات', 'ramadan', 'nights_stay', 6),
-  ('أسماك ومأكولات بحرية', 'seafood', 'phishing', 7),
-  ('حلويات ومخبوزات', 'desserts', 'bakery_dining', 8),
-  ('عصائر ومقاهي', 'drinks', 'local_cafe', 9)
-on conflict (slug) do nothing;
+insert into public.meal_categories (name, icon_name, sort_order)
+select v.name, v.icon_name, v.sort_order
+from (values
+  ('برجر', 'lunch_dining', 1),
+  ('بيتزا', 'local_pizza', 2),
+  ('مشاوي', 'outdoor_grill', 3),
+  ('أطباق مغربية', 'soup_kitchen', 4),
+  ('سوشي وآسيوي', 'ramen_dining', 5),
+  ('شاورما وسندويش', 'bakery_dining', 6),
+  ('سلطات وصحية', 'eco', 7),
+  ('حلويات', 'cake', 8),
+  ('مشروبات', 'local_cafe', 9)
+) as v(name, icon_name, sort_order)
+where not exists (
+  select 1 from public.meal_categories c where c.name = v.name
+);
 
 -- ---------------------------------------------------------------------
 -- 3. Create realistic accounts & run full lifecycle simulation
@@ -137,43 +142,42 @@ declare
   v_cat_dessert uuid;
   v_cat_drink uuid;
 
-  v_m_tajine uuid := gen_random_uuid();
-  v_m_couscous uuid := gen_random_uuid();
-  v_m_pastilla uuid := gen_random_uuid();
-  v_m_harira uuid := gen_random_uuid();
-  v_m_smash uuid := gen_random_uuid();
-  v_m_tacos uuid := gen_random_uuid();
-  v_m_panini uuid := gen_random_uuid();
-  v_m_margherita uuid := gen_random_uuid();
-  v_m_4cheese uuid := gen_random_uuid();
-  v_m_bbq_pizza uuid := gen_random_uuid();
-  v_m_grill_mix uuid := gen_random_uuid();
-  v_m_brochettes uuid := gen_random_uuid();
-  v_m_sushi_box uuid := gen_random_uuid();
-  v_m_california uuid := gen_random_uuid();
-  v_m_chebakia uuid := gen_random_uuid();
-  v_m_briouat uuid := gen_random_uuid();
-  v_m_ftour_box uuid := gen_random_uuid();
-  v_m_seafood_platter uuid := gen_random_uuid();
-  v_m_grilled_fish uuid := gen_random_uuid();
-  v_m_avocado uuid := gen_random_uuid();
-  v_m_orange uuid := gen_random_uuid();
+  v_m_tajine uuid          := '55555555-5555-4555-8555-555555555501';
+  v_m_couscous uuid        := '55555555-5555-4555-8555-555555555502';
+  v_m_pastilla uuid        := '55555555-5555-4555-8555-555555555503';
+  v_m_harira uuid          := '55555555-5555-4555-8555-555555555504';
+  v_m_smash uuid           := '55555555-5555-4555-8555-555555555505';
+  v_m_tacos uuid           := '55555555-5555-4555-8555-555555555506';
+  v_m_panini uuid          := '55555555-5555-4555-8555-555555555507';
+  v_m_margherita uuid      := '55555555-5555-4555-8555-555555555508';
+  v_m_4cheese uuid         := '55555555-5555-4555-8555-555555555509';
+  v_m_bbq_pizza uuid       := '55555555-5555-4555-8555-555555555510';
+  v_m_grill_mix uuid       := '55555555-5555-4555-8555-555555555511';
+  v_m_brochettes uuid      := '55555555-5555-4555-8555-555555555512';
+  v_m_sushi_box uuid       := '55555555-5555-4555-8555-555555555513';
+  v_m_california uuid      := '55555555-5555-4555-8555-555555555514';
+  v_m_chebakia uuid        := '55555555-5555-4555-8555-555555555515';
+  v_m_briouat uuid         := '55555555-5555-4555-8555-555555555516';
+  v_m_ftour_box uuid       := '55555555-5555-4555-8555-555555555517';
+  v_m_seafood_platter uuid := '55555555-5555-4555-8555-555555555518';
+  v_m_grilled_fish uuid    := '55555555-5555-4555-8555-555555555519';
+  v_m_avocado uuid         := '55555555-5555-4555-8555-555555555520';
+  v_m_orange uuid          := '55555555-5555-4555-8555-555555555521';
 
   v_ord_id uuid;
-  v_req_id uuid;
-  v_bal numeric(10,2);
-  v_ref_id uuid;
+  v_ord5_id uuid;
+  v_ord7_id uuid;
   v_dummy_pw text := extensions.crypt(encode(extensions.gen_random_bytes(24), 'hex'), extensions.gen_salt('bf'));
 begin
-  select id into v_cat_moroccan from public.meal_categories where slug = 'moroccan';
-  select id into v_cat_burger from public.meal_categories where slug = 'burgers-tacos';
-  select id into v_cat_pizza from public.meal_categories where slug = 'pizza';
-  select id into v_cat_grill from public.meal_categories where slug = 'grills';
-  select id into v_cat_sushi from public.meal_categories where slug = 'sushi';
-  select id into v_cat_ramadan from public.meal_categories where slug = 'ramadan';
-  select id into v_cat_seafood from public.meal_categories where slug = 'seafood';
-  select id into v_cat_dessert from public.meal_categories where slug = 'desserts';
-  select id into v_cat_drink from public.meal_categories where slug = 'drinks';
+  select id into v_cat_moroccan from public.meal_categories where name = 'أطباق مغربية' limit 1;
+  select id into v_cat_burger from public.meal_categories where name = 'برجر' limit 1;
+  select id into v_cat_pizza from public.meal_categories where name = 'بيتزا' limit 1;
+  select id into v_cat_grill from public.meal_categories where name = 'مشاوي' limit 1;
+  select id into v_cat_sushi from public.meal_categories where name = 'سوشي وآسيوي' limit 1;
+  select id into v_cat_ramadan from public.meal_categories where name = 'حلويات' limit 1;
+  select id into v_cat_seafood from public.meal_categories where name = 'أطباق مغربية' limit 1;
+  select id into v_cat_dessert from public.meal_categories where name = 'حلويات' limit 1;
+  select id into v_cat_drink from public.meal_categories where name = 'مشروبات' limit 1;
 
   -- Insert auth.users (random unguessable password hashes; simulation accounts only)
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -336,18 +340,18 @@ begin
   update public.orders set status='delivered', customer_confirmed_delivery=true, driver_confirmed_delivery=true, confirmed_by_role='driver', confirmed_at=now()-interval '3 days' where id=v_ord_id;
   update public.order_delivery_otps set verified_at=now()-interval '3 days' where order_id=v_ord_id;
 
-  -- Order 5: Salma -> Al Firdaws Ramadan Ftour Box (first delivered sale -> triggers awaiting_review referral!)
-  v_ord_id := gen_random_uuid();
+  -- Order 5: Salma -> Al Firdaws Ramadan Ftour Box (first delivered sale -> linked to awaiting_review referral)
+  v_ord5_id := gen_random_uuid();
   insert into public.orders (id, order_number, customer_id, restaurant_id, driver_id, status, delivery_address, delivery_lat, delivery_lng, customer_phone, subtotal, delivery_fee, discount_amount, total, is_ramadan_preorder, preorder_slot, created_at)
-  values (v_ord_id, 'YE-2026-1005', v_c1, v_r6, v_d1, 'on_the_way', 'شارع الزرقطوني، المعاريف', 33.5844, -7.6302, '+212663330001', 128.60, 15.00, 0, 143.60, true, 'قبل المغرب بـ 30 دقيقة', now() - interval '2 days');
+  values (v_ord5_id, 'YE-2026-1005', v_c1, v_r6, v_d1, 'on_the_way', 'شارع الزرقطوني، المعاريف', 33.5844, -7.6302, '+212663330001', 128.60, 15.00, 0, 143.60, true, 'قبل المغرب بـ 30 دقيقة', now() - interval '2 days');
   insert into public.order_items (order_id, meal_id, meal_name, unit_price, quantity, line_total) values
-    (v_ord_id, v_m_ftour_box, 'بوكس الإفطار المغربي المتكامل', 83.60, 1, 83.60),
-    (v_ord_id, v_m_chebakia, 'شباكية بالعسل الحر (500غ)', 45.00, 1, 45.00);
+    (v_ord5_id, v_m_ftour_box, 'بوكس الإفطار المغربي المتكامل', 83.60, 1, 83.60),
+    (v_ord5_id, v_m_chebakia, 'شباكية بالعسل الحر (500غ)', 45.00, 1, 45.00);
   perform set_config('yallaeat.trusted_rpc', '1', true);
-  update public.orders set status='delivered', customer_confirmed_delivery=true, driver_confirmed_delivery=true, confirmed_by_role='driver', confirmed_at=now()-interval '2 days' where id=v_ord_id;
-  update public.order_delivery_otps set verified_at=now()-interval '2 days' where order_id=v_ord_id;
+  update public.orders set status='delivered', customer_confirmed_delivery=true, driver_confirmed_delivery=true, confirmed_by_role='driver', confirmed_at=now()-interval '2 days' where id=v_ord5_id;
+  update public.order_delivery_otps set verified_at=now()-interval '2 days' where order_id=v_ord5_id;
   insert into public.reviews (order_id, reviewer_id, target_type, target_id, rating, comment, is_verified) values
-    (v_ord_id, v_c1, 'restaurant', v_r6, 5, 'الشباكية بالعسل الحر وبوكس الفطور ما شاء الله في القمة!', true);
+    (v_ord5_id, v_c1, 'restaurant', v_r6, 5, 'الشباكية بالعسل الحر وبوكس الفطور ما شاء الله في القمة!', true);
 
   -- Order 6: Youssef -> Perle de la Mer (1x Paella 135 + 1x Dorade 81 = 216.00 food + 20.00 delivery)
   v_ord_id := gen_random_uuid();
@@ -361,14 +365,14 @@ begin
   update public.order_delivery_otps set verified_at=now()-interval '1 day' where order_id=v_ord_id;
 
   -- Order 7: Meryem -> Atlas Grill (Free Trial order — NO commission deducted!)
-  v_ord_id := gen_random_uuid();
+  v_ord7_id := gen_random_uuid();
   insert into public.orders (id, order_number, customer_id, restaurant_id, driver_id, status, delivery_address, delivery_lat, delivery_lng, customer_phone, subtotal, delivery_fee, discount_amount, total, created_at)
-  values (v_ord_id, 'YE-2026-1007', v_c3, v_r4, v_d1, 'on_the_way', 'حي أكدال، الرباط', 33.9981, -6.8498, '+212663330003', 108.00, 20.00, 0, 128.00, now() - interval '18 hours');
+  values (v_ord7_id, 'YE-2026-1007', v_c3, v_r4, v_d1, 'on_the_way', 'حي أكدال، الرباط', 33.9981, -6.8498, '+212663330003', 108.00, 20.00, 0, 128.00, now() - interval '18 hours');
   insert into public.order_items (order_id, meal_id, meal_name, unit_price, quantity, line_total) values
-    (v_ord_id, v_m_grill_mix, 'طبق مشاوي مشكلة عائلي', 108.00, 1, 108.00);
+    (v_ord7_id, v_m_grill_mix, 'طبق مشاوي مشكلة عائلي', 108.00, 1, 108.00);
   perform set_config('yallaeat.trusted_rpc', '1', true);
-  update public.orders set status='delivered', customer_confirmed_delivery=true, driver_confirmed_delivery=true, confirmed_by_role='driver', confirmed_at=now()-interval '18 hours' where id=v_ord_id;
-  update public.order_delivery_otps set verified_at=now()-interval '18 hours' where order_id=v_ord_id;
+  update public.orders set status='delivered', customer_confirmed_delivery=true, driver_confirmed_delivery=true, confirmed_by_role='driver', confirmed_at=now()-interval '18 hours' where id=v_ord7_id;
+  update public.order_delivery_otps set verified_at=now()-interval '18 hours' where order_id=v_ord7_id;
 
   -- Order 8: Amine -> Dar Diyafa (Example requested by user: 30 MAD food + 15 MAD delivery => 4.50 MAD commission, 15 MAD driver!)
   v_ord_id := gen_random_uuid();
@@ -412,7 +416,7 @@ begin
   -- PENDING
   v_ord_id := gen_random_uuid();
   insert into public.orders (id, order_number, customer_id, restaurant_id, status, delivery_address, delivery_lat, delivery_lng, customer_phone, subtotal, delivery_fee, discount_amount, total, is_ramadan_preorder, preorder_slot, created_at)
-  values (v_ord_id, 'YE-2026-1012', v_c4, v_r6, 'pending', 'حي بوركون، الدار البيضاء', 33.5920, -7.6460, '+212663330004', 99.50, 15.00, 0, 114.50, true, 'بعد صلاة التراويح', now() - interval '3 minutes');
+  values (v_ord_id, 'YE-2026-1012', v_c4, v_r6, 'pending', 'حي بوركون، الدار البيضاء', 33.5920, -7.6460, '+212663330004', 94.50, 15.00, 0, 109.50, true, 'بعد صلاة التراويح', now() - interval '3 minutes');
   insert into public.order_items (order_id, meal_id, meal_name, unit_price, quantity, line_total) values
     (v_ord_id, v_m_briouat, 'بريوات اللوز والعسل (12 حبة)', 49.50, 1, 49.50),
     (v_ord_id, v_m_chebakia, 'شباكية بالعسل الحر (500غ)', 45.00, 1, 45.00);
@@ -455,10 +459,10 @@ begin
   -- -------------------------------------------------------------------
   -- 8. Referrals (rewarded, awaiting_review clean, awaiting_review flagged, pending)
   -- -------------------------------------------------------------------
-  insert into public.referrals (referrer_id, referred_restaurant_id, referral_code, status, reward_amount, fraud_flags, admin_note, rewarded_at, created_at) values
-    (v_o1, v_r2, 'YE-DAR001', 'rewarded', 25.00, '', 'تم التحقق والموافقة من طرف الإدارة', now() - interval '5 days', now() - interval '18 days'),
-    (v_o2, v_r6, 'YE-BRG002', 'awaiting_review', 25.00, '', '', null, now() - interval '10 days'),
-    (v_o1, v_r4, 'YE-DAR001', 'awaiting_review', 25.00, 'تحذير: تشابه رقم الهاتف أو التحقق اليدوي مطلوب قبل الصرف', '', null, now() - interval '3 days');
+  insert into public.referrals (referrer_id, referred_restaurant_id, referral_code, status, reward_amount, first_order_id, fraud_flags, admin_note, rewarded_at, created_at) values
+    (v_o1, v_r2, 'YE-DAR001', 'rewarded', 25.00, null, '', 'تم التحقق والموافقة من طرف الإدارة', now() - interval '5 days', now() - interval '18 days'),
+    (v_o2, v_r6, 'YE-BRG002', 'awaiting_review', 25.00, v_ord5_id, '', '', null, now() - interval '10 days'),
+    (v_o1, v_r4, 'YE-DAR001', 'awaiting_review', 25.00, v_ord7_id, 'تحذير: تشابه رقم الهاتف أو التحقق اليدوي مطلوب قبل الصرف', '', null, now() - interval '3 days');
 
   -- -------------------------------------------------------------------
   -- 9. Reports (open, in_review, resolved)
