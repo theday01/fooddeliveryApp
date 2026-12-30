@@ -481,3 +481,20 @@ $$;
 
 revoke execute on function public.admin_reject_referral(uuid, text) from public, anon;
 grant execute on function public.admin_reject_referral(uuid, text) to authenticated;
+
+-- 9. Security & RLS hardening (from Supabase Advisors)
+alter function public.handle_updated_at() set search_path = public;
+revoke execute on function public.notify_order_event() from public, anon, authenticated;
+revoke execute on function public.update_target_rating() from public, anon, authenticated;
+
+drop policy if exists "driver_locations_upsert_own" on public.driver_locations;
+create policy "driver_locations_insert_own" on public.driver_locations
+  for insert to authenticated
+  with check (driver_id = (select auth.uid()));
+create policy "driver_locations_update_own" on public.driver_locations
+  for update to authenticated
+  using (driver_id = (select auth.uid()))
+  with check (driver_id = (select auth.uid()));
+create policy "driver_locations_delete_own" on public.driver_locations
+  for delete to authenticated
+  using (driver_id = (select auth.uid()));
