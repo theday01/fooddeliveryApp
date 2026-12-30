@@ -546,7 +546,20 @@ class SupabaseBackendService implements BackendService {
         .maybeSingle();
     if (row == null) return null;
     final hydrated = await _hydrateOrders([row]);
-    return hydrated.first;
+    final order = hydrated.first;
+    // Fetch secret OTP from protected table (RLS exposes it ONLY to the customer / admin).
+    try {
+      final otpRow = await _client
+          .from('order_delivery_otps')
+          .select('otp_code')
+          .eq('order_id', orderId)
+          .maybeSingle();
+      final code = otpRow?['otp_code'] as String?;
+      if (code != null && code.isNotEmpty) {
+        return order.copyWith(deliveryOtp: code);
+      }
+    } catch (_) {}
+    return order;
   }
 
   @override

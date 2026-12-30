@@ -112,21 +112,25 @@ class _PartnerShellState extends State<PartnerShell> {
     ];
 
     return Scaffold(
-      body: Column(
-        children: [
-          if (state.isDemoMode || isOffline)
-            SafeArea(
-              bottom: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OfflineBanner(isOffline: isOffline),
-                  DemoModeBanner(isDemo: state.isDemoMode),
-                ],
+      body: WinterSnowOverlay(
+        enabled: WinterSnowOverlay.isWinterSeason,
+        flakeCount: 24,
+        child: Column(
+          children: [
+            if (state.isDemoMode || isOffline)
+              SafeArea(
+                bottom: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OfflineBanner(isOffline: isOffline),
+                    DemoModeBanner(isDemo: state.isDemoMode),
+                  ],
+                ),
               ),
-            ),
-          Expanded(child: pages[_index]),
-        ],
+            Expanded(child: pages[_index]),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

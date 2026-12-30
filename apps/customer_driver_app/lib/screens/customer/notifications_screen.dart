@@ -15,20 +15,28 @@ class NotificationsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الإشعارات'),
+        title: Text(AppStrings.t('notifications_title')),
         actions: [
           if (state.unreadNotificationsCount > 0)
             TextButton(
               onPressed: state.markAllNotificationsRead,
-              child: const Text('تحديد الكل كمقروء'),
+              child: Text(AppStrings.t('mark_all_read')),
             ),
         ],
       ),
       body: items.isEmpty
-          ? const EmptyStateView(
+          ? EmptyStateView(
               icon: Icons.notifications_none_rounded,
-              title: 'لا توجد إشعارات حالياً',
-              subtitle: 'ستصلك تحديثات حالة طلباتك هنا فور حدوثها.',
+              title: AppStrings.pick(
+                ar: 'لا توجد إشعارات حالياً',
+                darija: 'ما كاين حتى تنبيه دابا',
+                fr: 'Aucune notification',
+              ),
+              subtitle: AppStrings.pick(
+                ar: 'ستصلك تحديثات حالة طلباتك هنا فور حدوثها.',
+                darija: 'غادي يوصلك كل جديد على الكوموند ديالك هنا.',
+                fr: 'Les mises à jour de vos commandes s’afficheront ici.',
+              ),
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),

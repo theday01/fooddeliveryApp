@@ -48,6 +48,10 @@ class YallaEatPartnerApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) => Directionality(
+            textDirection: LocaleController.instance.textDirection,
+            child: child ?? const SizedBox.shrink(),
+          ),
           home: const PartnerSplashScreen(),
         );
       },

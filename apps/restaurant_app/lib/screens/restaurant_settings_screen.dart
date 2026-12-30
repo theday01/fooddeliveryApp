@@ -10,6 +10,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 import '../restaurant_state.dart';
 import 'auth_screen.dart';
 import 'partner_order_history_screen.dart';
+import 'partner_referral_screen.dart';
 
 class RestaurantSettingsScreen extends StatefulWidget {
   const RestaurantSettingsScreen({super.key});
@@ -207,7 +208,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(title: const Text('إعدادات المطعم والتقييمات')),
+          appBar: AppBar(title: Text(AppStrings.t('partner_settings_title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -541,56 +542,69 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                     : 'YE-${state.user!.id.replaceAll('-', '').substring(0, 6).toUpperCase()}';
                 return Card(
                   color: AppTheme.softSuccess(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.card_giftcard_rounded,
-                                color: AppTheme.success),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text(
-                                'دعوة مطعم أو صديق (اربح رصيداً)',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PartnerReferralScreen(),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.card_giftcard_rounded,
+                                  color: AppTheme.success),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  AppStrings.t('partner_referral_title'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800),
+                                ),
                               ),
-                            ),
-                            TextButton.icon(
-                              onPressed: () async {
-                                await Clipboard.setData(
-                                    ClipboardData(text: refCode));
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '${AppStrings.t('copied')}: $refCode',
+                              TextButton.icon(
+                                onPressed: () async {
+                                  await Clipboard.setData(
+                                      ClipboardData(text: refCode));
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '${AppStrings.t('copied')}: $refCode',
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.copy_rounded, size: 17),
-                              label: Text(AppStrings.t('copy')),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        SelectableText(
-                          'رمزك: $refCode',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: AppTheme.success,
-                            letterSpacing: 1.1,
+                                  );
+                                },
+                                icon: const Icon(Icons.copy_rounded, size: 17),
+                                label: Text(AppStrings.t('copy')),
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'تحصل على ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} بعد أول مبيعة مُسلَّمة للمحل ومراجعتها من الإدارة لضمان المصداقية ومنع التلاعب.',
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            '${AppStrings.pick(ar: 'رمزك', darija: 'الكود ديالك', fr: 'Code')}: $refCode',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: AppTheme.success,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            AppStrings.pick(
+                              ar: 'اضغط لفتح صفحة الدعوات الكاملة • مكافأة ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} بعد أول مبيعة موثّقة.',
+                              darija: 'برك باش تفتح صفحة الدعوات • كتربح ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} من بعد أول بيعة.',
+                              fr: 'Ouvrir l’espace parrainage • ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} après 1re vente vérifiée.',
+                            ),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

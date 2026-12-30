@@ -1,18 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../services/locale_controller.dart';
 
 /// First-run Language Picker shown immediately after the Splash/Loading Screen.
-/// Supports Modern Standard Arabic, Authentic Moroccan Darija, and French.
+/// Uses its OWN mounted BuildContext when navigating to [nextScreenBuilder]
+/// so it never freezes after SplashScreen is disposed.
 class LanguagePickerScreen extends StatefulWidget {
   const LanguagePickerScreen({
     super.key,
-    required this.onContinue,
+    required this.nextScreenBuilder,
   });
 
-  final VoidCallback onContinue;
+  final WidgetBuilder nextScreenBuilder;
 
   @override
   State<LanguagePickerScreen> createState() => _LanguagePickerScreenState();
@@ -23,102 +27,120 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
   bool _saving = false;
 
   Future<void> _confirm() async {
+    if (_saving) return;
     setState(() => _saving = true);
-    await LocaleController.instance.setLanguage(_selected);
+    try {
+      await LocaleController.instance.setLanguage(_selected);
+    } catch (_) {}
     if (!mounted) return;
-    widget.onContinue();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: widget.nextScreenBuilder),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Center(
-                child: Container(
-                  width: 82,
-                  height: 82,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppTheme.primaryDark, AppTheme.primary],
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primary.withAlpha(75),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+    final isRtl = _selected.direction == TextDirection.rtl;
+    return Directionality(
+      textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Spacer(),
+                Center(
+                  child: Container(
+                    width: 82,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppTheme.primaryDark, AppTheme.primary],
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
                       ),
-                    ],
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primary.withAlpha(75),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.translate_rounded,
+                      color: Colors.white,
+                      size: 40,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.translate_rounded,
-                    color: Colors.white,
-                    size: 40,
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  AppConfig.brandName,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                AppConfig.brandName,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
+                const SizedBox(height: 6),
+                const Text(
+                  'اختر لغتك • ختار لغتك • Choisissez votre langue',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'اختر لغتك • ختار لغتك • Choisissez votre langue',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.primary,
+                const SizedBox(height: 28),
+                _LangCard(
+                  language: AppLanguage.darija,
+                  subtitle: 'مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب',
+                  selected: _selected == AppLanguage.darija,
+                  onTap: () => setState(() => _selected = AppLanguage.darija),
                 ),
-              ),
-              const SizedBox(height: 28),
-              _LangCard(
-                language: AppLanguage.darija,
-                subtitle: 'مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب',
-                selected: _selected == AppLanguage.darija,
-                onTap: () => setState(() => _selected = AppLanguage.darija),
-              ),
-              const SizedBox(height: 12),
-              _LangCard(
-                language: AppLanguage.ar,
-                subtitle: 'اللغة العربية الفصحى الواضحة والمرتبة',
-                selected: _selected == AppLanguage.ar,
-                onTap: () => setState(() => _selected = AppLanguage.ar),
-              ),
-              const SizedBox(height: 12),
-              _LangCard(
-                language: AppLanguage.fr,
-                subtitle: 'Interface complète en français',
-                selected: _selected == AppLanguage.fr,
-                onTap: () => setState(() => _selected = AppLanguage.fr),
-              ),
-              const Spacer(flex: 2),
-              ElevatedButton.icon(
-                onPressed: _saving ? null : _confirm,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text(
-                  _selected == AppLanguage.fr
-                      ? 'Continuer'
-                      : (_selected == AppLanguage.darija
-                          ? 'كمّل دابا'
-                          : 'متابعة'),
+                const SizedBox(height: 12),
+                _LangCard(
+                  language: AppLanguage.ar,
+                  subtitle: 'اللغة العربية الفصحى الواضحة والمرتبة',
+                  selected: _selected == AppLanguage.ar,
+                  onTap: () => setState(() => _selected = AppLanguage.ar),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                _LangCard(
+                  language: AppLanguage.fr,
+                  subtitle: 'Interface complète en français',
+                  selected: _selected == AppLanguage.fr,
+                  onTap: () => setState(() => _selected = AppLanguage.fr),
+                ),
+                const Spacer(flex: 2),
+                ElevatedButton.icon(
+                  onPressed: _saving ? null : _confirm,
+                  icon: _saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.arrow_forward_rounded),
+                  label: Text(
+                    _selected == AppLanguage.fr
+                        ? 'Continuer'
+                        : (_selected == AppLanguage.darija
+                            ? 'كمّل دابا'
+                            : 'متابعة'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -205,10 +227,19 @@ class _LangCard extends StatelessWidget {
   }
 }
 
-/// Settings card placed inside Profile / Restaurant Settings allowing the user
-/// to switch language at any time, displaying the required restart notice.
+/// Settings card allowing the user to switch language at any time.
+/// MANDATORILY closes the app after confirmation so the new language
+/// and text direction (RTL/LTR) apply cleanly on relaunch.
 class LanguageSettingsCard extends StatelessWidget {
   const LanguageSettingsCard({super.key});
+
+  Future<void> _forceCloseApp() async {
+    try {
+      await SystemNavigator.pop();
+    } catch (_) {}
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    exit(0);
+  }
 
   Future<void> _select(BuildContext context, AppLanguage lang) async {
     final current = LocaleController.instance.language;
@@ -217,27 +248,36 @@ class LanguageSettingsCard extends StatelessWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        icon: const Icon(
-          Icons.restart_alt_rounded,
-          color: AppTheme.primary,
-          size: 38,
-        ),
-        title: Text(AppStrings.t('language_restart_title')),
-        content: Text(
-          AppStrings.t('language_restart_msg'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(height: 1.5, fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              AppStrings.pick(ar: 'حسناً', darija: 'صافي واخا', fr: 'Compris'),
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: Directionality(
+          textDirection: lang.direction,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
+            icon: const Icon(
+              Icons.restart_alt_rounded,
+              color: AppTheme.primary,
+              size: 40,
+            ),
+            title: Text(AppStrings.t('language_restart_title')),
+            content: Text(
+              AppStrings.t('language_restart_msg'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(height: 1.55, fontWeight: FontWeight.w600),
+            ),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              ElevatedButton.icon(
+                onPressed: _forceCloseApp,
+                icon: const Icon(Icons.power_settings_new_rounded, size: 18),
+                label: Text(AppStrings.t('language_close_now')),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

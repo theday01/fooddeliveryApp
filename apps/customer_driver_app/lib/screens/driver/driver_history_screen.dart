@@ -38,7 +38,7 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل التوصيلات والأرباح')),
+      appBar: AppBar(title: Text(AppStrings.t('driver_history_title'))),
       body: RefreshIndicator(
         onRefresh: state.refreshUserData,
         child: ListView(

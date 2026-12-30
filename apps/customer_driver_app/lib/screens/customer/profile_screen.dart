@@ -4,11 +4,8 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import '../../app_state.dart';
 import '../auth_screen.dart';
-import '../driver/driver_shell.dart';
 import '../location_onboarding_screen.dart';
-import 'customer_shell.dart';
 import 'order_history_screen.dart';
-import 'referral_screen.dart';
 
 class CustomerProfileScreen extends StatelessWidget {
   const CustomerProfileScreen({super.key});
@@ -20,7 +17,7 @@ class CustomerProfileScreen extends StatelessWidget {
     final isDriverMode = state.activeMode == UserRole.driver;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي والإعدادات')),
+      appBar: AppBar(title: Text(AppStrings.t('profile_title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -120,9 +117,9 @@ class CustomerProfileScreen extends StatelessWidget {
                     child: const Icon(Icons.location_on_rounded,
                         color: AppTheme.primary),
                   ),
-                  title: const Text(
-                    'موقعي الافتراضي للتوصيل',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  title: Text(
+                    AppStrings.t('default_address'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
                     state.activeUserAddress,
@@ -144,90 +141,30 @@ class CustomerProfileScreen extends StatelessWidget {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppTheme.softInfo(context),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      isDriverMode
-                          ? Icons.shopping_bag_rounded
-                          : Icons.delivery_dining_rounded,
-                      color: AppTheme.info,
-                    ),
-                  ),
-                  title: Text(
-                    isDriverMode
-                        ? 'التبديل إلى وضع الزبون'
-                        : 'التبديل إلى وضع عامل التوصيل',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    isDriverMode
-                        ? 'اطلب وجبات من المطاعم'
-                        : 'استلم الطلبات الجاهزة ووصّلها للزبناء',
-                  ),
-                  trailing: const Icon(Icons.swap_horiz_rounded),
-                  onTap: () async {
-                    final next =
-                        isDriverMode ? UserRole.customer : UserRole.driver;
-                    await state.switchMode(next);
-                    if (!context.mounted) return;
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (_) => next == UserRole.driver
-                            ? const DriverShell()
-                            : const CustomerShell(),
-                      ),
-                      (_) => false,
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
                       color: AppTheme.softAmber(context),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.history_rounded,
                         color: AppTheme.amber),
                   ),
-                  title: const Text(
-                    'سجل الطلبات الكامل',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  title: Text(
+                    AppStrings.t('order_history_full'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  subtitle: const Text('جميع طلباتك السابقة وإعادة الطلب بنقرة'),
+                  subtitle: Text(
+                    isDriverMode
+                        ? AppStrings.t('driver_history_title')
+                        : AppStrings.pick(
+                            ar: 'جميع طلباتك السابقة وإعادة الطلب بنقرة',
+                            darija: 'كاع الكوموندات اللي دازو وتعاود كوموندي',
+                            fr: 'Toutes vos commandes passées',
+                          ),
+                  ),
                   trailing: const Icon(Icons.arrow_forward_ios_rounded,
                       size: 15),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const CustomerOrderHistoryScreen(),
-                    ),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.softSuccess(context),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.card_giftcard_rounded,
-                        color: AppTheme.success),
-                  ),
-                  title: const Text(
-                    'دعوة صديق (اربح رصيداً)',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    'اربح ${AppConfig.formatPrice(state.platformSettings.referralRewardAmount)} عن كل متجر ينجز أول مبيعة',
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded,
-                      size: 15),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ReferralScreen(),
                     ),
                   ),
                 ),
@@ -243,19 +180,13 @@ class CustomerProfileScreen extends StatelessWidget {
                         color: AppTheme.primary),
                   ),
                   title: Text(
-                    AppStrings.pick(
-                      ar: 'القوانين والشروط',
-                      darija: 'القوانين والشروط',
-                      fr: 'Conditions & Règles',
-                    ),
+                    AppStrings.t('terms_title'),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
-                    AppStrings.pick(
-                      ar: 'سياسة استرجاع الرصيد وقواعد حسابك',
-                      darija: 'استرجاع الصولد والقوانين ديال الكونط ديالك',
-                      fr: 'Remboursement du solde et règles de votre compte',
-                    ),
+                    isDriverMode
+                        ? AppStrings.t('terms_subtitle_driver')
+                        : AppStrings.t('terms_subtitle_customer'),
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios_rounded,
                       size: 15),
@@ -288,12 +219,11 @@ class CustomerProfileScreen extends StatelessWidget {
                     child: const Icon(Icons.payments_rounded,
                         color: AppTheme.success),
                   ),
-                  title: const Text(
-                    'طريقة الدفع المعتمدة',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  title: Text(
+                    AppStrings.t('payment_cod'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  subtitle:
-                      const Text('الدفع نقداً عند الاستلام (${AppConfig.currency})'),
+                  subtitle: Text(AppStrings.t('payment_cod_sub')),
                 ),
               ],
             ),
@@ -316,16 +246,14 @@ class CustomerProfileScreen extends StatelessWidget {
                 ),
                 child: const Icon(Icons.flag_rounded, color: AppTheme.accent),
               ),
-              title: const Text(
-                'إبلاغ',
-                style: TextStyle(
+              title: Text(
+                AppStrings.t('report_title'),
+                style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppTheme.accent,
                 ),
               ),
-              subtitle: const Text(
-                'بلّغ عن أي مشكلة تقنية أو طلبية أو ملاحظة للمطور',
-              ),
+              subtitle: Text(AppStrings.t('report_sub')),
               trailing: const Icon(Icons.arrow_forward_ios_rounded,
                   size: 16, color: AppTheme.accent),
               onTap: () {
@@ -398,7 +326,7 @@ class CustomerProfileScreen extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.logout_rounded),
-            label: const Text('تسجيل الخروج'),
+            label: Text(AppStrings.t('logout')),
           ),
           const SizedBox(height: 16),
         ],

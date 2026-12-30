@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_theme.dart';
 import '../services/error_translator.dart';
+import '../services/locale_controller.dart';
 
 /// Real Supabase OAuth buttons (Google + Apple) with deep-link callback
 /// `io.yallaeat.app://login-callback/`.
@@ -26,7 +27,11 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'الدخول عبر $label يعمل بعد ربط Supabase وتفعيل المزود في لوحة التحكم.',
+            AppStrings.pick(
+              ar: 'الدخول عبر $label غير مفعّل في الوضع التجريبي.',
+              darija: 'الدخول بـ $label ما خدامش فالمود التجريبي.',
+              fr: 'La connexion via $label est désactivée en mode démo.',
+            ),
           ),
         ),
       );
@@ -41,9 +46,17 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
-      );
+      final lower = e.toString().toLowerCase();
+      final msg = (lower.contains('unsupported provider') ||
+              lower.contains('provider is not enabled') ||
+              lower.contains('validation_failed'))
+          ? AppStrings.pick(
+              ar: 'الدخول عبر $label غير مفعّل حالياً. يرجى تسجيل الدخول بالبريد الإلكتروني وكلمة المرور.',
+              darija: 'الدخول بـ $label ما مفعّلش دابا. دخل بالإيميل والمودباس ديالك عافاك.',
+              fr: 'La connexion avec $label n’est pas encore activée. Utilisez votre e-mail et mot de passe.',
+            )
+          : ErrorTranslator.toArabic(e);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } finally {
       if (mounted) setState(() => _loadingProvider = null);
     }
@@ -87,9 +100,13 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
                     ),
                   ),
                 ),
-          label: const Text(
-            'المتابعة باستخدام Google',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          label: Text(
+            AppStrings.pick(
+              ar: 'المتابعة باستخدام Google',
+              darija: 'كمّل بـ Google',
+              fr: 'Continuer avec Google',
+            ),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 10),
@@ -112,9 +129,13 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
                   ),
                 )
               : const Icon(Icons.apple_rounded, size: 22, color: Colors.white),
-          label: const Text(
-            'المتابعة باستخدام Apple',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          label: Text(
+            AppStrings.pick(
+              ar: 'المتابعة باستخدام Apple',
+              darija: 'كمّل بـ Apple',
+              fr: 'Continuer avec Apple',
+            ),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],

@@ -191,7 +191,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الرصيد والتعبئة'),
+        title: Text(AppStrings.t('wallet_title')),
         actions: [
           IconButton(
             onPressed: () => PartnerShell.showUsageGuide(context),

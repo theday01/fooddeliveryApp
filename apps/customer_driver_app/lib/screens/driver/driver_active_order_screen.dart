@@ -218,8 +218,8 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(order != null
-            ? 'توصيل ${order.orderNumber}'
-            : 'التوصيل الحالي'),
+            ? '${AppStrings.t('nav_active_delivery')} ${order.orderNumber}'
+            : AppStrings.t('driver_active_title')),
         actions: [
           if (order != null)
             IconButton(

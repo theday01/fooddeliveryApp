@@ -5,9 +5,12 @@ import '../config/app_theme.dart';
 import '../models/user_profile.dart';
 import '../services/locale_controller.dart';
 
-/// Dedicated "القوانين" (Rules, Terms & Usage Policy) screen shown from Settings.
-/// Tailors rules cleanly per account type (Customer, Driver, Restaurant Partner)
-/// and states the wallet refund policy & timeframe upfront from rule #1.
+/// Dedicated "القوانين والشروط" screen shown from Settings.
+/// STRICTLY scoped per account role:
+/// - Restaurant partners see restaurant commission, balance, refund (7–14 business days),
+///   cancellation limit, and referral anti-fraud rules.
+/// - Drivers see ONLY driver rules (100% delivery fee, atomic claim, OTP, COD, safety).
+/// - Customers see ONLY customer rules (COD, OTP, 24h dispute, cancellations, honest reviews).
 class TermsAndRulesScreen extends StatelessWidget {
   const TermsAndRulesScreen({
     super.key,
@@ -30,19 +33,19 @@ class TermsAndRulesScreen extends StatelessWidget {
 
   String get _roleBadge => switch (role) {
         UserRole.customer => AppStrings.pick(
-            ar: 'حساب زبون',
-            darija: 'كونط كليان',
-            fr: 'Compte client',
+            ar: 'القوانين الخاصة بحساب الزبون فقط',
+            darija: 'القوانين الخاصة بكونط الكليان فقط',
+            fr: 'Règles réservées au compte client',
           ),
         UserRole.driver => AppStrings.pick(
-            ar: 'حساب عامل توصيل',
-            darija: 'كونط ليفرور',
-            fr: 'Compte livreur',
+            ar: 'القوانين الخاصة بحساب عامل التوصيل فقط',
+            darija: 'القوانين الخاصة بكونط الليفرور فقط',
+            fr: 'Règles réservées au compte livreur',
           ),
         UserRole.restaurant => AppStrings.pick(
-            ar: 'حساب مطعم / شريك',
-            darija: 'كونط ريستو / شريك',
-            fr: 'Compte restaurant',
+            ar: 'القوانين الخاصة بحساب المطعم / الشريك فقط',
+            darija: 'القوانين الخاصة بكونط الريستو / المحل فقط',
+            fr: 'Règles réservées au compte restaurant',
           ),
       };
 
@@ -62,13 +65,7 @@ class TermsAndRulesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.pick(
-            ar: 'القوانين والشروط',
-            darija: 'القوانين والشروط',
-            fr: 'Conditions & Règles',
-          ),
-        ),
+        title: Text(AppStrings.t('terms_title')),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -107,7 +104,7 @@ class TermsAndRulesScreen extends StatelessWidget {
                             AppStrings.pick(
                               ar: 'شروط استخدام ${AppConfig.brandName}',
                               darija: 'قوانين استعمال ${AppConfig.brandName}',
-                              fr: 'Règles d’utilisation ${AppConfig.brandName}',
+                              fr: 'Conditions ${AppConfig.brandName}',
                             ),
                             style: const TextStyle(
                               fontSize: 16,
@@ -131,9 +128,9 @@ class TermsAndRulesScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   AppStrings.pick(
-                    ar: 'باستخدامك للتطبيق فإنك توافق بوضوح على القوانين المنظمة لنوع حسابك لحماية حقوق الزبون، عامل التوصيل، وصاحب المطعم.',
-                    darija: 'فاش كتستعمل التطبيق، كتكون موافق على هاد القوانين اللي كتحمي الحق ديال الكليان، الليفرور، وصاحب المحل.',
-                    fr: 'En utilisant l’application, vous acceptez les règles applicables à votre type de compte afin de protéger toutes les parties.',
+                    ar: 'توضح هذه الصفحة حقوقك وواجباتك بدقة حسب نوع حسابك فقط دون خلطها بقوانين الأطراف الأخرى.',
+                    darija: 'هاد الصفحة كتبين غير القوانين والواجبات اللي كتخص نوع الكونط ديالك بوحدو، بلا خلط مع الآخرين.',
+                    fr: 'Cette page présente uniquement les droits et obligations liés à votre type de compte.',
                   ),
                   style: TextStyle(
                     fontSize: 13,
@@ -146,68 +143,70 @@ class TermsAndRulesScreen extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Rule #1 UPFRONT: Wallet Refund Policy & Timeframe
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.softAmber(context),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppTheme.amber.withAlpha(110)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color: AppTheme.amber,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        AppStrings.pick(
-                          ar: 'القاعدة الأولى: سياسة استرجاع الرصيد والمدة',
-                          darija: 'القاعدة الأولى: واش الصولد كيترجع وفشحال ديال الوقت؟',
-                          fr: 'Règle n°1 : Remboursement du solde et délai',
-                        ),
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w900,
-                          color: AppTheme.amber,
+          // Rule #1 UPFRONT: Wallet Refund Policy & Timeframe — ONLY for Restaurant Partner!
+          if (role == UserRole.restaurant) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.softAmber(context),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.amber.withAlpha(110)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: AppTheme.amber,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          AppStrings.pick(
+                            ar: 'القاعدة الأولى: سياسة استرجاع الرصيد والمدة',
+                            darija: 'القاعدة الأولى: واش الصولد كيترجع وفشحال ديال الوقت؟',
+                            fr: 'Règle n°1 : Remboursement du solde et délai',
+                          ),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.amber,
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    AppStrings.pick(
+                      ar: '• الرصيد المودَع في المحفظة مخصص حصرياً لاقتطاع عمولات الطلبات ولا يُسحب نقداً أثناء استمرار النشاط العادي.\n'
+                          '• نعم، يُسترجع الرصيد المتبقي في حالتين فقط: (1) إغلاق حساب المطعم نهائياً بعد تسوية جميع الطلبات المعلقة، أو (2) تحويل مكرر / خطأ بنكي مُثبَت بوصل رسمي.\n'
+                          '• المدة الزمنية للاسترجاع: يتم تحويل المبلغ المستحق بنكياً خلال 7 إلى 14 يوم عمل من تاريخ قبول الطلب والتحقق من الهوية والوصل البنكي.\n'
+                          '• الرصيد الترويجي، الأسبوع المجاني، ومكافآت الدعوات غير قابلة للاسترجاع نقداً تحت أي ظرف.',
+                      darija: '• الصولد اللي كيتشارجا فالمحفظة مخصص غير لاقتطاع عمولة الكوموندات وما كيتجبدش كاش ونتا باقي خدام.\n'
+                          '• واش كيترجع؟ نعم، كيرجع الصولد اللي بقى غير فجوج حالات: (1) يلا سديتي الكونط ديال المحل نهائياً ومن بعد ما يتسواو كاع الكوموندات، ولا (2) يلا وقع تحويل مضوبل / غلط بنكي مبيّن بالوصل.\n'
+                          '• فشحال ديال الوقت؟ التحويل البنكي كيوصل فـ 7 حتى 14 يوم عمل من بعد ما كتأكد الإدارة الوصل والهوية.\n'
+                          '• الأسبوع المجاني ومكافآت الدعوات والهدايا ما كيترجعوش فلوس كاش نهائياً.',
+                      fr: '• Le solde prépayé sert uniquement au prélèvement des commissions et n’est pas retirable en espèces pendant l’activité normale.\n'
+                          '• Remboursement possible uniquement en cas de : (1) fermeture définitive du compte après règlement de toutes les commandes en cours, ou (2) double virement / erreur bancaire prouvée par reçu.\n'
+                          '• Délai de remboursement : 7 à 14 jours ouvrables par virement bancaire après validation de la demande et de l’identité.\n'
+                          '• Les crédits promotionnels, l’essai gratuit et les bonus de parrainage ne sont jamais remboursables en espèces.',
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  AppStrings.pick(
-                    ar: '• الرصيد المودَع في المحفظة مخصص حصرياً لاقتطاع عمولات الطلبات ولا يُسحب نقداً أثناء استمرار النشاط العادي.\n'
-                        '• نعم، يُسترجع الرصيد المتبقي في حالتين فقط: (1) إغلاق حساب المطعم نهائياً بعد تسوية جميع الطلبات المعلقة، أو (2) تحويل مكرر / خطأ بنكي مُثبَت بوصل رسمي.\n'
-                        '• المدة الزمنية للاسترجاع: يتم تحويل المبلغ المستحق بنكياً خلال 7 إلى 14 يوم عمل من تاريخ قبول الطلب والتحقق من الهوية والوصل البنكي.\n'
-                        '• الرصيد الترويجي، الأسبوع المجاني، ومكافآت الدعوات غير قابلة للاسترجاع نقداً تحت أي ظرف.',
-                    darija: '• الصولد اللي كيتشارجا فالمحفظة مخصص غير لاقتطاع عمولة الكوموندات وما كيتجبدش كاش ونتا باقي خدام.\n'
-                        '• واش كيترجع؟ نعم، كيرجع الصولد اللي بقى غير فجوج حالات: (1) يلا سديتي الكونط ديال المحل نهائياً ومن بعد ما يتسواو كاع الكوموندات اللي باقين، ولا (2) يلا وقع تحويل مضوبل / غلط بنكي مبيّن بالوصل.\n'
-                        '• فشحال ديال الوقت؟ التحويل البنكي كيوصل فـ 7 حتى 14 يوم عمل من بعد ما كتأكد الإدارة الوصل والهوية.\n'
-                        '• الأسبوع المجاني ومكافآت الدعوات والهدايا ما كيترجعوش فلوس كاش نهائياً.',
-                    fr: '• Le solde prépayé sert uniquement au prélèvement des commissions et n’est pas retirable en espèces pendant l’activité normale.\n'
-                        '• Remboursement possible uniquement en cas de : (1) fermeture définitive du compte après règlement de toutes les commandes en cours, ou (2) double virement / erreur bancaire prouvée par reçu.\n'
-                        '• Délai de remboursement : 7 à 14 jours ouvrables par virement bancaire après validation de la demande et de l’identité.\n'
-                        '• Les crédits promotionnels, l’essai gratuit et les bonus de parrainage ne sont jamais remboursables en espèces.',
+                    style: TextStyle(
+                      fontSize: 12.8,
+                      height: 1.65,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary(context),
+                    ),
                   ),
-                  style: TextStyle(
-                    fontSize: 12.8,
-                    height: 1.65,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary(context),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
 
           ...sections.map(
             (s) => Padding(
@@ -243,8 +242,11 @@ class TermsAndRulesScreen extends StatelessWidget {
                               Container(
                                 width: 6,
                                 height: 6,
-                                margin:
-                                    const EdgeInsets.only(top: 7, left: 8, right: 2),
+                                margin: const EdgeInsets.only(
+                                  top: 7,
+                                  left: 8,
+                                  right: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: s.color,
                                   shape: BoxShape.circle,
@@ -271,7 +273,6 @@ class TermsAndRulesScreen extends StatelessWidget {
             ),
           ),
 
-          // Support Footer
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -281,11 +282,17 @@ class TermsAndRulesScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      AppStrings.pick(
-                        ar: 'لأي استفسار قانوني أو طلب استرجاع رصيد، تواصل معنا عبر واتساب الدعم: $supportWhatsApp',
-                        darija: 'يلا عندك شي سؤال ولا بغيتي تطلب استرجاع الصولد، تواصل معنا فواتساب الدعم: $supportWhatsApp',
-                        fr: 'Pour toute question ou demande de remboursement : WhatsApp support $supportWhatsApp',
-                      ),
+                      role == UserRole.restaurant
+                          ? AppStrings.pick(
+                              ar: 'لأي استفسار أو طلب استرجاع رصيد، تواصل معنا عبر واتساب الدعم: $supportWhatsApp',
+                              darija: 'يلا عندك شي سؤال ولا بغيتي تطلب استرجاع الصولد، تواصل معنا فواتساب الدعم: $supportWhatsApp',
+                              fr: 'Pour toute question ou demande de remboursement : WhatsApp $supportWhatsApp',
+                            )
+                          : AppStrings.pick(
+                              ar: 'لأي استفسار أو مساعدة، تواصل معنا عبر واتساب الدعم: $supportWhatsApp',
+                              darija: 'يلا عندك شي سؤال ولا احتاجيتي مساعدة، تواصل معنا فواتساب الدعم: $supportWhatsApp',
+                              fr: 'Pour toute question ou assistance : WhatsApp $supportWhatsApp',
+                            ),
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppTheme.textSecondary(context),
@@ -299,11 +306,7 @@ class TermsAndRulesScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            AppStrings.pick(
-              ar: 'الإصدار v${AppConfig.appVersion} • جميع الحقوق محفوظة لـ ${AppConfig.brandName}',
-              darija: 'الإصدار v${AppConfig.appVersion} • ${AppConfig.brandName}',
-              fr: 'Version v${AppConfig.appVersion} • ${AppConfig.brandName}',
-            ),
+            'v${AppConfig.appVersion} • ${AppConfig.brandName}',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11.5,
@@ -344,7 +347,7 @@ class TermsAndRulesScreen extends StatelessWidget {
               fr: 'Commission de $comm% appliquée uniquement au sous-total des plats, jamais sur la livraison.',
             ),
             AppStrings.pick(
-              ar: 'ثمن التوصيل لا يقل عن $minDel د.م ويذهب بالكامل (100%) لعامل التوصيل.',
+              ar: 'أقل ثمن للتوصيل هو $minDel د.م ويذهب بالكامل (100%) لعامل التوصيل.',
               darija: 'أقل ثمن لليفريزون هو $minDel د.م وكيمشي كامل 100% لليفرور بلا نقصان.',
               fr: 'Frais de livraison minimum de $minDel MAD reversés intégralement (100%) au livreur.',
             ),
@@ -369,9 +372,9 @@ class TermsAndRulesScreen extends StatelessWidget {
           icon: Icons.gavel_rounded,
           color: AppTheme.accent,
           title: AppStrings.pick(
-            ar: 'سياسة الإلغاء والحظر وحماية المنصة',
-            darija: 'قوانين الإلغاء والبلوك',
-            fr: 'Politique d’annulation et suspension',
+            ar: 'سياسة الإلغاء والحظر وجودة القائمة',
+            darija: 'قوانين الإلغاء والبلوك وجودة المينيو',
+            fr: 'Annulations, suspension et qualité du menu',
           ),
           points: [
             AppStrings.pick(
@@ -380,14 +383,14 @@ class TermsAndRulesScreen extends StatelessWidget {
               fr: 'Un motif clair est obligatoire pour toute annulation de commande.',
             ),
             AppStrings.pick(
-              ar: 'الحد الأقصى هو $maxCancellations إلغاءات خلال آخر 30 يوماً؛ تجاوز الحد يؤدي إلى حظر الحساب تلقائياً حمايةً للمنصة من التلاعب.',
+              ar: 'الحد الأقصى هو $maxCancellations إلغاءات خلال آخر 30 يوماً؛ تجاوز الحد يؤدي إلى حظر الحساب تلقائياً.',
               darija: 'الحد الأقصى هو $maxCancellations إلغاءات فآخر 30 يوم، ومن بعد كيتبلوكا الكونط تلقائياً.',
               fr: 'Maximum $maxCancellations annulations sur 30 jours glissants avant suspension automatique.',
             ),
             AppStrings.pick(
-              ar: 'الالتزام بصور حقيقية للوجبات، أسعار واضحة مطابقة للمحل، وتحديث حالة «نفد / غير متاح» عند انتهاء أي وجبة.',
+              ar: 'الالتزام بصور حقيقية للوجبات، أسعار واضحة، وتفعيل «نفد / غير متاح» فور انتهاء أي وجبة.',
               darija: 'خاص تصاور الماكلة والأثمنة يكونو حقيقيين، وتدير «سالات / ما بقاتش» لأي وجبة تقاضات.',
-              fr: 'Les photos et prix doivent être exacts ; masquez immédiatement tout plat épuisé.',
+              fr: 'Photos et prix doivent être exacts ; masquez immédiatement tout plat épuisé.',
             ),
           ],
         ),
@@ -395,20 +398,20 @@ class TermsAndRulesScreen extends StatelessWidget {
           icon: Icons.verified_user_outlined,
           color: AppTheme.success,
           title: AppStrings.pick(
-            ar: 'الدعوات والمكافآت والخصوصية',
-            darija: 'الدعوات والخصوصية',
-            fr: 'Parrainage et confidentialité',
+            ar: 'نظام دعوة المطاعم (حصري للشركاء)',
+            darija: 'نظام الدعوة (حصري لأصحاب المحلات)',
+            fr: 'Parrainage (réservé aux restaurants)',
           ),
           points: [
             AppStrings.pick(
               ar: 'لا تُحتسب مكافأة الدعوة بمجرد التسجيل؛ بل بعد أن ينجز المتجر المدعو أول مبيعة مُسلَّمة وتتحقق منها الإدارة ضد التلاعب.',
               darija: 'مكافأة الدعوة ما كتعطاش غير بالتسجيل، خاص المحل يسالي أول بيعة وتراجعها الإدارة باش ما يكونش نصب.',
-              fr: 'La prime de parrainage est versée uniquement après validation par l’admin de la première commande livrée.',
+              fr: 'La prime est versée uniquement après validation par l’admin de la première commande livrée.',
             ),
             AppStrings.pick(
               ar: 'يُمنع إنشاء حسابات وهمية أو دعوة النفس أو استغلال بيانات الزبناء خارج إطار تنفيذ الطلب.',
               darija: 'ممنوع الكونطات الوهمية ولا تستعمل أرقام الكليان خارج الخدمة ديال الكوموند.',
-              fr: 'Les comptes fictifs, l’auto-parrainage et tout usage détourné des données clients sont interdits.',
+              fr: 'Les comptes fictifs, l’auto-parrainage et tout usage détourné des données sont interdits.',
             ),
           ],
         ),
@@ -421,20 +424,20 @@ class TermsAndRulesScreen extends StatelessWidget {
           icon: Icons.payments_outlined,
           color: AppTheme.success,
           title: AppStrings.pick(
-            ar: 'أجرة التوصيل والمستحقات المالية',
-            darija: 'ثمن الليفريزون والفلوس ديالك',
-            fr: 'Revenus et frais de livraison',
+            ar: 'أجرة التوصيل والتحصيل النقدي',
+            darija: 'ثمن الليفريزون والخلاص كاش',
+            fr: 'Revenus et encaissement',
           ),
           points: [
             AppStrings.pick(
-              ar: 'تحصل على 100% من ثمن التوصيل دون أي اقتطاع أو عمولة، ولا يقل ثمن التوصيل عن $minDel د.م.',
+              ar: 'تحصل على 100% من ثمن التوصيل دون أي اقتطاع، ولا يقل ثمن التوصيل عن $minDel د.م.',
               darija: 'ثمن الليفريزون كيبقى لك كامل 100% بلا حتى اقتطاع، وما كيقلش على $minDel د.م.',
-              fr: 'Vous conservez 100% des frais de livraison (minimum $minDel MAD), sans aucune commission.',
+              fr: 'Vous conservez 100% des frais de livraison (minimum $minDel MAD), sans commission.',
             ),
             AppStrings.pick(
               ar: 'يتم تحصيل مبلغ الطلب نقداً عند الاستلام (COD) ومطابقته بدقة مع الفاتورة داخل التطبيق.',
               darija: 'كتخلص الكوموند كاش عند التسليم وتأكد ديما من المجموع اللي فالتطبيق.',
-              fr: 'Encaissez le montant exact indiqué dans l’application (paiement à la livraison).',
+              fr: 'Encaissez le montant exact affiché dans l’application (paiement à la livraison).',
             ),
           ],
         ),
@@ -442,23 +445,23 @@ class TermsAndRulesScreen extends StatelessWidget {
           icon: Icons.delivery_dining_rounded,
           color: AppTheme.primary,
           title: AppStrings.pick(
-            ar: 'قواعد استلام وتسليم الطلبات',
-            darija: 'قوانين التوصيل ورمز OTP',
-            fr: 'Règles de livraison et code OTP',
+            ar: 'استلام الطلب ورمز الأمان OTP',
+            darija: 'قوانين التوصيل وكود OTP',
+            fr: 'Livraison et code OTP',
           ),
           points: [
             AppStrings.pick(
-              ar: 'عند قبول أي طلب يصبح حصرياً لك ولا يمكن لسائق آخر التعامل معه.',
+              ar: 'عند قبول أي طلب يصبح حصرياً لك ولا يمكن لأي عامل توصيل آخر التعامل معه.',
               darija: 'ملي كتقبل شي كوموند كتولي ديالك بوحدك وما كيقدرش شي ليفرور آخر ياخدها.',
               fr: 'Toute commande acceptée vous est exclusivement réservée.',
             ),
             AppStrings.pick(
-              ar: 'يجب تأكيد التسليم عبر رمز OTP من الزبون (4 أرقام) أو التأكيد المشترك؛ وفي حال عدم التأكيد يُغلق الطلب تلقائياً بعد 24 ساعة ما لم يعترض الزبون.',
-              darija: 'باش تسالي التوصيل، خذ كود OTP من الكليان (4 أرقام) ولا أكّدو بجوج؛ إلا ما أكدش كتتسد تلقائياً بعد 24 ساعة يلا ما دارش اعتراض.',
-              fr: 'Confirmez la livraison par le code OTP du client ou confirmation mutuelle (clôture auto après 24h sans litige).',
+              ar: 'رمز OTP محفوظ بسرية تامة لدى الزبون؛ يُمنع محاولة تخمينه أو تزويره. إدخال رمز خاطئ 5 مرات يقفل التحقق مؤقتاً ويُخطر الإدارة والزبون.',
+              darija: 'كود OTP سري عند الكليان وممنوع تخمينو ولا تزويرو. 5 محاولات غلط كتقفل التحقق 15 دقيقة وكتعلم الإدارة والكليان.',
+              fr: 'Le code OTP est confidentiel chez le client. 5 essais erronés bloquent la vérification 15 min et alertent l’admin.',
             ),
             AppStrings.pick(
-              ar: 'يُمنع إلغاء الطلبات بعد الاستلام إلا لظرف قاهر مع تحديد السبب والتبليغ الفوري.',
+              ar: 'لا يُلغى الطلب بعد الاستلام إلا لظرف قاهر مع كتابة السبب الواضح.',
               darija: 'ما تلغيش الكوموند من بعد ما تهزها إلا لظرف طارئ ومع توضيح السبب.',
               fr: 'Ne pas annuler une commande récupérée sauf urgence justifiée.',
             ),
@@ -468,27 +471,27 @@ class TermsAndRulesScreen extends StatelessWidget {
           icon: Icons.shield_outlined,
           color: AppTheme.info,
           title: AppStrings.pick(
-            ar: 'السلامة والأخلاق وحسابات الشركاء',
+            ar: 'السلامة والخصوصية والأخلاق المهنية',
             darija: 'الاحترام والسلامة والخصوصية',
-            fr: 'Sécurité et respect',
+            fr: 'Sécurité et confidentialité',
           ),
           points: [
             AppStrings.pick(
-              ar: 'التعامل باحترافية مع الزبناء والمطاعم والحفاظ على سلامة ونظافة الوجبات أثناء النقل.',
+              ar: 'التعامل باحترافية مع الزبناء والمطاعم والحفاظ على سلامة ونظافة الوجبات أثناء التوصيل.',
               darija: 'تعامل مزيان وبأدب مع الكليان وأصحاب المحلات وحافظ على الماكلة سخونة ونقية.',
               fr: 'Adoptez une attitude respectueuse et préservez l’état des plats.',
             ),
             AppStrings.pick(
-              ar: 'عدم مشاركة أرقام أو عناوين الزبناء مع أي جهة خارجية؛ أي مخالفة أو تلاعب قد يؤدي لإيقاف الحساب نهائياً.',
-              darija: 'ممنوع تشارك نمرة ولا عنوان الكليان مع شي حد؛ وأي تلاعب كيأدي لتوقيف الكونط.',
-              fr: 'Les coordonnées des clients sont confidentielles. Toute fraude entraîne une suspension définitive.',
+              ar: 'يُمنع حفظ أو مشاركة أرقام أو عناوين الزبناء مع أي جهة خارجية؛ أي مخالفة تعرض الحساب للإيقاف النهائي.',
+              darija: 'ممنوع تحفظ ولا تشارك نمرة ولا عنوان الكليان مع شي حد؛ وأي تلاعب كيأدي لتوقيف الكونط.',
+              fr: 'Les coordonnées des clients sont strictement confidentielles.',
             ),
           ],
         ),
       ];
     }
 
-    // Customer
+    // Customer ONLY
     return [
       _RuleSection(
         icon: Icons.shopping_bag_outlined,
@@ -500,17 +503,17 @@ class TermsAndRulesScreen extends StatelessWidget {
         ),
         points: [
           AppStrings.pick(
-            ar: 'جميع الطلبات تُدفع نقداً عند الاستلام (COD)، ويُعرض السعر النهائي شاملاً أجرة التوصيل (الحد الأدنى $minDel د.م) قبل التأكيد.',
-            darija: 'الخلاص كيكون كاش فاش كتوصلك الماكلة، والمجموع كامل مع الليفريزون (أقل ثمن $minDel د.م) كيبان لك قبل ما تأكّد.',
-            fr: 'Paiement en espèces à la livraison. Le total incluant la livraison (min. $minDel MAD) est affiché avant validation.',
+            ar: 'الدفع نقداً عند الاستلام (COD)، ويظهر المجموع النهائي شاملاً التوصيل قبل تأكيد الطلب.',
+            darija: 'الخلاص كيكون كاش فاش كتوصلك الماكلة، والمجموع كامل مع الليفريزون كيبان لك قبل ما تأكّد.',
+            fr: 'Paiement en espèces à la livraison. Le total TTC incluant la livraison est affiché avant validation.',
           ),
           AppStrings.pick(
-            ar: 'يرجى تحديد العنوان بدقة وإبقاء رقم هاتفك متاحاً بعد تأكيد الطلب لضمان وصول المندوب بسرعة.',
+            ar: 'حدد موقعك بدقة وأبقِ هاتفك متاحاً بعد التأكيد ليصلك طلبك في أسرع وقت.',
             darija: 'حدد العنوان مزيان وخلي التليفون ديالك شاعل باش الليفرور يوصلك دغيا.',
-            fr: 'Indiquez une adresse précise et restez joignable par téléphone après la commande.',
+            fr: 'Indiquez une adresse précise et restez joignable après confirmation.',
           ),
           AppStrings.pick(
-            ar: 'الطلب المسبق في رمضان يُحضر ويُسلّم حسب الفترة الزمنية التي اخترتها.',
+            ar: 'الطلبات المسبقة لرمضان تُحضر وتُسلّم وفق الفترة الزمنية التي اخترتها.',
             darija: 'الكوموند المسبق ديال رمضان كيتوجد وكيوصل فالوقت اللي ختاريتي.',
             fr: 'Les précommandes Ramadan sont livrées selon le créneau choisi.',
           ),
@@ -520,20 +523,20 @@ class TermsAndRulesScreen extends StatelessWidget {
         icon: Icons.verified_outlined,
         color: AppTheme.success,
         title: AppStrings.pick(
-          ar: 'الاستلام ورمز الأمان OTP والاعتراض',
-          darija: 'الاستلام وكود OTP والاعتراض',
-          fr: 'Réception, code OTP et litiges',
+          ar: 'رمز الاستلام OTP وحماية حقك',
+          darija: 'كود OTP وحماية الحق ديالك',
+          fr: 'Code OTP et protection',
         ),
         points: [
           AppStrings.pick(
-            ar: 'احتفظ برمز التسليم (OTP) المكون من 4 أرقام ولا تعطه للسائق إلا بعد استلام كامل طلبك ومطابقته.',
-            darija: 'خلي كود OTP (4 أرقام) عندك وما تعطيه لليفرور حتى توصل ليك الماكلة كاملة وتأكد منها.',
-            fr: 'Ne communiquez votre code OTP qu’après réception complète de votre commande.',
+            ar: 'رمز التسليم (OTP) المكون من 4 أرقام يظهر لك وحدك؛ لا تعطه للمندوب إلا بعد استلام كامل طلبك ومطابقته.',
+            darija: 'كود OTP (4 أرقام) كيبان غير لك بوحدك؛ ما تعطيه لليفرور حتى توصل ليك الماكلة كاملة وتأكد منها.',
+            fr: 'Votre code OTP à 4 chiffres n’est visible que par vous ; donnez-le uniquement après réception.',
           ),
           AppStrings.pick(
-            ar: 'إذا لم تستلم طلبك، يمكنك الضغط على «لم أستلم طلبي — اعتراض» قبل مرور 24 ساعة لإيقاف الإغلاق التلقائي وإحالة الحالة للإدارة.',
-            darija: 'يلا ما وصلاتكش الكوموند، دير «اعتراض» قبل 24 ساعة باش الإدارة توقف التأكيد وتراجع المشكل.',
-            fr: 'En cas de non-réception, signalez un litige sous 24h pour bloquer la validation automatique.',
+            ar: 'إذا لم تستلم طلبك، اضغط «لم أستلم طلبي — اعتراض» قبل مرور 24 ساعة لإيقاف الإغلاق التلقائي ومراجعة الإدارة.',
+            darija: 'يلا ما وصلاتكش الكوموند، دير «اعتراض» قبل 24 ساعة باش توقف التأكيد وتراجع الإدارة المشكل.',
+            fr: 'En cas de non-réception, signalez un litige sous 24h pour bloquer la clôture automatique.',
           ),
         ],
       ),
@@ -541,25 +544,20 @@ class TermsAndRulesScreen extends StatelessWidget {
         icon: Icons.gavel_rounded,
         color: AppTheme.accent,
         title: AppStrings.pick(
-          ar: 'الإلغاء والتقييمات وحماية الحساب',
-          darija: 'الإلغاء والتقييمات واستعمال الحساب',
-          fr: 'Annulations, avis et bonne conduite',
+          ar: 'الإلغاء والتقييمات وحسن الاستخدام',
+          darija: 'الإلغاء والتقييمات',
+          fr: 'Annulations et avis',
         ),
         points: [
           AppStrings.pick(
-            ar: 'يمكنك إلغاء الطلب مع ذكر السبب قبل بدء التحضير أو التوصيل؛ الإلغاءات المتكررة الوهمية قد تؤدي لتقييد الحساب.',
+            ar: 'يمكنك إلغاء الطلب مع ذكر السبب قبل بدء التحضير؛ الإلغاءات الوهمية المتكررة قد تؤدي لتقييد الحساب.',
             darija: 'تقدر تلغي الكوموند قبل ما تبدا توجد مع ذكر السبب؛ الإلغاء الوهمي المتكرر يقدر يوقّف الكونط.',
-            fr: 'Toute annulation abusivement répétée peut entraîner une restriction du compte.',
+            fr: 'Des annulations abusives répétées peuvent entraîner une restriction du compte.',
           ),
           AppStrings.pick(
-            ar: 'التقييمات متاحة فقط بعد استلام الطلب ويجب أن تكون صادقة وبعيدة عن الإساءة.',
+            ar: 'التقييمات متاحة فقط للطلبات المستلمة ويجب أن تكون صادقة ومحترمة.',
             darija: 'التقييم كيكون غير من بعد الاستلام وخاصو يكون صادق وباحترام.',
-            fr: 'Les avis ne sont possibles qu’après livraison et doivent rester respectueux.',
-          ),
-          AppStrings.pick(
-            ar: 'تخضع مكافآت دعوة الأصدقاء لمراجعة الإدارة ولا تُمنح إلا بعد أول مبيعة حقيقية للمتجر المدعو.',
-            darija: 'مكافآت الدعوة كتراجعها الإدارة وما كتعطاش حتى يسالي المحل المدعو أول بيعة حقيقية.',
-            fr: 'Les bonus de parrainage sont soumis à vérification après la première vente livrée.',
+            fr: 'Les avis ne sont possibles qu’après réception et doivent rester respectueux.',
           ),
         ],
       ),

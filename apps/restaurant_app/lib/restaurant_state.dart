@@ -24,6 +24,7 @@ class RestaurantState extends ChangeNotifier {
   PlatformSettings platformSettings = const PlatformSettings();
   List<WalletTopUpRequest> topUpRequests = [];
   List<WalletTransaction> walletTransactions = [];
+  List<ReferralRecord> referrals = [];
 
   StreamSubscription<List<OrderModel>>? _ordersSub;
   StreamSubscription<List<Meal>>? _mealsSub;
@@ -177,6 +178,9 @@ class RestaurantState extends ChangeNotifier {
         // Keep existing wallet state if v5 migration is not applied yet.
       }
       if (user != null) {
+        try {
+          referrals = await _backend.getMyReferrals(user!.id);
+        } catch (_) {}
         try {
           final fresh = await _backend.getMyRestaurant(user!.id);
           if (fresh != null) restaurant = fresh;

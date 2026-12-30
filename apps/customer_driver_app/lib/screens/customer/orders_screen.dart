@@ -16,7 +16,7 @@ class CustomerOrdersScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('طلباتي'),
+        title: Text(AppStrings.t('my_orders_title')),
         actions: [
           TextButton.icon(
             onPressed: () => Navigator.of(context).push(
@@ -25,17 +25,21 @@ class CustomerOrdersScreen extends StatelessWidget {
               ),
             ),
             icon: const Icon(Icons.history_rounded, size: 18),
-            label: const Text('السجل'),
+            label: Text(AppStrings.t('nav_history')),
           ),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: state.refreshUserData,
         child: orders.isEmpty
-            ? const EmptyStateView(
+            ? EmptyStateView(
                 icon: Icons.receipt_long_outlined,
-                title: 'لا توجد طلبات حتى الآن',
-                subtitle: 'اختر وجبتك المفضلة من الصفحة الرئيسية وابدأ الطلب.',
+                title: AppStrings.t('empty_orders'),
+                subtitle: AppStrings.pick(
+                  ar: 'اختر وجبتك المفضلة من الصفحة الرئيسية وابدأ الطلب.',
+                  darija: 'ختار الماكلة اللي كتشهي من الرئيسية وكوموندي دابا.',
+                  fr: 'Choisissez vos plats préférés depuis l’accueil.',
+                ),
               )
             : ListView.separated(
                 padding: const EdgeInsets.all(16),

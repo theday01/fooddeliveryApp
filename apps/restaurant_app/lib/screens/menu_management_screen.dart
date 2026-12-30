@@ -15,7 +15,7 @@ class MenuManagementScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('إدارة الوجبات'),
+        title: Text(AppStrings.t('partner_menu_title')),
         actions: [
           IconButton(
             onPressed: state.loadPartnerData,
@@ -32,9 +32,9 @@ class MenuManagementScreen extends StatelessWidget {
           );
         },
         icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'إضافة وجبة',
-          style: TextStyle(fontWeight: FontWeight.w700),
+        label: Text(
+          AppStrings.t('partner_add_meal'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       body: meals.isEmpty

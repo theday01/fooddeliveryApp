@@ -120,7 +120,7 @@ class FavoritesScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('المفضلات'),
+          title: Text(AppStrings.t('nav_favorites')),
           bottom: TabBar(
             indicatorColor: AppTheme.primary,
             indicatorWeight: 3,
@@ -133,11 +133,11 @@ class FavoritesScreen extends StatelessWidget {
             tabs: [
               Tab(
                 icon: const Icon(Icons.storefront_rounded, size: 20),
-                text: 'المتاجر (${favRestaurants.length})',
+                text: '${AppStrings.t('fav_stores')} (${favRestaurants.length})',
               ),
               Tab(
                 icon: const Icon(Icons.fastfood_rounded, size: 20),
-                text: 'الوجبات (${favMeals.length})',
+                text: '${AppStrings.t('fav_meals')} (${favMeals.length})',
               ),
             ],
           ),

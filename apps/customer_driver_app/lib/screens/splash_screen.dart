@@ -36,33 +36,25 @@ class _SplashScreenState extends State<SplashScreen> {
     await minDelay;
     if (!mounted) return;
 
-    void goNext() {
-      if (!mounted) return;
-      if (!hasSession) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const AuthScreen()),
-        );
-        return;
-      }
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => state.activeMode == UserRole.driver
-              ? const DriverShell()
-              : const CustomerShell(),
-        ),
-      );
-    }
+    final WidgetBuilder nextBuilder = (_) {
+      if (!hasSession) return const AuthScreen();
+      return state.activeMode == UserRole.driver
+          ? const DriverShell()
+          : const CustomerShell();
+    };
 
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => LanguagePickerScreen(onContinue: goNext),
+          builder: (_) => LanguagePickerScreen(nextScreenBuilder: nextBuilder),
         ),
       );
       return;
     }
 
-    goNext();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: nextBuilder),
+    );
   }
 
   @override

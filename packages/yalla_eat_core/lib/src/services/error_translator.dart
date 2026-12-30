@@ -22,6 +22,11 @@ class ErrorTranslator {
       final msg = error.message.toLowerCase();
       final code = (error.code ?? '').toLowerCase();
 
+      if (code == 'validation_failed' ||
+          msg.contains('unsupported provider') ||
+          msg.contains('provider is not enabled')) {
+        return 'تسجيل الدخول بهذه الطريقة (Google / Apple) غير مفعّل حالياً. يرجى استخدام البريد الإلكتروني أو رقم الهاتف وكلمة المرور.';
+      }
       if (code == 'over_email_send_rate_limit' || msg.contains('rate limit')) {
         return 'تم إرسال عدة محاولات متتالية. يرجى الانتظار دقيقة واحدة ثم المحاولة مجدداً.';
       }
@@ -54,6 +59,10 @@ class ErrorTranslator {
       final code = error.code ?? '';
       final msg = error.message.toLowerCase();
 
+      // Preserve our intentional Arabic exception messages from Postgres triggers/RPCs
+      if (code == 'P0001' && RegExp(r'[\u0600-\u06FF]').hasMatch(error.message)) {
+        return error.message;
+      }
       if (code == '23505' || msg.contains('duplicate key')) {
         return 'تم تسجيل هذه البيانات مسبقاً (لا يمكن تكرار نفس العملية).';
       }
@@ -83,6 +92,10 @@ class ErrorTranslator {
     }
 
     final text = error.toString().toLowerCase();
+    if (text.contains('unsupported provider') ||
+        text.contains('provider is not enabled')) {
+      return 'تسجيل الدخول عبر Google / Apple غير مفعّل حالياً. يرجى استخدام البريد الإلكتروني وكلمة المرور.';
+    }
     if (text.contains('socketexception') ||
         text.contains('failed host lookup') ||
         text.contains('network')) {

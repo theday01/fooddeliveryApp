@@ -112,6 +112,7 @@ fooddeliveryApp/
 7. `supabase/upgrade_v9_security.sql` — رمز التسليم `OTP` + التأكيد التلقائي بعد 24 ساعة + الاعتراض (`verify_delivery_otp`, `dispute_order_delivery`, `auto_confirm_expired_deliveries`)، سحب صلاحية تعديل الأعمدة الحساسة على مستوى العمود (`REVOKE UPDATE`)، `Trigger` لمنع الطلب من متجر غير متاح (`enforce_restaurant_available_on_order`)، وتعديل حد إلغاءات المطاعم ليكون **خلال آخر 30 يوماً**.
 8. `supabase/upgrade_v10_pro_ramadan.sql` — إعدادات موسم رمضان والطلب المسبق (`is_ramadan_preorder`, `preorder_slot`)، ونظام الدعوات (`referrals`, `referral_code`, `referral_credit`, `register_restaurant_referral`, `process_referral_on_first_sale`).
 9. `supabase/upgrade_v11.sql` — عمولة **`15%`** على الوجبات فقط، تنبيه انخفاض الرصيد عند **`20 د.م`**، حد أدنى للتوصيل **`15 د.م`** (100% للسائق)، حقل `meals.is_ramadan_meal` وتفعيل رمضان قبل بدايته بليلة، أعمدة سجل الاقتطاعات الشفاف (`order_number`, `order_subtotal`, `commission_rate`)، منع الطلب عندما يكون الرصيد أقل من عمولة الطلب، وتوثيق/مراجعة الدعوات ضد التلاعب (`awaiting_review`, `fraud_flags`, `admin_approve_referral`, `admin_reject_referral`).
+10. `supabase/upgrade_v12.sql` — خزنة سرية لرموز التسليم `order_delivery_otps` (لا يمكن للسائق أو المطعم قراءتها عبر API)، حماية ضد التخمين العشوائي (`5` محاولات خاطئة ← قفل `15` دقيقة + تنبيه الزبون والإدارة)، `Trigger` منع التلاعب المباشر على `orders` (`guard_order_tampering`)، وحصر نظام الدعوات على أصحاب المطاعم فقط (`Partner`).
 
 ### تفعيل دخول Google / Apple (و Facebook لاحقاً) في Supabase Auth
 1. افتح **Supabase Dashboard → Authentication → URL Configuration** وأضف رابط إعادة التوجيه:
@@ -148,4 +149,4 @@ fooddeliveryApp/
 ## 👨‍💻 التطوير والدعم
 - **المطور الرئيسي:** حمزة سعدي
 - **واتساب الدعم والتأكيد السريع:** `+212623422858`
-- **الإصدار الحالي:** `v2.4.0`
+- **الإصدار الحالي:** `v2.5.0`

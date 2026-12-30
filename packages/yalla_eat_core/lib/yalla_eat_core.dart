@@ -54,3 +54,4 @@ export 'src/widgets/usage_guide_dialog.dart';
 export 'src/widgets/cancel_order_dialog.dart';
 export 'src/widgets/language_picker_screen.dart';
 export 'src/widgets/terms_rules_screen.dart';
+export 'src/widgets/winter_snow_overlay.dart';

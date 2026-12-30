@@ -35,26 +35,21 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
     await minDelay;
     if (!mounted) return;
 
-    void goNext() {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) =>
-              hasSession ? const PartnerShell() : const PartnerAuthScreen(),
-        ),
-      );
-    }
+    final WidgetBuilder nextBuilder = (_) =>
+        hasSession ? const PartnerShell() : const PartnerAuthScreen();
 
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => LanguagePickerScreen(onContinue: goNext),
+          builder: (_) => LanguagePickerScreen(nextScreenBuilder: nextBuilder),
         ),
       );
       return;
     }
 
-    goNext();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: nextBuilder),
+    );
   }
 
   @override
