@@ -243,14 +243,14 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.warning_amber_rounded,
                           color: AppTheme.accent,
                           size: 22,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'تنبيه: رصيدك منخفض (${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل)',

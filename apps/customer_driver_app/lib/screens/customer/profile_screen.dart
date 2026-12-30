@@ -236,6 +236,52 @@ class CustomerProfileScreen extends StatelessWidget {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
+                      color: AppTheme.softPrimary(context),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.gavel_rounded,
+                        color: AppTheme.primary),
+                  ),
+                  title: Text(
+                    AppStrings.pick(
+                      ar: 'القوانين والشروط',
+                      darija: 'القوانين والشروط',
+                      fr: 'Conditions & Règles',
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    AppStrings.pick(
+                      ar: 'سياسة استرجاع الرصيد وقواعد حسابك',
+                      darija: 'استرجاع الصولد والقوانين ديال الكونط ديالك',
+                      fr: 'Remboursement du solde et règles de votre compte',
+                    ),
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded,
+                      size: 15),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TermsAndRulesScreen(
+                        role: state.activeMode,
+                        commissionPercent:
+                            state.platformSettings.commissionPercent,
+                        minDeliveryFee: state.platformSettings.minDeliveryFee,
+                        lowBalanceAlert:
+                            state.platformSettings.minActiveBalance,
+                        minTopUpAmount: state.platformSettings.minTopUpAmount,
+                        maxCancellations:
+                            state.platformSettings.maxRestaurantCancellations,
+                        supportWhatsApp:
+                            state.platformSettings.supportWhatsApp,
+                      ),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
                       color: AppTheme.softSuccess(context),
                       borderRadius: BorderRadius.circular(10),
                     ),

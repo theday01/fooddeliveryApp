@@ -2,12 +2,23 @@
   const STORAGE_URL_KEY = 'yalla_admin_supabase_url';
   const STORAGE_KEY_KEY = 'yalla_admin_supabase_anon_key';
 
+  const TAB_TITLES = {
+    requests: 'طلبات تعبئة الرصيد',
+    restaurants: 'المطاعم والأرصدة',
+    transactions: 'سجل الحركات المالية',
+    referrals: 'مراجعة الدعوات',
+    cancellations: 'سجل الإلغاءات',
+    reports: 'بلاغات المستخدمين',
+    settings: 'إعدادات المنصة والبنك',
+  };
+
   const state = {
     sb: null,
     user: null,
     restaurants: [],
     requests: [],
     transactions: [],
+    allCommissions: [],
     cancellations: [],
     reports: [],
     referrals: [],
@@ -55,7 +66,7 @@
     el.className = `toast ${type}`;
     el.textContent = message;
     $('toast-container').appendChild(el);
-    setTimeout(() => el.remove(), 3800);
+    setTimeout(() => el.remove(), 3600);
   }
 
   function money(v) {
@@ -127,10 +138,11 @@
   async function loadAllData() {
     if (!state.sb) return;
     try {
-      const [restRes, reqRes, txRes, cancelRes, repRes, refRes, setRes] = await Promise.all([
+      const [restRes, reqRes, txRes, commRes, cancelRes, repRes, refRes, setRes] = await Promise.all([
         state.sb.from('restaurants').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_topup_requests').select('*').order('created_at', { ascending: false }),
-        state.sb.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(250),
+        state.sb.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(300),
+        state.sb.from('wallet_transactions').select('amount').eq('type', 'commission'),
         state.sb.from('order_cancellations').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
@@ -145,6 +157,7 @@
       state.restaurants = restRes.data || [];
       state.requests = reqRes.data || [];
       state.transactions = txRes.data || [];
+      state.allCommissions = commRes.data || [];
       state.cancellations = cancelRes.data || [];
       state.reports = repRes.data || [];
       state.referrals = refRes.data || [];
@@ -161,6 +174,11 @@
         bank_swift: 'CIHMMAMC',
         support_whatsapp: '+212623422858',
       };
+
+      const lu = $('last-updated');
+      if (lu) {
+        lu.textContent = `آخر تحديث: ${new Date().toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit' })}`;
+      }
 
       renderAll();
     } catch (e) {
@@ -181,57 +199,53 @@
 
   function renderKpis() {
     const minActive = Number(state.settings?.min_active_balance ?? 20);
+    const commRate = Number(state.settings?.commission_percent ?? 15);
+    const minDelivery = Number(state.settings?.min_delivery_fee ?? 15);
+
+    // 1. مداخيلي: exact sum of deducted commissions (never includes restaurant wallet float)
+    const myRevenue = state.allCommissions.reduce((s, t) => s + Math.abs(Number(t.amount || 0)), 0);
+    // 2. أرصدة المطاعم: money still owned by partner restaurants
+    const restaurantBalances = state.restaurants.reduce((s, r) => s + Number(r.wallet_balance || 0), 0);
+    const positiveBalanceCount = state.restaurants.filter((r) => Number(r.wallet_balance || 0) > 0).length;
+
     const pending = state.requests.filter((r) => r.status === 'pending');
     const approved = state.requests.filter((r) => r.status === 'approved');
     const pendingSum = pending.reduce((s, r) => s + Number(r.amount || 0), 0);
     const approvedSum = approved.reduce((s, r) => s + Number(r.amount || 0), 0);
     const activeRests = state.restaurants.filter((r) => Number(r.wallet_balance || 0) > minActive);
-    const pausedRests = state.restaurants.filter((r) => Number(r.wallet_balance || 0) <= minActive);
-    const totalBalances = state.restaurants.reduce((s, r) => s + Number(r.wallet_balance || 0), 0);
+    const lowRests = state.restaurants.filter((r) => Number(r.wallet_balance || 0) <= minActive);
+
+    $('kpi-my-revenue').textContent = money(myRevenue);
+    $('kpi-commission-count').textContent = `${state.allCommissions.length} عملية اقتطاع عمولة`;
+    $('kpi-commission-rate-inline').textContent = `النسبة: ${commRate}%`;
+
+    $('kpi-restaurant-balances').textContent = money(restaurantBalances);
+    $('kpi-balances-count').textContent = `${positiveBalanceCount} مطعم برصيد موجب`;
+    $('kpi-low-balance-note').textContent = `تنبيه عند ≤ ${minActive} د.م`;
 
     $('kpi-pending-count').textContent = pending.length;
-    $('kpi-pending-amount').textContent = `${money(pendingSum)} بانتظار التأكيد`;
+    $('kpi-pending-amount').textContent = money(pendingSum);
     $('kpi-approved-total').textContent = money(approvedSum);
     $('kpi-approved-count').textContent = `${approved.length} عملية مقبولة`;
     $('kpi-active-rests').textContent = activeRests.length;
-    $('kpi-paused-rests').textContent = `${pausedRests.length} برصيد منخفض (≤ ${minActive} د.م)`;
-    $('kpi-commission-rate').textContent = `${Number(state.settings?.commission_percent ?? 15)}%`;
-    $('kpi-total-balances').textContent = `إجمالي الأرصدة: ${money(totalBalances)}`;
+    $('kpi-paused-rests').textContent = `${lowRests.length} برصيد منخفض`;
+    $('kpi-commission-rate').textContent = `${commRate}%`;
+    $('kpi-min-delivery-sub').textContent = `أقل توصيل: ${minDelivery} د.م`;
 
-    const badge = $('tab-pending-badge');
-    if (pending.length > 0) {
-      badge.textContent = pending.length;
-      badge.classList.remove('hidden');
+    toggleBadge('tab-pending-badge', pending.length);
+    toggleBadge('tab-cancels-badge', state.cancellations.length);
+    toggleBadge('tab-reports-badge', state.reports.filter((r) => r.status === 'open').length);
+    toggleBadge('tab-referrals-badge', state.referrals.filter((r) => r.status === 'awaiting_review').length);
+  }
+
+  function toggleBadge(id, count) {
+    const el = $(id);
+    if (!el) return;
+    if (count > 0) {
+      el.textContent = count;
+      el.classList.remove('hidden');
     } else {
-      badge.classList.add('hidden');
-    }
-
-    const cancelBadge = $('tab-cancels-badge');
-    if (state.cancellations.length > 0) {
-      cancelBadge.textContent = state.cancellations.length;
-      cancelBadge.classList.remove('hidden');
-    } else {
-      cancelBadge.classList.add('hidden');
-    }
-
-    const openReports = state.reports.filter((r) => r.status === 'open').length;
-    const reportBadge = $('tab-reports-badge');
-    if (openReports > 0) {
-      reportBadge.textContent = openReports;
-      reportBadge.classList.remove('hidden');
-    } else {
-      reportBadge.classList.add('hidden');
-    }
-
-    const reviewRefs = state.referrals.filter((r) => r.status === 'awaiting_review').length;
-    const refBadge = $('tab-referrals-badge');
-    if (refBadge) {
-      if (reviewRefs > 0) {
-        refBadge.textContent = reviewRefs;
-        refBadge.classList.remove('hidden');
-      } else {
-        refBadge.classList.add('hidden');
-      }
+      el.classList.add('hidden');
     }
   }
 
@@ -256,33 +270,33 @@
     container.innerHTML = list.map((r) => `
       <article class="req-card">
         <div class="req-head">
-          <div>
+          <div class="req-title-group">
             <span class="req-title">${esc(restName(r.restaurant_id))}</span>
             <span class="status-pill status-${esc(r.status)}">${labels[r.status] || r.status}</span>
           </div>
           <span class="req-amount">${money(r.amount)}</span>
         </div>
         <div class="req-meta">
-          <span>🏦 <strong>البنك:</strong> ${esc(r.bank_name)}</span>
-          ${r.transfer_reference ? `<span>🔖 <strong>المرجع:</strong> ${esc(r.transfer_reference)}</span>` : ''}
-          <span>🕒 ${formatDate(r.created_at)}</span>
-          ${r.notes ? `<span>📝 ${esc(r.notes)}</span>` : ''}
+          <span><strong>البنك:</strong> ${esc(r.bank_name)}</span>
+          ${r.transfer_reference ? `<span><strong>المرجع:</strong> <span class="num">${esc(r.transfer_reference)}</span></span>` : ''}
+          <span><strong>التاريخ:</strong> ${formatDate(r.created_at)}</span>
+          ${r.notes ? `<span><strong>ملاحظات:</strong> ${esc(r.notes)}</span>` : ''}
           ${r.admin_note ? `<span style="color:var(--danger)"><strong>سبب الرفض:</strong> ${esc(r.admin_note)}</span>` : ''}
         </div>
         ${r.receipt_url ? `
           <div class="receipt-thumb-row">
             <img src="${esc(r.receipt_url)}" alt="وصل التحويل" class="receipt-thumb" data-review-req="${esc(r.id)}" loading="lazy" />
             <div>
-              <strong>وصل التحويل البنكي مرفق</strong>
-              <div class="muted">اضغط على الصورة أو زر "مراجعة الوصل" للتكبير والتدوير والموافقة.</div>
+              <strong style="font-size:13px">وصل التحويل البنكي مرفق</strong>
+              <div class="muted">اضغط على الصورة للمعاينة والتكبير قبل الموافقة.</div>
             </div>
           </div>
-        ` : `<div class="muted" style="color:var(--danger);font-weight:700">⚠️ لم يتم إرفاق صورة وصل لهذا الطلب</div>`}
+        ` : `<div class="flag-note">لم يتم إرفاق صورة وصل لهذا الطلب</div>`}
         <div class="req-actions">
-          ${r.receipt_url ? `<button class="btn btn-outline" data-review-req="${esc(r.id)}">🔍 مراجعة الوصل</button>` : ''}
+          ${r.receipt_url ? `<button class="btn btn-outline btn-sm" data-review-req="${esc(r.id)}">مراجعة الوصل</button>` : ''}
           ${r.status === 'pending' ? `
-            <button class="btn btn-success" data-approve="${esc(r.id)}">✓ قبول وإضافة الرصيد</button>
-            <button class="btn btn-danger-outline" data-reject="${esc(r.id)}">✕ رفض</button>
+            <button class="btn btn-success btn-sm" data-approve="${esc(r.id)}">قبول وإضافة الرصيد</button>
+            <button class="btn btn-danger-outline btn-sm" data-reject="${esc(r.id)}">رفض</button>
           ` : ''}
         </div>
       </article>
@@ -304,7 +318,7 @@
         const req = state.requests.find((x) => x.id === btn.dataset.reject);
         if (!req) return;
         state.rejectingId = req.id;
-        $('reject-modal-info').textContent = `${restName(req.restaurant_id)} • ${money(req.amount)}`;
+        $('reject-modal-info').textContent = `${restName(req.restaurant_id)} — ${money(req.amount)}`;
         $('reject-reason').value = '';
         $('reject-modal').classList.remove('hidden');
       });
@@ -323,7 +337,7 @@
     const labels = { pending: 'قيد المراجعة', approved: 'مقبول', rejected: 'مرفوض' };
     $('receipt-review-meta').innerHTML = `
       <div><strong>المطعم:</strong> ${esc(restName(req.restaurant_id))}</div>
-      <div><strong>المبلغ:</strong> <span style="color:var(--primary);font-weight:900">${money(req.amount)}</span></div>
+      <div><strong>المبلغ:</strong> <span class="num" style="font-weight:700">${money(req.amount)}</span></div>
       <div><strong>البنك:</strong> ${esc(req.bank_name)}</div>
       <div><strong>المرجع:</strong> ${esc(req.transfer_reference || '—')}</div>
       <div><strong>الحالة:</strong> ${labels[req.status] || req.status}</div>
@@ -365,7 +379,7 @@
 
     const tbody = $('restaurants-tbody');
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-2)">لا توجد مطاعم مطابقة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-3)">لا توجد مطاعم مطابقة.</td></tr>`;
       return;
     }
 
@@ -383,23 +397,25 @@
           <td>
             <strong>${esc(r.name)}</strong>
             <div class="muted">${esc(r.address || '')}</div>
-            ${banned && r.ban_reason ? `<div style="color:var(--danger);font-size:0.78rem;font-weight:700">${esc(r.ban_reason)}</div>` : ''}
+            ${banned && r.ban_reason ? `<div class="flag-note">${esc(r.ban_reason)}</div>` : ''}
           </td>
-          <td dir="ltr" style="text-align:right">${esc(r.phone || '—')}</td>
+          <td dir="ltr" class="num" style="text-align:right">${esc(r.phone || '—')}</td>
           <td>
             <span class="status-pill ${banned ? 'status-paused' : (inTrial ? 'status-adjustment' : (isActive ? 'status-active' : 'status-paused'))}">
-              ${banned ? 'محظور' : (inTrial ? 'تجربة مجانية (' + trialDays + ' يوم)' : (isActive ? 'نشط للطلبات' : 'رصيد منخفض (≤ ' + minActive + ' د.م)'))}
+              ${banned ? 'محظور' : (inTrial ? 'فترة مجانية (' + trialDays + ' يوم)' : (isActive ? 'نشط' : 'رصيد منخفض'))}
             </span>
           </td>
-          <td>
+          <td class="num">
             <strong style="color:${cancels >= maxCancels ? 'var(--danger)' : (cancels >= 3 ? 'var(--amber)' : 'inherit')}">${cancels} / ${maxCancels}</strong>
           </td>
-          <td><strong>${money(bal)}</strong></td>
-          <td style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-outline" data-adjust="${esc(r.id)}">تعديل الرصيد</button>
-            <button class="btn ${banned ? 'btn-success' : 'btn-danger-outline'}" data-toggle-ban="${esc(r.id)}" data-banned="${banned ? '1' : '0'}">
-              ${banned ? 'فك الحظر' : 'حظر'}
-            </button>
+          <td class="num"><strong>${money(bal)}</strong></td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn btn-outline btn-sm" data-adjust="${esc(r.id)}">تعديل الرصيد</button>
+              <button class="btn btn-sm ${banned ? 'btn-success' : 'btn-danger-outline'}" data-toggle-ban="${esc(r.id)}" data-banned="${banned ? '1' : '0'}">
+                ${banned ? 'فك الحظر' : 'حظر'}
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -410,7 +426,7 @@
         const r = state.restaurants.find((x) => x.id === btn.dataset.adjust);
         if (!r) return;
         state.adjustingRestId = r.id;
-        $('adjust-modal-info').textContent = `${r.name} • الرصيد الحالي: ${money(r.wallet_balance)}`;
+        $('adjust-modal-info').textContent = `${r.name} — الرصيد الحالي: ${money(r.wallet_balance)}`;
         $('adjust-amount').value = '';
         $('adjust-reason').value = '';
         $('adjust-modal').classList.remove('hidden');
@@ -424,7 +440,7 @@
         const r = state.restaurants.find((x) => x.id === id);
         if (!r) return;
         if (isCurrentlyBanned) {
-          if (!confirm(`هل تريد فك الحظر عن "${r.name}" وتصفير عداد الإلغاءات؟`)) return;
+          if (!confirm(`فك الحظر عن "${r.name}" وتصفير عداد الإلغاءات؟`)) return;
           try {
             const { error } = await state.sb.rpc('admin_set_restaurant_ban', {
               p_restaurant_id: id,
@@ -433,7 +449,7 @@
               p_reset_cancels: true,
             });
             if (error) throw error;
-            toast('تم فك الحظر وتصفير عداد الإلغاءات بنجاح', 'success');
+            toast('تم فك الحظر وتصفير عداد الإلغاءات', 'success');
             await loadAllData();
           } catch (e) {
             toast(e.message || 'فشل فك الحظر', 'error');
@@ -472,13 +488,13 @@
     const roleLabels = { restaurant: 'المطعم', customer: 'الزبون', driver: 'عامل التوصيل', admin: 'الإدارة' };
     const tbody = $('cancellations-tbody');
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-2)">لا توجد إلغاءات مسجلة حالياً.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">لا توجد إلغاءات مسجلة.</td></tr>`;
       return;
     }
     tbody.innerHTML = list.map((c) => `
       <tr>
-        <td>${formatDate(c.created_at)}</td>
-        <td><strong>${esc(c.order_number || '—')}</strong></td>
+        <td class="num">${formatDate(c.created_at)}</td>
+        <td><strong class="num">${esc(c.order_number || '—')}</strong></td>
         <td>${esc(restName(c.restaurant_id))}</td>
         <td><span class="status-pill ${c.cancelled_by_role === 'restaurant' ? 'status-paused' : 'status-pending'}">${roleLabels[c.cancelled_by_role] || esc(c.cancelled_by_role)}</span></td>
         <td>${esc(c.reason)}</td>
@@ -506,20 +522,20 @@
     container.innerHTML = list.map((r) => `
       <article class="req-card">
         <div class="req-head">
-          <div>
-            <span class="req-title">${esc(r.subject || r.category || 'بلاغ مشكلة')}</span>
+          <div class="req-title-group">
+            <span class="req-title">${esc(r.subject || r.category || 'بلاغ')}</span>
             <span class="status-pill ${r.status === 'resolved' || r.status === 'closed' ? 'status-approved' : (r.status === 'in_review' ? 'status-adjustment' : 'status-paused')}">${statusLabels[r.status] || r.status}</span>
           </div>
-          <span class="badge-soft">${roleLabels[r.reporter_role] || esc(r.reporter_role)}</span>
+          <span class="code-chip">${roleLabels[r.reporter_role] || esc(r.reporter_role)}</span>
         </div>
         <div class="req-meta">
-          <span>🏷 <strong>التصنيف:</strong> ${esc(r.category)}</span>
-          ${r.contact_phone ? `<span dir="ltr">📞 ${esc(r.contact_phone)}</span>` : ''}
-          <span>🕒 ${formatDate(r.created_at)}</span>
+          <span><strong>التصنيف:</strong> ${esc(r.category)}</span>
+          ${r.contact_phone ? `<span dir="ltr" class="num">${esc(r.contact_phone)}</span>` : ''}
+          <span>${formatDate(r.created_at)}</span>
         </div>
-        <p style="margin:4px 0;font-size:0.92rem;white-space:pre-wrap">${esc(r.description)}</p>
+        <p style="margin:2px 0;font-size:13px;white-space:pre-wrap;color:var(--ink-2)">${esc(r.description)}</p>
         <div class="req-actions">
-          <select data-report-status="${esc(r.id)}" style="max-width:200px">
+          <select data-report-status="${esc(r.id)}" style="max-width:190px">
             <option value="open" ${r.status === 'open' ? 'selected' : ''}>مفتوح</option>
             <option value="in_review" ${r.status === 'in_review' ? 'selected' : ''}>قيد المراجعة</option>
             <option value="resolved" ${r.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
@@ -531,12 +547,10 @@
 
     container.querySelectorAll('[data-report-status]').forEach((sel) => {
       sel.addEventListener('change', async () => {
-        const id = sel.dataset.reportStatus;
-        const nextStatus = sel.value;
         try {
-          const { error } = await state.sb.from('reports').update({ status: nextStatus }).eq('id', id);
+          const { error } = await state.sb.from('reports').update({ status: sel.value }).eq('id', sel.dataset.reportStatus);
           if (error) throw error;
-          toast('تم تحديث حالة البلاغ بنجاح', 'success');
+          toast('تم تحديث حالة البلاغ', 'success');
           await loadAllData();
         } catch (e) {
           toast(e.message || 'فشل تحديث البلاغ', 'error');
@@ -550,37 +564,37 @@
     const list = state.transactions.filter((t) => {
       if (state.txFilter !== 'all' && t.type !== state.txFilter) return false;
       if (q) {
-        const hay = `${restName(t.restaurant_id)} ${t.description}`.toLowerCase();
+        const hay = `${restName(t.restaurant_id)} ${t.description} ${t.order_number || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
-    const labels = { topup: 'تعبئة رصيد', commission: 'عمولة طلب', adjustment: 'تعديل يدوي' };
+    const labels = { topup: 'تعبئة رصيد', commission: 'عمولة', adjustment: 'تعديل يدوي' };
     const tbody = $('transactions-tbody');
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-2)">لا توجد حركات مطابقة.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-3)">لا توجد حركات مطابقة.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = list.map((t) => {
       const amt = Number(t.amount || 0);
       const isCredit = amt >= 0;
-      const metaParts = [];
-      if (t.order_number) metaParts.push(`طلب: ${esc(t.order_number)}`);
-      if (t.order_subtotal != null) metaParts.push(`ثمن الوجبات: ${money(t.order_subtotal)}`);
-      if (t.commission_rate != null) metaParts.push(`عمولة: ${Number(t.commission_rate)}%`);
+      const meta = [];
+      if (t.order_number) meta.push(`طلب ${esc(t.order_number)}`);
+      if (t.order_subtotal != null) meta.push(`ثمن الوجبات: ${money(t.order_subtotal)}`);
+      if (t.commission_rate != null) meta.push(`النسبة: ${Number(t.commission_rate)}%`);
       return `
         <tr>
-          <td>${formatDate(t.created_at)}</td>
+          <td class="num">${formatDate(t.created_at)}</td>
           <td><strong>${esc(restName(t.restaurant_id))}</strong></td>
           <td><span class="status-pill status-${esc(t.type)}">${labels[t.type] || t.type}</span></td>
           <td>
             <div>${esc(t.description || '—')}</div>
-            ${metaParts.length > 0 ? `<div class="muted" style="font-size:0.78rem">${metaParts.join(' • ')}</div>` : ''}
+            ${meta.length > 0 ? `<div class="muted num">${meta.join(' • ')}</div>` : ''}
           </td>
-          <td class="${isCredit ? 'text-credit' : 'text-debit'}">${isCredit ? '+' : ''}${money(amt)}</td>
-          <td>${money(t.balance_after)}</td>
+          <td class="num ${isCredit ? 'text-credit' : 'text-debit'}">${isCredit ? '+' : ''}${money(amt)}</td>
+          <td class="num">${money(t.balance_after)}</td>
         </tr>
       `;
     }).join('');
@@ -599,47 +613,49 @@
       return true;
     });
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-2)">لا توجد دعوات مسجلة حالياً.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--ink-3)">لا توجد دعوات مسجلة.</td></tr>`;
       return;
     }
     const statusMap = {
-      pending: { cls: 'status-pending', label: 'بانتظار أول مبيعة مُسلَّمة' },
-      awaiting_review: { cls: 'status-adjustment', label: 'بانتظار التحقق والموافقة' },
-      rewarded: { cls: 'status-approved', label: 'معتمدة وتم صرف المكافأة ✓' },
+      pending: { cls: 'status-pending', label: 'بانتظار أول مبيعة' },
+      awaiting_review: { cls: 'status-adjustment', label: 'بانتظار التحقق' },
+      rewarded: { cls: 'status-approved', label: 'معتمدة' },
       rejected: { cls: 'status-paused', label: 'مرفوضة' },
     };
     tbody.innerHTML = list.map((r) => {
       const st = statusMap[r.status] || { cls: 'status-pending', label: esc(r.status) };
       return `
       <tr>
-        <td>${formatDate(r.created_at)}</td>
+        <td class="num">${formatDate(r.created_at)}</td>
         <td><strong>${esc(restName(r.referred_restaurant_id))}</strong></td>
-        <td dir="ltr" style="text-align:right"><code>${esc(r.referral_code)}</code></td>
-        <td><strong>${money(r.reward_amount)}</strong></td>
+        <td dir="ltr" style="text-align:right"><span class="code-chip">${esc(r.referral_code)}</span></td>
+        <td class="num"><strong>${money(r.reward_amount)}</strong></td>
         <td>
           <span class="status-pill ${st.cls}">${st.label}</span>
-          ${r.fraud_flags ? `<div style="color:var(--danger);font-size:0.78rem;font-weight:700;margin-top:4px">⚠️ ${esc(r.fraud_flags)}</div>` : ''}
-          ${r.admin_note ? `<div class="muted" style="font-size:0.76rem;margin-top:2px">${esc(r.admin_note)}</div>` : ''}
+          ${r.fraud_flags ? `<div class="flag-note">تنبيه تحقق: ${esc(r.fraud_flags)}</div>` : ''}
+          ${r.admin_note ? `<div class="muted">${esc(r.admin_note)}</div>` : ''}
         </td>
-        <td style="display:flex;gap:6px;flex-wrap:wrap">
-          ${r.status === 'awaiting_review' ? `
-            <button class="btn btn-success" data-approve-ref="${esc(r.id)}">✓ اعتماد وصرف</button>
-            <button class="btn btn-danger-outline" data-reject-ref="${esc(r.id)}">✕ رفض</button>
-          ` : '<span class="muted">—</span>'}
+        <td>
+          <div class="actions-cell">
+            ${r.status === 'awaiting_review' ? `
+              <button class="btn btn-success btn-sm" data-approve-ref="${esc(r.id)}">اعتماد وصرف</button>
+              <button class="btn btn-danger-outline btn-sm" data-reject-ref="${esc(r.id)}">رفض</button>
+            ` : '<span class="muted">—</span>'}
+          </div>
         </td>
       </tr>`;
     }).join('');
 
     tbody.querySelectorAll('[data-approve-ref]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        if (!confirm('هل تحققت من أن الدعوة وأول مبيعة حقيقية وخالية من أي تلاعب؟ سيتم صرف المكافأة الآن.')) return;
+        if (!confirm('تأكيد اعتماد الدعوة وصرف المكافأة بعد التحقق من الطلب الأول؟')) return;
         btn.disabled = true;
         try {
           const { data, error } = await state.sb.rpc('admin_approve_referral', {
             p_referral_id: btn.dataset.approveRef,
           });
           if (error) throw error;
-          toast(`تم اعتماد الدعوة وصرف المكافأة (${money(data)}) بنجاح`, 'success');
+          toast(`تم اعتماد الدعوة وصرف ${money(data)}`, 'success');
           await loadAllData();
         } catch (e) {
           toast(e.message || 'فشل اعتماد الدعوة', 'error');
@@ -650,16 +666,16 @@
 
     tbody.querySelectorAll('[data-reject-ref]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const reason = prompt('سبب رفض مكافأة الدعوة:', 'لم تستوفِ الدعوة شروط التحقق الأمني');
+        const reason = prompt('سبب رفض مكافأة الدعوة:', 'لم تستوفِ شروط التحقق');
         if (reason === null) return;
         btn.disabled = true;
         try {
           const { error } = await state.sb.rpc('admin_reject_referral', {
             p_referral_id: btn.dataset.rejectRef,
-            p_admin_note: reason.trim() || 'تم الرفض بعد المراجعة الأمنية',
+            p_admin_note: reason.trim() || 'مرفوضة بعد المراجعة',
           });
           if (error) throw error;
-          toast('تم رفض مكافأة الدعوة وإشعار المستخدم', 'success');
+          toast('تم رفض مكافأة الدعوة', 'success');
           await loadAllData();
         } catch (e) {
           toast(e.message || 'فشل رفض الدعوة', 'error');
@@ -690,12 +706,12 @@
   }
 
   async function approveRequest(id, btn) {
-    if (!confirm('هل تأكدت من وصول التحويل البنكي؟ سيتم إضافة المبلغ فوراً إلى رصيد المطعم.')) return;
+    if (!confirm('تأكيد استلام التحويل البنكي وإضافة المبلغ إلى رصيد المطعم؟')) return;
     btn.disabled = true;
     try {
       const { data, error } = await state.sb.rpc('admin_approve_topup_request', { p_request_id: id });
       if (error) throw error;
-      toast(`تم قبول الطلب وإضافة الرصيد بنجاح (الرصيد الجديد: ${money(data)})`, 'success');
+      toast(`تم قبول الطلب — الرصيد الجديد: ${money(data)}`, 'success');
       await loadAllData();
     } catch (e) {
       toast(e.message || 'فشل قبول الطلب', 'error');
@@ -715,7 +731,7 @@
       });
       if (error) throw error;
       $('reject-modal').classList.add('hidden');
-      toast('تم رفض الطلب وإرسال إشعار للمطعم', 'success');
+      toast('تم رفض الطلب وإشعار المطعم', 'success');
       await loadAllData();
     } catch (e) {
       toast(e.message || 'فشل رفض الطلب', 'error');
@@ -742,7 +758,7 @@
       });
       if (error) throw error;
       $('adjust-modal').classList.add('hidden');
-      toast(`تم تحديث الرصيد بنجاح (الجديد: ${money(data)})`, 'success');
+      toast(`تم تعديل الرصيد — الجديد: ${money(data)}`, 'success');
       await loadAllData();
     } catch (e) {
       toast(e.message || 'فشل تعديل الرصيد', 'error');
@@ -753,11 +769,14 @@
 
   function exportCsv() {
     const rows = [
-      ['التاريخ', 'المطعم', 'النوع', 'الوصف', 'المبلغ', 'الرصيد بعد الحركة'],
+      ['التاريخ', 'المطعم', 'النوع', 'رقم الطلب', 'ثمن الوجبات', 'نسبة العمولة', 'الوصف', 'المبلغ', 'الرصيد بعد الحركة'],
       ...state.transactions.map((t) => [
         formatDate(t.created_at),
         restName(t.restaurant_id),
         t.type,
+        t.order_number || '',
+        t.order_subtotal ?? '',
+        t.commission_rate ?? '',
         t.description || '',
         t.amount,
         t.balance_after,
@@ -768,13 +787,23 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `yallaeat-wallet-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `yallaeat-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast('تم تصدير سجل الحركات بصيغة CSV', 'success');
+    toast('تم تصدير ملف CSV', 'success');
   }
 
-  // Event Listeners
+  function bindFilterGroup(selector, key, renderFn) {
+    document.querySelectorAll(`${selector} .chip`).forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll(`${selector} .chip`).forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        state[key] = c.dataset.filter;
+        renderFn();
+      });
+    });
+  }
+
   function bindEvents() {
     $('toggle-pass-btn').addEventListener('click', () => {
       const inp = $('login-password');
@@ -791,13 +820,13 @@
       localStorage.setItem(STORAGE_URL_KEY, url);
       localStorage.setItem(STORAGE_KEY_KEY, key);
       initSupabase();
-      toast('تم حفظ إعدادات الاتصال بنجاح', 'success');
+      toast('تم حفظ إعدادات الاتصال', 'success');
     });
 
     $('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.sb && !initSupabase()) {
-        showLogin('يرجى إدخال إعدادات Supabase أولاً من القسم بالأسفل.');
+        showLogin('يرجى إدخال إعدادات Supabase أولاً.');
         return;
       }
       const email = $('login-email').value.trim().toLowerCase();
@@ -829,74 +858,28 @@
     $('refresh-btn').addEventListener('click', () => loadAllData());
     $('export-btn').addEventListener('click', exportCsv);
 
-    document.querySelectorAll('.tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach((item) => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach((n) => n.classList.remove('active'));
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-        tab.classList.add('active');
-        state.activeTab = tab.dataset.tab;
+        item.classList.add('active');
+        state.activeTab = item.dataset.tab;
         $(`tab-${state.activeTab}`).classList.add('active');
+        $('page-title').textContent = TAB_TITLES[state.activeTab] || 'لوحة الإدارة';
       });
     });
 
-    document.querySelectorAll('#req-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#req-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.reqFilter = c.dataset.filter;
-        renderRequests();
-      });
-    });
+    bindFilterGroup('#req-filters', 'reqFilter', renderRequests);
     $('req-search').addEventListener('input', renderRequests);
-
-    document.querySelectorAll('#rest-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#rest-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.restFilter = c.dataset.filter;
-        renderRestaurants();
-      });
-    });
+    bindFilterGroup('#rest-filters', 'restFilter', renderRestaurants);
     $('rest-search').addEventListener('input', renderRestaurants);
-
-    document.querySelectorAll('#tx-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#tx-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.txFilter = c.dataset.filter;
-        renderTransactions();
-      });
-    });
+    bindFilterGroup('#tx-filters', 'txFilter', renderTransactions);
     $('tx-search').addEventListener('input', renderTransactions);
-
-    document.querySelectorAll('#cancel-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#cancel-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.cancelFilter = c.dataset.filter;
-        renderCancellations();
-      });
-    });
+    bindFilterGroup('#cancel-filters', 'cancelFilter', renderCancellations);
     $('cancel-search').addEventListener('input', renderCancellations);
-
-    document.querySelectorAll('#report-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#report-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.reportFilter = c.dataset.filter;
-        renderReports();
-      });
-    });
+    bindFilterGroup('#report-filters', 'reportFilter', renderReports);
     $('report-search').addEventListener('input', renderReports);
-
-    document.querySelectorAll('#ref-filters .chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.querySelectorAll('#ref-filters .chip').forEach((x) => x.classList.remove('active'));
-        c.classList.add('active');
-        state.refFilter = c.dataset.filter;
-        renderReferrals();
-      });
-    });
+    bindFilterGroup('#ref-filters', 'refFilter', renderReferrals);
     if ($('ref-search')) $('ref-search').addEventListener('input', renderReferrals);
 
     $('settings-form').addEventListener('submit', async (e) => {
@@ -924,7 +907,7 @@
         };
         const { error } = await state.sb.from('platform_settings').update(payload).eq('id', 1);
         if (error) throw error;
-        toast('تم حفظ الإعدادات وتحديثها في التطبيق فوراً', 'success');
+        toast('تم حفظ الإعدادات بنجاح', 'success');
         await loadAllData();
       } catch (err) {
         toast(err.message || 'فشل حفظ الإعدادات', 'error');
@@ -964,14 +947,14 @@
       if (!req) return;
       $('receipt-modal').classList.add('hidden');
       state.rejectingId = req.id;
-      $('reject-modal-info').textContent = `${restName(req.restaurant_id)} • ${money(req.amount)}`;
+      $('reject-modal-info').textContent = `${restName(req.restaurant_id)} — ${money(req.amount)}`;
       $('reject-reason').value = '';
       $('reject-modal').classList.remove('hidden');
     });
 
     document.querySelectorAll('[data-close]').forEach((el) => {
       el.addEventListener('click', () => {
-        $(el.dataset.close).classList.add('hidden');
+        $(el.dataset.close)?.classList.add('hidden');
       });
     });
   }
@@ -979,11 +962,15 @@
   async function boot() {
     bindEvents();
     if (!initSupabase()) {
-      showLogin();
+      showLogin('يرجى إدخال إعدادات Supabase للبدء.');
       return;
     }
-    const { data } = await state.sb.auth.getSession();
-    await ensureAdminSession(data.session);
+    try {
+      const { data } = await state.sb.auth.getSession();
+      await ensureAdminSession(data.session);
+    } catch (_) {
+      showLogin();
+    }
   }
 
   boot();

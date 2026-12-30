@@ -919,8 +919,8 @@ class _WalletScreenState extends State<WalletScreen> {
             else
               ...state.walletTransactions.map(
                 (tx) {
-                  final hasOrderMeta = (tx.orderNumber ?? '').isNotEmpty ||
-                      tx.orderSubtotal != null;
+                  final hasOrderMeta =
+                      tx.orderNumber.isNotEmpty || tx.orderSubtotal != null;
                   final rateLabel = tx.commissionRate != null
                       ? '${tx.commissionRate!.toStringAsFixed(0)}%'
                       : '${settings.commissionPercent.toStringAsFixed(0)}%';
@@ -1001,7 +1001,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                   spacing: 12,
                                   runSpacing: 6,
                                   children: [
-                                    if ((tx.orderNumber ?? '').isNotEmpty)
+                                    if (tx.orderNumber.isNotEmpty)
                                       Text(
                                         'رقم الطلب: ${tx.orderNumber}',
                                         style: const TextStyle(

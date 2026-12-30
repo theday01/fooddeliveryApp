@@ -599,6 +599,43 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           const SizedBox(height: 10),
           Card(
             child: ListTile(
+              leading: const Icon(Icons.gavel_rounded, color: AppTheme.primary),
+              title: Text(
+                AppStrings.pick(
+                  ar: 'القوانين والشروط',
+                  darija: 'القوانين والشروط',
+                  fr: 'Conditions & Règles',
+                ),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                AppStrings.pick(
+                  ar: 'سياسة استرجاع الرصيد (والمدة)، العمولة، والإلغاءات',
+                  darija: 'واش الصولد كيترجع وفشحال دالوقت، العمولة، والإلغاءات',
+                  fr: 'Remboursement du solde, commission et annulations',
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TermsAndRulesScreen(
+                    role: UserRole.restaurant,
+                    commissionPercent:
+                        state.platformSettings.commissionPercent,
+                    minDeliveryFee: state.platformSettings.minDeliveryFee,
+                    lowBalanceAlert: state.platformSettings.minActiveBalance,
+                    minTopUpAmount: state.platformSettings.minTopUpAmount,
+                    maxCancellations:
+                        state.platformSettings.maxRestaurantCancellations,
+                    supportWhatsApp: state.platformSettings.supportWhatsApp,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
               leading: const Icon(Icons.history_rounded, color: AppTheme.info),
               title: const Text(
                 'سجل الطلبات المرجعي',

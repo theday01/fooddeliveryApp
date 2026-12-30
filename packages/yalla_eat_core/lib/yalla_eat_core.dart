@@ -53,3 +53,4 @@ export 'src/widgets/google_sign_in_button.dart';
 export 'src/widgets/usage_guide_dialog.dart';
 export 'src/widgets/cancel_order_dialog.dart';
 export 'src/widgets/language_picker_screen.dart';
+export 'src/widgets/terms_rules_screen.dart';
