@@ -154,7 +154,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 16),
-                      const Center(
+                      Center(
                         child: BrandLogo(
                           size: 58,
                           showSubtitle: true,

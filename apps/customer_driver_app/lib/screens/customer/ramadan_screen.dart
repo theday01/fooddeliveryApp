@@ -38,7 +38,7 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
   // Interactive Tasbih / Misbaha (سبحة) state
   int _tasbihCount = 0;
   int _dhikrIndex = 0;
-  static const _adhkar = [
+  static List<String> get _adhkar => [
     AppStrings.tr('سبحان الله'),
     AppStrings.tr('الحمد لله'),
     AppStrings.tr('الله أكبر'),
@@ -46,7 +46,7 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
     AppStrings.tr('أستغفر الله'),
   ];
 
-  static const _filters = [
+  static List<(String, String)> get _filters => [
     (AppStrings.tr('الكل'), '✨'),
     (AppStrings.tr('وجبات رمضان'), '🌙'),
     (AppStrings.tr('فطور'), '🍽️'),

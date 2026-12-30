@@ -36,7 +36,7 @@ class OrderStatusStepper extends StatelessWidget {
     }
 
     final current = status.stepIndex;
-    const steps = [
+    final steps = [
       (icon: Icons.receipt_long_rounded, label: AppStrings.tr('استلام')),
       (icon: Icons.restaurant_rounded, label: AppStrings.tr('تحضير')),
       (icon: Icons.inventory_2_rounded, label: AppStrings.tr('جاهز')),

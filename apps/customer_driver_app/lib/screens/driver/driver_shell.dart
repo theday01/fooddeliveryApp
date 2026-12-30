@@ -19,7 +19,7 @@ class DriverShell extends StatefulWidget {
     BuildContext context, {
     bool onlyFirstTime = false,
   }) {
-    const items = [
+    final items = [
       GuideTipItem(
         icon: Icons.radio_button_checked_rounded,
         title: AppStrings.tr('فعّل وضع الاتصال وحدد نطاقك'),
