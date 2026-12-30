@@ -5,7 +5,7 @@ import '../config/app_theme.dart';
 import '../services/error_translator.dart';
 import '../services/locale_controller.dart';
 
-/// Real Supabase OAuth buttons (Google + Apple) with deep-link callback
+/// Real Supabase Google OAuth button with deep-link callback
 /// `io.yallaeat.app://login-callback/`.
 class SocialAuthButtons extends StatefulWidget {
   const SocialAuthButtons({
@@ -105,35 +105,6 @@ class _SocialAuthButtonsState extends State<SocialAuthButtons> {
               ar: 'المتابعة باستخدام Google',
               darija: 'كمّل بـ Google',
               fr: 'Continuer avec Google',
-            ),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.white,
-            backgroundColor: const Color(0xFF141414),
-            side: const BorderSide(color: Color(0xFF2B2B2B), width: 1.2),
-            minimumSize: const Size(double.infinity, 50),
-          ),
-          onPressed:
-              busy ? null : () => _signInOAuth(OAuthProvider.apple, 'Apple'),
-          icon: _loadingProvider == 'Apple'
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.apple_rounded, size: 22, color: Colors.white),
-          label: Text(
-            AppStrings.pick(
-              ar: 'المتابعة باستخدام Apple',
-              darija: 'كمّل بـ Apple',
-              fr: 'Continuer avec Apple',
             ),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),

@@ -321,7 +321,7 @@ class RestaurantState extends ChangeNotifier {
     String notes = '',
   }) async {
     if (restaurant == null) {
-      throw StateError('يرجى إعداد بيانات المطعم أولاً.');
+      throw StateError(AppStrings.tr('يرجى إعداد بيانات المطعم أولاً.'));
     }
     final req = await _backend.submitTopUpRequest(
       restaurantId: restaurant!.id,

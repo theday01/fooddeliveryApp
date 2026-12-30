@@ -79,22 +79,22 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'إضافة صور الوجبة',
+              Text(
+                AppStrings.tr('إضافة صور الوجبة'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.camera_alt_rounded,
                     color: AppTheme.primary),
-                title: const Text('تصوير الوجبة بالكاميرا',
+                title: Text(AppStrings.tr('تصوير الوجبة بالكاميرا'),
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(ctx, 'camera'),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library_rounded,
                     color: AppTheme.info),
-                title: const Text('اختيار صور متعددة من المعرض (الغالوري)',
+                title: Text(AppStrings.tr('اختيار صور متعددة من المعرض (الغالوري)'),
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(ctx, 'gallery'),
               ),
@@ -138,7 +138,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
   }
 
   Future<void> _openGlobalCatalogPicker() async {
-    String selectedGroup = 'الكل';
+    String selectedGroup = AppStrings.tr('الكل');
     String search = '';
     final chosen = await showModalBottomSheet<MealCatalogEntry>(
       context: context,
@@ -148,9 +148,9 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModal) {
-          final groups = ['الكل', ...GlobalMealCatalog.groups];
+          final groups = [AppStrings.tr('الكل'), ...GlobalMealCatalog.groups];
           final filtered = GlobalMealCatalog.entries.where((e) {
-            if (selectedGroup != 'الكل' && e.group != selectedGroup) {
+            if (selectedGroup != AppStrings.tr('الكل') && e.group != selectedGroup) {
               return false;
             }
             if (search.isNotEmpty) {
@@ -178,10 +178,10 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
                   child: Text(
-                    'كاتالوغ الوجبات العالمية الجاهز',
+                    AppStrings.tr('كاتالوغ الوجبات العالمية الجاهز'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -189,8 +189,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: TextField(
                     onChanged: (v) => setModal(() => search = v.trim()),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث: برجر، سوشي، بانيني، طاجين، حريرة...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.tr('ابحث: برجر، سوشي، بانيني، طاجين، حريرة...'),
                       prefixIcon: Icon(Icons.search_rounded),
                     ),
                   ),
@@ -228,7 +228,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          '${entry.group} • ${entry.keywords.take(3).join('، ')}',
+                          '${entry.group} • ${entry.keywords.take(3).join(AppStrings.tr('، '))}',
                           style: const TextStyle(fontSize: 11.5),
                         ),
                         trailing: const Icon(
@@ -259,7 +259,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     final raw = _keywordCtrl.text.trim();
     if (raw.isEmpty) return;
     final parts = raw
-        .split(RegExp(r'[,،]'))
+        .split(RegExp(AppStrings.tr('[,،]')))
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty);
     setState(() {
@@ -276,7 +276,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
     final state = context.read<RestaurantState>();
     if (state.restaurant == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إعداد بيانات المطعم أولاً')),
+        SnackBar(content: Text(AppStrings.tr('يرجى إعداد بيانات المطعم أولاً'))),
       );
       return;
     }
@@ -321,8 +321,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         SnackBar(
           content: Text(
             widget.existingMeal == null
-                ? 'تمت إضافة الوجبة (${allUrls.length} صور) وستظهر فوراً للزبناء!'
-                : 'تم تحديث الوجبة بنجاح.',
+                ? AppStrings.tr('تمت إضافة الوجبة ({0} صور) وستظهر فوراً للزبناء!', [allUrls.length])
+                : AppStrings.tr('تم تحديث الوجبة بنجاح.'),
           ),
         ),
       );
@@ -349,7 +349,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
         children: [
           Scaffold(
             appBar: AppBar(
-              title: Text(isEdit ? 'تعديل الوجبة' : 'إضافة وجبة جديدة'),
+              title: Text(isEdit ? AppStrings.tr('تعديل الوجبة') : AppStrings.tr('إضافة وجبة جديدة')),
             ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -363,14 +363,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'صور الوجبة ($totalPhotos)',
+                    AppStrings.tr('صور الوجبة ({0})', [totalPhotos]),
                     style: const TextStyle(
                         fontWeight: FontWeight.w800, fontSize: 15),
                   ),
                   TextButton.icon(
                     onPressed: _pickMultipleImages,
                     icon: const Icon(Icons.add_photo_alternate_rounded),
-                    label: const Text('إضافة صور متعددة'),
+                    label: Text(AppStrings.tr('إضافة صور متعددة')),
                   ),
                 ],
               ),
@@ -385,14 +385,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: AppTheme.borderColor(context)),
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.add_a_photo_rounded,
                             size: 38, color: AppTheme.primary),
                         SizedBox(height: 8),
                         Text(
-                          'اضغط لاختيار صورة واحدة أو عدة صور للوجبة',
+                          AppStrings.tr('اضغط لاختيار صورة واحدة أو عدة صور للوجبة'),
                           style: TextStyle(
                             color: AppTheme.primary,
                             fontWeight: FontWeight.w700,
@@ -460,8 +460,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                   Expanded(
                     child: TextField(
                       controller: _imageUrlCtrl,
-                      decoration: const InputDecoration(
-                        hintText: 'أو أضف رابط صورة مباشر...',
+                      decoration: InputDecoration(
+                        hintText: AppStrings.tr('أو أضف رابط صورة مباشر...'),
                         prefixIcon: Icon(Icons.link_rounded),
                       ),
                     ),
@@ -481,47 +481,47 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'اسم الوجبة',
+                  Text(
+                    AppStrings.tr('اسم الوجبة'),
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
                   ),
                   TextButton.icon(
                     onPressed: _openGlobalCatalogPicker,
                     icon: const Icon(Icons.menu_book_rounded, size: 18),
-                    label: const Text('اختيار من الكاتالوغ الجاهز'),
+                    label: Text(AppStrings.tr('اختيار من الكاتالوغ الجاهز')),
                   ),
                 ],
               ),
               const SizedBox(height: 4),
               TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الوجبة',
+                decoration: InputDecoration(
+                  labelText: AppStrings.tr('اسم الوجبة'),
                   prefixIcon: Icon(Icons.fastfood_outlined),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'يرجى إدخال اسم الوجبة'
+                    ? AppStrings.tr('يرجى إدخال اسم الوجبة')
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _descCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'وصف الوجبة ومكوناتها',
+                decoration: InputDecoration(
+                  labelText: AppStrings.tr('وصف الوجبة ومكوناتها'),
                   prefixIcon: Icon(Icons.description_outlined),
                 ),
               ),
               const SizedBox(height: 14),
 
               // Multi-language & multi-dialect Search Keywords
-              const Text(
-                'كلمات البحث بكل اللغات واللهجات',
+              Text(
+                AppStrings.tr('كلمات البحث بكل اللغات واللهجات'),
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
               ),
               const SizedBox(height: 4),
               Text(
-                'مثال: بيتزا، بيزا، pizza، فرماج، fromage، cheese (افصل بينها بفاصلة)',
+                AppStrings.tr('مثال: بيتزا، بيزا، pizza، فرماج، fromage، cheese (افصل بينها بفاصلة)'),
                 style: TextStyle(
                     fontSize: 11.5, color: AppTheme.textSecondary(context)),
               ),
@@ -532,8 +532,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                     child: TextField(
                       controller: _keywordCtrl,
                       onSubmitted: (_) => _addKeyword(),
-                      decoration: const InputDecoration(
-                        hintText: 'أضف كلمات مفتاحية بالدارجة/الفرنسية/الإنجليزية...',
+                      decoration: InputDecoration(
+                        hintText: AppStrings.tr('أضف كلمات مفتاحية بالدارجة/الفرنسية/الإنجليزية...'),
                         prefixIcon: Icon(Icons.translate_rounded),
                       ),
                     ),
@@ -567,8 +567,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
               const SizedBox(height: 14),
               DropdownButtonFormField<String>(
                 value: _categoryId,
-                decoration: const InputDecoration(
-                  labelText: 'التصنيف',
+                decoration: InputDecoration(
+                  labelText: AppStrings.tr('التصنيف'),
                   prefixIcon: Icon(Icons.category_outlined),
                 ),
                 items: state.categories
@@ -577,10 +577,13 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                         value: c.id,
                         child: Row(
                           children: [
-                            Icon(mapCategoryIcon(c.iconName),
-                                size: 18, color: AppTheme.primary),
+                            CategoryIcon(
+                                iconName: c.iconName,
+                                categoryName: c.name,
+                                size: 18,
+                                color: AppTheme.primary),
                             const SizedBox(width: 8),
-                            Text(c.name),
+                            Text(AppStrings.tr(c.name)),
                           ],
                         ),
                       ),
@@ -596,13 +599,13 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                       controller: _priceCtrl,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(
-                        labelText: 'السعر (د.م)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.tr('السعر (د.م)'),
                         prefixIcon: Icon(Icons.payments_outlined),
                       ),
                       validator: (v) {
                         final val = double.tryParse((v ?? '').trim());
-                        if (val == null || val <= 0) return 'سعر غير صالح';
+                        if (val == null || val <= 0) return AppStrings.tr('سعر غير صالح');
                         return null;
                       },
                     ),
@@ -612,8 +615,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                     child: TextFormField(
                       controller: _discountCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'الخصم (%)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.tr('الخصم (%)'),
                         prefixIcon: Icon(Icons.percent_rounded),
                       ),
                     ),
@@ -624,8 +627,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
               TextFormField(
                 controller: _prepCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'مدة التحضير (دقيقة)',
+                decoration: InputDecoration(
+                  labelText: AppStrings.tr('مدة التحضير (دقيقة)'),
                   prefixIcon: Icon(Icons.timer_outlined),
                 ),
               ),
@@ -636,14 +639,14 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                     SwitchListTile(
                       value: _isAvailable,
                       onChanged: (v) => setState(() => _isAvailable = v),
-                      title: const Text('متاحة الآن للزبناء',
+                      title: Text(AppStrings.tr('متاحة الآن للزبناء'),
                           style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(
                       value: _isFeatured,
                       onChanged: (v) => setState(() => _isFeatured = v),
-                      title: const Text('تمييز الوجبة في العروض',
+                      title: Text(AppStrings.tr('تمييز الوجبة في العروض'),
                           style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                     const Divider(height: 1),
@@ -655,12 +658,12 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                         Icons.nights_stay_rounded,
                         color: Color(0xFFD97706),
                       ),
-                      title: const Text(
-                        'وجبة خاصة برمضان 🌙',
+                      title: Text(
+                        AppStrings.tr('وجبة خاصة برمضان 🌙'),
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      subtitle: const Text(
-                        'تظهر تلقائياً في ركن رمضان والطلب المسبق قبل دخول رمضان بليلة واحدة',
+                      subtitle: Text(
+                        AppStrings.tr('تظهر تلقائياً في ركن رمضان والطلب المسبق قبل دخول رمضان بليلة واحدة'),
                         style: TextStyle(fontSize: 11.5),
                       ),
                     ),
@@ -672,8 +675,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                 onPressed: _saving ? null : _save,
                 icon: const Icon(Icons.save_rounded),
                 label: Text(_saving
-                    ? 'جاري الحفظ ورفع الصور...'
-                    : (isEdit ? 'حفظ التعديلات' : 'نشر الوجبة للعموم')),
+                    ? AppStrings.tr('جاري الحفظ ورفع الصور...')
+                    : (isEdit ? AppStrings.tr('حفظ التعديلات') : AppStrings.tr('نشر الوجبة للعموم'))),
               ),
             ],
           ),
@@ -710,8 +713,8 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           const SizedBox(height: 16),
                           Text(
                             isEdit
-                                ? 'جاري تحديث الوجبة...'
-                                : 'جاري نشر الوجبة للعموم...',
+                                ? AppStrings.tr('جاري تحديث الوجبة...')
+                                : AppStrings.tr('جاري نشر الوجبة للعموم...'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 16,
@@ -720,7 +723,7 @@ class _AddEditMealScreenState extends State<AddEditMealScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'يتم ضغط الصور تلقائياً لتسريع الرفع وتقليل الحجم بأكثر من 80%...',
+                            AppStrings.tr('يتم ضغط الصور تلقائياً لتسريع الرفع وتقليل الحجم بأكثر من 80%...'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12.5,

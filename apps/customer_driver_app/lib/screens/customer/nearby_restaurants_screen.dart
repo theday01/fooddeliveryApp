@@ -85,12 +85,12 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المطاعم القريبة منك'),
+        title: Text(AppStrings.tr('المطاعم القريبة منك')),
         actions: [
           IconButton(
             onPressed: _scanning ? null : _startScan,
             icon: const Icon(Icons.radar_rounded),
-            tooltip: 'إعادة المسح',
+            tooltip: AppStrings.tr('إعادة المسح'),
           ),
         ],
       ),
@@ -149,14 +149,14 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'جاري البحث عن أقرب المطاعم إليك...',
+            Text(
+              AppStrings.tr('جاري البحث عن أقرب المطاعم إليك...'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
-              'نستخدم نظام GPS لمسح المطاعم المفتوحة في محيطك وترتيبها من الأقرب إليك.',
+              AppStrings.tr('نستخدم نظام GPS لمسح المطاعم المفتوحة في محيطك وترتيبها من الأقرب إليك.'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5,
@@ -184,13 +184,13 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
             ),
             title: Text(
               _isRealGps
-                  ? 'تم تحديد موقعك عبر GPS بدقة'
-                  : 'تم المسح حسب موقعك المحفوظ / الافتراضي',
+                  ? AppStrings.tr('تم تحديد موقعك عبر GPS بدقة')
+                  : AppStrings.tr('تم المسح حسب موقعك المحفوظ / الافتراضي'),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
             ),
             subtitle: Text(
               _statusNote ??
-                  'تم العثور على ${_results.length} مطاعم قريبة منك مرتبة بالأقرب.',
+                  AppStrings.tr('تم العثور على {0} مطاعم قريبة منك مرتبة بالأقرب.', [_results.length]),
               style: const TextStyle(fontSize: 12),
             ),
             trailing: IconButton(
@@ -212,8 +212,8 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
           zoom: 13.2,
         ),
         const SizedBox(height: 16),
-        const Text(
-          'أقرب المطاعم إليك الآن',
+        Text(
+          AppStrings.tr('أقرب المطاعم إليك الآن'),
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
@@ -277,8 +277,8 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
                                   color: AppTheme.softAccent(context),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'غير متاح حالياً',
+                                child: Text(
+                                  AppStrings.tr('غير متاح حالياً'),
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -330,7 +330,7 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
                                     color: AppTheme.textSecondary(context)),
                                 const SizedBox(width: 3),
                                 Text(
-                                  '~$eta د توصيل',
+                                  AppStrings.tr('~{0} د توصيل', [eta]),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.textSecondary(context),

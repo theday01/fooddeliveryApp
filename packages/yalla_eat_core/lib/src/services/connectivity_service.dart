@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
+import 'locale_controller.dart';
 
 class ConnectivityService extends ChangeNotifier {
   ConnectivityService() {
@@ -46,7 +47,7 @@ class ConnectivityService extends ChangeNotifier {
             Expanded(
               child: Text(
                 message ??
-                    'أنت غير متصل بالإنترنت. الاتصال ضروري لإتمام الطلب أو الحصول على التحديثات.',
+                    AppStrings.tr('أنت غير متصل بالإنترنت. الاتصال ضروري لإتمام الطلب أو الحصول على التحديثات.'),
               ),
             ),
           ],

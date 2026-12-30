@@ -38,14 +38,14 @@ class _WalletScreenState extends State<WalletScreen> {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم نسخ $label')),
+      SnackBar(content: Text(AppStrings.tr('تم نسخ {0}', [label]))),
     );
   }
 
   Future<void> _openWhatsApp(PlatformSettings settings, String restName) async {
     final phone = settings.supportWhatsApp.replaceAll(RegExp(r'[^0-9]'), '');
     final msg =
-        'السلام عليكم، أود تأكيد تحويل بنكي لتعبئة رصيد متجري "$restName" بمبلغ ${_amountCtrl.text.trim()} د.م عبر $_selectedBank.';
+        AppStrings.tr('السلام عليكم، أود تأكيد تحويل بنكي لتعبئة رصيد متجري "{0}" بمبلغ {1} د.م عبر {2}.', [restName, _amountCtrl.text.trim(), _selectedBank]);
     await CallService.openWhatsApp(context, phone, message: msg);
   }
 
@@ -61,22 +61,22 @@ class _WalletScreenState extends State<WalletScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'إرفاق وصل التحويل البنكي',
+              Text(
+                AppStrings.tr('إرفاق وصل التحويل البنكي'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.camera_alt_rounded,
                     color: AppTheme.primary),
-                title: const Text('تصوير المستند بالكاميرا',
+                title: Text(AppStrings.tr('تصوير المستند بالكاميرا'),
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(ctx, ImageSource.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library_rounded,
                     color: AppTheme.info),
-                title: const Text('الاختيار من المعرض (الغالوري)',
+                title: Text(AppStrings.tr('الاختيار من المعرض (الغالوري)'),
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 onTap: () => Navigator.pop(ctx, ImageSource.gallery),
               ),
@@ -112,7 +112,7 @@ class _WalletScreenState extends State<WalletScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'أقل مبلغ لتعبئة الرصيد هو ${AppConfig.formatPrice(minTopUp)}.',
+            AppStrings.tr('أقل مبلغ لتعبئة الرصيد هو {0}.', [AppConfig.formatPrice(minTopUp)]),
           ),
         ),
       );
@@ -121,9 +121,9 @@ class _WalletScreenState extends State<WalletScreen> {
 
     if (_receiptBytes == null || _receiptName == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'إرفاق صورة وصل التحويل البنكي إجباري لإتمام الطلب (تصوير أو من المعرض).',
+            AppStrings.tr('إرفاق صورة وصل التحويل البنكي إجباري لإتمام الطلب (تصوير أو من المعرض).'),
           ),
         ),
       );
@@ -152,9 +152,9 @@ class _WalletScreenState extends State<WalletScreen> {
         _historyTab = 0;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'تم إرسال طلب تعبئة الرصيد بنجاح، وسيتم مراجعته وإضافة المبلغ قريباً.',
+            AppStrings.tr('تم إرسال طلب تعبئة الرصيد بنجاح، وسيتم مراجعته وإضافة المبلغ قريباً.'),
           ),
         ),
       );
@@ -196,12 +196,12 @@ class _WalletScreenState extends State<WalletScreen> {
           IconButton(
             onPressed: () => PartnerShell.showUsageGuide(context),
             icon: const Icon(Icons.help_outline_rounded),
-            tooltip: 'دليل الاستخدام والرصيد',
+            tooltip: AppStrings.tr('دليل الاستخدام والرصيد'),
           ),
           IconButton(
             onPressed: state.refreshWallet,
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'تحديث الرصيد',
+            tooltip: AppStrings.tr('تحديث الرصيد'),
           ),
         ],
       ),
@@ -242,8 +242,8 @@ class _WalletScreenState extends State<WalletScreen> {
                         size: 24,
                       ),
                       const SizedBox(width: 8),
-                      const Text(
-                        'رصيد متجرك الحالي',
+                      Text(
+                        AppStrings.tr('رصيد متجرك الحالي'),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -262,8 +262,8 @@ class _WalletScreenState extends State<WalletScreen> {
                         ),
                         child: Text(
                           state.isInFreeTrial
-                              ? 'فترة مجانية (${state.trialDaysLeft} يوم)'
-                              : (needsTopUp ? 'موقوف مؤقتاً' : 'نشط للطلبات'),
+                              ? AppStrings.tr('فترة مجانية ({0} يوم)', [state.trialDaysLeft])
+                              : (needsTopUp ? AppStrings.tr('موقوف مؤقتاً') : AppStrings.tr('نشط للطلبات')),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11.5,
@@ -284,7 +284,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'العمولة: ${settings.commissionPercent.toStringAsFixed(0)}% على الوجبات فقط (التوصيل كامل للسائق، أقل ثمن ${settings.minDeliveryFee.toStringAsFixed(0)} د.م) • تنبيه الرصيد عند ${AppConfig.formatPrice(minActive)}',
+                    AppStrings.tr('العمولة: {0}% على الوجبات فقط (التوصيل كامل للسائق، أقل ثمن {1} د.م) • تنبيه الرصيد عند {2}', [settings.commissionPercent.toStringAsFixed(0), settings.minDeliveryFee.toStringAsFixed(0), AppConfig.formatPrice(minActive)]),
                     style: TextStyle(
                       color: Colors.white.withAlpha(230),
                       fontSize: 12,
@@ -329,7 +329,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'وصل رصيدك إلى ${AppConfig.formatPrice(minActive)} أو أقل! لن يمكنك قبول أي طلب جديد إذا كان رصيدك أقل من عمولته (${settings.commissionPercent.toStringAsFixed(0)}% من ثمن الوجبات). لا يزال بإمكانك إضافة وتعديل الوجبات بشكل طبيعي. أقل مبلغ للتعبئة هو ${AppConfig.formatPrice(minTopUp)}.',
+                            AppStrings.tr('وصل رصيدك إلى {0} أو أقل! لن يمكنك قبول أي طلب جديد إذا كان رصيدك أقل من عمولته ({1}% من ثمن الوجبات). لا يزال بإمكانك إضافة وتعديل الوجبات بشكل طبيعي. أقل مبلغ للتعبئة هو {2}.', [AppConfig.formatPrice(minActive), settings.commissionPercent.toStringAsFixed(0), AppConfig.formatPrice(minTopUp)]),
                             style: TextStyle(
                               fontSize: 12.5,
                               height: 1.5,
@@ -364,9 +364,9 @@ class _WalletScreenState extends State<WalletScreen> {
                         children: [
                           Row(
                             children: [
-                              const Flexible(
+                              Flexible(
                                 child: Text(
-                                  'الدفع الإلكتروني عبر بوابات الدفع',
+                                  AppStrings.tr('الدفع الإلكتروني عبر بوابات الدفع'),
                                   style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13.5,
@@ -384,8 +384,8 @@ class _WalletScreenState extends State<WalletScreen> {
                                   color: AppTheme.info,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Text(
-                                  'قريباً',
+                                child: Text(
+                                  AppStrings.tr('قريباً'),
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 10.5,
@@ -397,7 +397,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'حالياً يتم شحن الرصيد يدوياً عبر التحويل البنكي للبنوك المغربية، وسيتوفر الدفع الإلكتروني عبر بوابات الدفع قريباً إن شاء الله.',
+                            AppStrings.tr('حالياً يتم شحن الرصيد يدوياً عبر التحويل البنكي للبنوك المغربية، وسيتوفر الدفع الإلكتروني عبر بوابات الدفع قريباً إن شاء الله.'),
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.textSecondary(context),
@@ -419,7 +419,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(
                           Icons.account_balance_rounded,
@@ -427,7 +427,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         ),
                         SizedBox(width: 8),
                         Text(
-                          'معلومات التحويل البنكي (المغرب)',
+                          AppStrings.tr('معلومات التحويل البنكي (المغرب)'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -437,45 +437,45 @@ class _WalletScreenState extends State<WalletScreen> {
                     ),
                     const SizedBox(height: 12),
                     _InfoCopyRow(
-                      label: 'اسم صاحب الحساب',
+                      label: AppStrings.tr('اسم صاحب الحساب'),
                       value: settings.bankAccountHolder,
                       onCopy: () => _copyText(
                         settings.bankAccountHolder,
-                        'اسم صاحب الحساب',
+                        AppStrings.tr('اسم صاحب الحساب'),
                       ),
                     ),
                     const SizedBox(height: 8),
                     _InfoCopyRow(
-                      label: 'البنك',
+                      label: AppStrings.tr('البنك'),
                       value: settings.bankName,
-                      onCopy: () => _copyText(settings.bankName, 'اسم البنك'),
+                      onCopy: () => _copyText(settings.bankName, AppStrings.tr('اسم البنك')),
                     ),
                     const SizedBox(height: 8),
                     _InfoCopyRow(
-                      label: 'رقم الحساب',
+                      label: AppStrings.tr('رقم الحساب'),
                       value: settings.bankAccountNumber,
                       onCopy: () => _copyText(
                         settings.bankAccountNumber,
-                        'رقم الحساب',
+                        AppStrings.tr('رقم الحساب'),
                       ),
                     ),
                     const SizedBox(height: 8),
                     _InfoCopyRow(
-                      label: 'بيان التعريف البنكي (RIB)',
+                      label: AppStrings.tr('بيان التعريف البنكي (RIB)'),
                       value: settings.bankRib,
-                      onCopy: () => _copyText(settings.bankRib, 'رقم RIB'),
+                      onCopy: () => _copyText(settings.bankRib, AppStrings.tr('رقم RIB')),
                     ),
                     const SizedBox(height: 8),
                     _InfoCopyRow(
                       label: 'IBAN',
                       value: settings.bankIban,
-                      onCopy: () => _copyText(settings.bankIban, 'رمز IBAN'),
+                      onCopy: () => _copyText(settings.bankIban, AppStrings.tr('رمز IBAN')),
                     ),
                     const SizedBox(height: 8),
                     _InfoCopyRow(
-                      label: 'رمز SWIFT',
+                      label: AppStrings.tr('رمز SWIFT'),
                       value: settings.bankSwift,
-                      onCopy: () => _copyText(settings.bankSwift, 'رمز SWIFT'),
+                      onCopy: () => _copyText(settings.bankSwift, AppStrings.tr('رمز SWIFT')),
                     ),
                     const SizedBox(height: 14),
                     // QR Code card for fast CIH / Moroccan bank transfer
@@ -491,7 +491,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       ),
                       child: Column(
                         children: [
-                          const Row(
+                          Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
@@ -501,7 +501,7 @@ class _WalletScreenState extends State<WalletScreen> {
                               ),
                               SizedBox(width: 6),
                               Text(
-                                'امسح رمز QR للتحويل السريع',
+                                AppStrings.tr('امسح رمز QR للتحويل السريع'),
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w800,
@@ -521,8 +521,8 @@ class _WalletScreenState extends State<WalletScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'بعد التحويل، أرفق الوصل بالأسفل أو أرسله عبر واتساب للتأكيد السريع.',
+                          Text(
+                            AppStrings.tr('بعد التحويل، أرفق الوصل بالأسفل أو أرسله عبر واتساب للتأكيد السريع.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 11.5,
@@ -535,7 +535,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'يمكنك التحويل من جميع البنوك المغربية:',
+                      AppStrings.tr('يمكنك التحويل من جميع البنوك المغربية:'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -582,8 +582,8 @@ class _WalletScreenState extends State<WalletScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'إرسال طلب تعبئة الرصيد',
+                    Text(
+                      AppStrings.tr('إرسال طلب تعبئة الرصيد'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -591,7 +591,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'بعد إتمام التحويل البنكي، أدخل البيانات وأرفق صورة الوصل ليتم تفعيل رصيدك.',
+                      AppStrings.tr('بعد إتمام التحويل البنكي، أدخل البيانات وأرفق صورة الوصل ليتم تفعيل رصيدك.'),
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textSecondary(context),
@@ -600,13 +600,14 @@ class _WalletScreenState extends State<WalletScreen> {
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
                       value: _selectedBank,
-                      decoration: const InputDecoration(
-                        labelText: 'البنك الذي تم التحويل منه',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.tr('البنك الذي تم التحويل منه'),
                         prefixIcon: Icon(Icons.account_balance_outlined),
                       ),
                       items: AppConfig.moroccanBanks
                           .map(
-                            (b) => DropdownMenuItem(value: b, child: Text(b)),
+                            (b) => DropdownMenuItem(
+                                value: b, child: Text(AppStrings.tr(b))),
                           )
                           .toList(),
                       onChanged: (v) {
@@ -620,7 +621,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText:
-                            'المبلغ (${AppConfig.currency}) - أقل مبلغ ${AppConfig.formatPrice(minTopUp)}',
+                            AppStrings.tr('المبلغ ({0}) - أقل مبلغ {1}', [AppConfig.currency, AppConfig.formatPrice(minTopUp)]),
                         prefixIcon: const Icon(Icons.payments_outlined),
                       ),
                     ),
@@ -630,7 +631,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       children: [100, 200, 500, 1000]
                           .map(
                             (amt) => ChoiceChip(
-                              label: Text('$amt د.م'),
+                              label: Text(AppStrings.tr('{0} د.م', [amt])),
                               selected: _amountCtrl.text.trim() == '$amt',
                               onSelected: (_) {
                                 setState(() => _amountCtrl.text = '$amt');
@@ -642,8 +643,8 @@ class _WalletScreenState extends State<WalletScreen> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: _refCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'رقم العملية أو المرجع (اختياري)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.tr('رقم العملية أو المرجع (اختياري)'),
                         prefixIcon: Icon(Icons.tag_rounded),
                       ),
                     ),
@@ -651,8 +652,8 @@ class _WalletScreenState extends State<WalletScreen> {
                     TextField(
                       controller: _notesCtrl,
                       maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'ملاحظات إضافية (اختياري)',
+                      decoration: InputDecoration(
+                        labelText: AppStrings.tr('ملاحظات إضافية (اختياري)'),
                         prefixIcon: Icon(Icons.note_alt_outlined),
                       ),
                     ),
@@ -691,8 +692,8 @@ class _WalletScreenState extends State<WalletScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          'تم إرفاق صورة الوصل',
+                                        Text(
+                                          AppStrings.tr('تم إرفاق صورة الوصل'),
                                           style: TextStyle(
                                             fontWeight: FontWeight.w800,
                                             color: AppTheme.success,
@@ -729,7 +730,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'إرفاق صورة وصل التحويل (إجباري — كاميرا أو معرض)',
+                                    AppStrings.tr('إرفاق صورة وصل التحويل (إجباري — كاميرا أو معرض)'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                       color: AppTheme.textPrimary(context),
@@ -754,22 +755,22 @@ class _WalletScreenState extends State<WalletScreen> {
                           : const Icon(Icons.send_rounded),
                       label: Text(
                         _submitting
-                            ? 'جاري إرسال الطلب...'
-                            : 'إرسال طلب تعبئة الرصيد',
+                            ? AppStrings.tr('جاري إرسال الطلب...')
+                            : AppStrings.tr('إرسال طلب تعبئة الرصيد'),
                       ),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: () => _openWhatsApp(
                         settings,
-                        rest?.name ?? 'مطعمي',
+                        rest?.name ?? AppStrings.tr('مطعمي'),
                       ),
                       icon: const Icon(
                         Icons.chat_rounded,
                         color: AppTheme.success,
                       ),
-                      label: const Text(
-                        'إرسال الوصل أو الاستفسار عبر واتساب',
+                      label: Text(
+                        AppStrings.tr('إرسال الوصل أو الاستفسار عبر واتساب'),
                         style: TextStyle(color: AppTheme.success),
                       ),
                     ),
@@ -786,7 +787,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   child: ChoiceChip(
                     label: Center(
                       child: Text(
-                        'طلبات التعبئة (${state.topUpRequests.length})',
+                        AppStrings.tr('طلبات التعبئة ({0})', [state.topUpRequests.length]),
                       ),
                     ),
                     selected: _historyTab == 0,
@@ -798,7 +799,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   child: ChoiceChip(
                     label: Center(
                       child: Text(
-                        'سجل الرصيد (${state.walletTransactions.length})',
+                        AppStrings.tr('سجل الرصيد ({0})', [state.walletTransactions.length]),
                       ),
                     ),
                     selected: _historyTab == 1,
@@ -811,10 +812,10 @@ class _WalletScreenState extends State<WalletScreen> {
 
             if (_historyTab == 0)
               if (state.topUpRequests.isEmpty)
-                const EmptyStateView(
+                EmptyStateView(
                   icon: Icons.receipt_long_outlined,
-                  title: 'لا توجد طلبات تعبئة بعد',
-                  subtitle: 'ستظهر طلبات التعبئة وحالة مراجعتها هنا.',
+                  title: AppStrings.tr('لا توجد طلبات تعبئة بعد'),
+                  subtitle: AppStrings.tr('ستظهر طلبات التعبئة وحالة مراجعتها هنا.'),
                 )
               else
                 ...state.topUpRequests.map((req) {
@@ -863,7 +864,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    req.status.arabicLabel,
+                                    req.status.localizedLabel,
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
@@ -877,7 +878,7 @@ class _WalletScreenState extends State<WalletScreen> {
                             Text(
                               req.bankName +
                                   (req.transferReference.isNotEmpty
-                                      ? ' • مرجع: ${req.transferReference}'
+                                      ? AppStrings.tr(' • مرجع: {0}', [req.transferReference])
                                       : ''),
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -896,7 +897,7 @@ class _WalletScreenState extends State<WalletScreen> {
                             if (req.adminNote.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Text(
-                                'ملاحظة الإدارة: ${req.adminNote}',
+                                AppStrings.tr('ملاحظة الإدارة: {0}', [req.adminNote]),
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.accent,
@@ -911,10 +912,10 @@ class _WalletScreenState extends State<WalletScreen> {
                   );
                 })
             else if (state.walletTransactions.isEmpty)
-              const EmptyStateView(
+              EmptyStateView(
                 icon: Icons.history_rounded,
-                title: 'لا توجد حركات رصيد بعد',
-                subtitle: 'ستظهر هنا جميع عمليات التعبئة وخصومات عمولة الطلبات.',
+                title: AppStrings.tr('لا توجد حركات رصيد بعد'),
+                subtitle: AppStrings.tr('ستظهر هنا جميع عمليات التعبئة وخصومات عمولة الطلبات.'),
               )
             else
               ...state.walletTransactions.map(
@@ -956,7 +957,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                       Text(
                                         tx.description.isNotEmpty
                                             ? tx.description
-                                            : tx.type.arabicLabel,
+                                            : tx.type.localizedLabel,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w700,
                                           fontSize: 13.5,
@@ -964,7 +965,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${_formatDate(tx.createdAt)} • الرصيد بعدها: ${AppConfig.formatPrice(tx.balanceAfter)}',
+                                        AppStrings.tr('{0} • الرصيد بعدها: {1}', [_formatDate(tx.createdAt), AppConfig.formatPrice(tx.balanceAfter)]),
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           color:
@@ -1003,7 +1004,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                   children: [
                                     if (tx.orderNumber.isNotEmpty)
                                       Text(
-                                        'رقم الطلب: ${tx.orderNumber}',
+                                        AppStrings.tr('رقم الطلب: {0}', [tx.orderNumber]),
                                         style: const TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
@@ -1011,14 +1012,14 @@ class _WalletScreenState extends State<WalletScreen> {
                                       ),
                                     if (tx.orderSubtotal != null)
                                       Text(
-                                        'ثمن الوجبات: ${AppConfig.formatPrice(tx.orderSubtotal!)}',
+                                        AppStrings.tr('ثمن الوجبات: {0}', [AppConfig.formatPrice(tx.orderSubtotal!)]),
                                         style: const TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     Text(
-                                      'العمولة ($rateLabel): ${AppConfig.formatPrice(tx.amount.abs())}',
+                                      AppStrings.tr('العمولة ({0}): {1}', [rateLabel, AppConfig.formatPrice(tx.amount.abs())]),
                                       style: const TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w800,
@@ -1094,7 +1095,7 @@ class _InfoCopyRow extends StatelessWidget {
               size: 19,
               color: AppTheme.primary,
             ),
-            tooltip: 'نسخ',
+            tooltip: AppStrings.tr('نسخ'),
           ),
         ],
       ),

@@ -47,7 +47,7 @@ class _CustomerOrderHistoryScreenState
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل الطلبات الكامل')),
+      appBar: AppBar(title: Text(AppStrings.tr('سجل الطلبات الكامل'))),
       body: Column(
         children: [
           Padding(
@@ -56,8 +56,8 @@ class _CustomerOrderHistoryScreenState
               children: [
                 TextField(
                   onChanged: (v) => setState(() => _query = v.trim()),
-                  decoration: const InputDecoration(
-                    hintText: 'ابحث برقم الطلب أو اسم المطعم أو الوجبة...',
+                  decoration: InputDecoration(
+                    hintText: AppStrings.tr('ابحث برقم الطلب أو اسم المطعم أو الوجبة...'),
                     prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),
@@ -66,11 +66,11 @@ class _CustomerOrderHistoryScreenState
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final f in const [
-                        ('all', 'الكل'),
-                        ('delivered', 'مكتملة'),
-                        ('cancelled', 'ملغاة'),
-                        ('disputed', 'اعتراضات'),
+                      for (final f in [
+                        ('all', AppStrings.tr('الكل')),
+                        ('delivered', AppStrings.tr('مكتملة')),
+                        ('cancelled', AppStrings.tr('ملغاة')),
+                        ('disputed', AppStrings.tr('اعتراضات')),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
@@ -88,10 +88,10 @@ class _CustomerOrderHistoryScreenState
           ),
           Expanded(
             child: orders.isEmpty
-                ? const EmptyStateView(
+                ? EmptyStateView(
                     icon: Icons.history_rounded,
-                    title: 'لا توجد طلبات مطابقة',
-                    subtitle: 'ستظهر جميع طلباتك السابقة وتفاصيلها الكاملة هنا.',
+                    title: AppStrings.tr('لا توجد طلبات مطابقة'),
+                    subtitle: AppStrings.tr('ستظهر جميع طلباتك السابقة وتفاصيلها الكاملة هنا.'),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -109,7 +109,7 @@ class _CustomerOrderHistoryScreenState
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      o.restaurantName ?? 'مطعم',
+                                      o.restaurantName ?? AppStrings.tr('مطعم'),
                                       style: const TextStyle(
                                         fontSize: 15.5,
                                         fontWeight: FontWeight.w900,
@@ -131,7 +131,7 @@ class _CustomerOrderHistoryScreenState
                                   o.preorderSlot.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  '🌙 طلب مسبق: ${o.preorderSlot}',
+                                  AppStrings.tr('🌙 طلب مسبق: {0}', [o.preorderSlot]),
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -148,7 +148,7 @@ class _CustomerOrderHistoryScreenState
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'العنوان: ${o.deliveryAddress}',
+                                AppStrings.tr('العنوان: {0}', [o.deliveryAddress]),
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.textSecondary(context),
@@ -158,7 +158,7 @@ class _CustomerOrderHistoryScreenState
                                   o.cancellationReason.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  'سبب الإلغاء: ${o.cancellationReason}',
+                                  AppStrings.tr('سبب الإلغاء: {0}', [o.cancellationReason]),
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.accent,
@@ -169,7 +169,7 @@ class _CustomerOrderHistoryScreenState
                               if (o.isDisputed) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  'اعتراض: ${o.disputeReason}',
+                                  AppStrings.tr('اعتراض: {0}', [o.disputeReason]),
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.accent,
@@ -196,7 +196,7 @@ class _CustomerOrderHistoryScreenState
                                             OrderTrackingScreen(orderId: o.id),
                                       ),
                                     ),
-                                    child: const Text('التفاصيل'),
+                                    child: Text(AppStrings.tr('التفاصيل')),
                                   ),
                                   const SizedBox(width: 6),
                                   ElevatedButton.icon(
@@ -213,7 +213,7 @@ class _CustomerOrderHistoryScreenState
                                             .showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              'تمت إعادة إضافة $cnt وجبات إلى السلة!',
+                                              AppStrings.tr('تمت إعادة إضافة {0} وجبات إلى السلة!', [cnt]),
                                             ),
                                           ),
                                         );
@@ -238,7 +238,7 @@ class _CustomerOrderHistoryScreenState
                                       Icons.replay_rounded,
                                       size: 18,
                                     ),
-                                    label: const Text('إعادة الطلب'),
+                                    label: Text(AppStrings.tr('إعادة الطلب')),
                                   ),
                                 ],
                               ),

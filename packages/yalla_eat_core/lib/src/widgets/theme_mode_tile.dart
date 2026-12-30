@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../services/theme_controller.dart';
+import '../services/locale_controller.dart';
 
 class ThemeModeSettingsCard extends StatelessWidget {
   const ThemeModeSettingsCard({super.key});
@@ -18,12 +19,12 @@ class ThemeModeSettingsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(Icons.brightness_6_rounded, color: AppTheme.primary),
                     SizedBox(width: 8),
                     Text(
-                      'مظهر التطبيق (ليلي / نهاري)',
+                      AppStrings.tr('مظهر التطبيق (ليلي / نهاري)'),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14.5,
@@ -33,21 +34,21 @@ class ThemeModeSettingsCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 SegmentedButton<ThemeMode>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: ThemeMode.system,
                       icon: Icon(Icons.phone_android_rounded, size: 17),
-                      label: Text('حسب الجهاز'),
+                      label: Text(AppStrings.tr('حسب الجهاز')),
                     ),
                     ButtonSegment(
                       value: ThemeMode.light,
                       icon: Icon(Icons.light_mode_rounded, size: 17),
-                      label: Text('نهاري'),
+                      label: Text(AppStrings.tr('نهاري')),
                     ),
                     ButtonSegment(
                       value: ThemeMode.dark,
                       icon: Icon(Icons.dark_mode_rounded, size: 17),
-                      label: Text('ليلي'),
+                      label: Text(AppStrings.tr('ليلي')),
                     ),
                   ],
                   selected: {mode},

@@ -1,3 +1,4 @@
+import '../services/locale_controller.dart';
 import 'order_item.dart';
 import 'user_profile.dart';
 
@@ -61,23 +62,23 @@ enum OrderStatus {
   String get arabicLabel {
     switch (this) {
       case OrderStatus.pending:
-        return 'بانتظار المطعم';
+        return AppStrings.tr('بانتظار المطعم');
       case OrderStatus.confirmed:
-        return 'تم قبول الطلب';
+        return AppStrings.tr('تم قبول الطلب');
       case OrderStatus.preparing:
-        return 'جاري التحضير';
+        return AppStrings.tr('جاري التحضير');
       case OrderStatus.readyForPickup:
-        return 'جاهز للسائق';
+        return AppStrings.tr('جاهز للسائق');
       case OrderStatus.assigned:
-        return 'تم تعيين سائق';
+        return AppStrings.tr('تم تعيين سائق');
       case OrderStatus.onTheWay:
-        return 'في الطريق إليك';
+        return AppStrings.tr('في الطريق إليك');
       case OrderStatus.arrived:
-        return 'وصل السائق';
+        return AppStrings.tr('وصل السائق');
       case OrderStatus.delivered:
-        return 'تم التسليم';
+        return AppStrings.tr('تم التسليم');
       case OrderStatus.cancelled:
-        return 'ملغى';
+        return AppStrings.tr('ملغى');
     }
   }
 

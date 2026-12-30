@@ -19,6 +19,7 @@ import '../models/user_profile.dart';
 import '../models/wallet_models.dart';
 import 'backend_service.dart';
 import 'image_compressor.dart';
+import 'locale_controller.dart';
 
 class SupabaseBackendService implements BackendService {
   SupabaseBackendService(this._client);
@@ -68,7 +69,7 @@ class SupabaseBackendService implements BackendService {
       password: password,
     );
     final user = res.user;
-    if (user == null) throw const AuthException('فشل تسجيل الدخول');
+    if (user == null) throw AuthException(AppStrings.tr('فشل تسجيل الدخول'));
     final data = await _client
         .from('profiles')
         .select()
@@ -99,7 +100,7 @@ class SupabaseBackendService implements BackendService {
       password: password,
     );
     final user = res.user;
-    if (user == null) throw const AuthException('فشل إنشاء الحساب');
+    if (user == null) throw AuthException(AppStrings.tr('فشل إنشاء الحساب'));
 
     final profilePayload = {
       'id': user.id,
@@ -120,8 +121,8 @@ class SupabaseBackendService implements BackendService {
             'owner_id': user.id,
             'name': restaurantName.trim(),
             'phone': phone.trim(),
-            'address': (restaurantAddress ?? 'الدار البيضاء').trim(),
-            'business_type': (businessType ?? 'مطعم (Restaurant)').trim(),
+            'address': (restaurantAddress ?? AppStrings.tr('الدار البيضاء')).trim(),
+            'business_type': (businessType ?? AppStrings.tr('مطعم (Restaurant)')).trim(),
             'latitude': restaurantLat ?? 33.5731,
             'longitude': restaurantLng ?? -7.5898,
             'rating_avg': 0.0,
@@ -171,7 +172,7 @@ class SupabaseBackendService implements BackendService {
     double? defaultLng,
   }) async {
     final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('يرجى تسجيل الدخول');
+    if (user == null) throw AuthException(AppStrings.tr('يرجى تسجيل الدخول'));
     final updates = <String, dynamic>{};
     if (fullName != null) updates['full_name'] = fullName;
     if (phone != null) updates['phone'] = phone;
@@ -415,7 +416,7 @@ class SupabaseBackendService implements BackendService {
     String preorderSlot = '',
   }) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
+    if (userId == null) throw AuthException(AppStrings.tr('يرجى تسجيل الدخول'));
 
     // Verify live restaurant availability (open, not banned, and can cover this order's 15% commission).
     final freshRest = await _client
@@ -435,7 +436,7 @@ class SupabaseBackendService implements BackendService {
     final inTrial =
         trialEndsAt != null && trialEndsAt.isAfter(DateTime.now());
     if (!isOpen) {
-      throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
+      throw StateError(AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'));
     }
 
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
@@ -611,18 +612,18 @@ class SupabaseBackendService implements BackendService {
           .eq('id', orderId)
           .maybeSingle();
       if (existing == null) {
-        throw StateError('الطلب لم يعد متاحاً.');
+        throw StateError(AppStrings.tr('الطلب لم يعد متاحاً.'));
       }
       if (existing['driver_id'] != null) {
-        throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
+        throw StateError(AppStrings.tr('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.'));
       }
       final currentStatus = OrderStatus.fromDb(existing['status'] as String?);
       if (currentStatus == OrderStatus.pending) {
-        throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
+        throw StateError(AppStrings.tr('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.'));
       }
       if (currentStatus == OrderStatus.cancelled ||
           currentStatus == OrderStatus.delivered) {
-        throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
+        throw StateError(AppStrings.tr('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.'));
       }
       final nextStatus = currentStatus == OrderStatus.readyForPickup
           ? OrderStatus.onTheWay
@@ -638,7 +639,7 @@ class SupabaseBackendService implements BackendService {
           .select()
           .maybeSingle();
       if (updated == null) {
-        throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر قبل لحظات.');
+        throw StateError(AppStrings.tr('تم قبول هذا الطلب من طرف عامل توصيل آخر قبل لحظات.'));
       }
       return (await _hydrateOrders([updated])).first;
     }
@@ -786,7 +787,7 @@ class SupabaseBackendService implements BackendService {
     String comment = '',
   }) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw const AuthException('يرجى تسجيل الدخول');
+    if (userId == null) throw AuthException(AppStrings.tr('يرجى تسجيل الدخول'));
     await _client.from('reviews').insert({
       'order_id': orderId,
       'reviewer_id': userId,
@@ -908,7 +909,7 @@ class SupabaseBackendService implements BackendService {
     required String targetId,
   }) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw const AuthException('يرجى تسجيل الدخول أولاً.');
+    if (userId == null) throw AuthException(AppStrings.tr('يرجى تسجيل الدخول أولاً.'));
 
     final existing = await _client
         .from('favorites')
@@ -962,10 +963,10 @@ class SupabaseBackendService implements BackendService {
     String notes = '',
   }) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw const AuthException('يرجى تسجيل الدخول أولاً.');
+    if (userId == null) throw AuthException(AppStrings.tr('يرجى تسجيل الدخول أولاً.'));
     if (amount < AppConfig.minTopUpAmount) {
       throw StateError(
-        'أقل مبلغ لتعبئة الرصيد هو ${AppConfig.formatPrice(AppConfig.minTopUpAmount)}.',
+        AppStrings.tr('أقل مبلغ لتعبئة الرصيد هو {0}.', [AppConfig.formatPrice(AppConfig.minTopUpAmount)]),
       );
     }
     final row = await _client

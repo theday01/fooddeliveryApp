@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../config/app_theme.dart';
+import '../services/locale_controller.dart';
 
 /// Appetizing animated food-themed splash screen shared by both apps.
 /// Replaces the plain spinner with a glowing plate ring, orbiting food icons,
@@ -303,8 +304,8 @@ class _FoodSplashViewState extends State<FoodSplashView>
               const SizedBox(height: 12),
               Text(
                 widget.isPartner
-                    ? 'جاري تجهيز لوحة مطعمك...'
-                    : 'جاري تحضير أشهى الخيارات لك...',
+                    ? AppStrings.tr('جاري تجهيز لوحة مطعمك...')
+                    : AppStrings.tr('جاري تحضير أشهى الخيارات لك...'),
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,

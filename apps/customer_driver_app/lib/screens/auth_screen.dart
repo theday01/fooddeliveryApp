@@ -121,7 +121,9 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       }
       if (!mounted) return;
-      if (_isSignUp && state.activeMode == UserRole.customer) {
+      if (_isSignUp &&
+          state.activeMode == UserRole.customer &&
+          !(state.user?.hasSavedLocation ?? false)) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => const LocationOnboardingScreen(),
@@ -187,8 +189,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 24),
                       Text(
                         _isSignUp
-                            ? 'إنشاء حساب جديد'
-                            : 'تسجيل الدخول إلى حسابك',
+                            ? AppStrings.tr('إنشاء حساب جديد')
+                            : AppStrings.tr('تسجيل الدخول إلى حسابك'),
                         style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
@@ -197,8 +199,8 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _isSignUp
-                            ? 'اختر نوع حسابك للبدء في الطلب أو التوصيل'
-                            : 'سجل الدخول بالبريد الإلكتروني أو رقم الهاتف',
+                            ? AppStrings.tr('اختر نوع حسابك للبدء في الطلب أو التوصيل')
+                            : AppStrings.tr('سجل الدخول بالبريد الإلكتروني أو رقم الهاتف'),
                         style: TextStyle(
                           fontSize: 13.5,
                           color: AppTheme.textSecondary(context),
@@ -209,7 +211,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       if (!_isSignUp && _savedAccounts.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(
-                          'حساباتك المحفوظة',
+                          AppStrings.tr('حساباتك المحفوظة'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -243,7 +245,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       fontSize: 13.5),
                                 ),
                                 subtitle: Text(
-                                  '${acc.identifier} • ${acc.role.arabicLabel}${acc.hasPassword ? ' • كلمة المرور محفوظة' : ''}',
+                                  '${acc.identifier} • ${acc.role.arabicLabel}${acc.hasPassword ? AppStrings.tr(' • كلمة المرور محفوظة') : ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 11.5),
@@ -252,7 +254,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   onPressed: () => _removeSavedAccount(acc),
                                   icon: const Icon(Icons.close_rounded,
                                       size: 18),
-                                  tooltip: 'إزالة الحساب المحفوظ',
+                                  tooltip: AppStrings.tr('إزالة الحساب المحفوظ'),
                                 ),
                               ),
                             ),
@@ -295,8 +297,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         children: [
                           Expanded(
                             child: _RoleOptionCard(
-                              title: 'زبون',
-                              subtitle: 'اطلب وجباتك',
+                              title: AppStrings.tr('زبون'),
+                              subtitle: AppStrings.tr('اطلب وجباتك'),
                               icon: Icons.shopping_bag_rounded,
                               selected: _selectedRole == UserRole.customer,
                               onTap: () => setState(
@@ -306,8 +308,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _RoleOptionCard(
-                              title: 'عامل توصيل',
-                              subtitle: 'وصّل الطلبات',
+                              title: AppStrings.tr('عامل توصيل'),
+                              subtitle: AppStrings.tr('وصّل الطلبات'),
                               icon: Icons.delivery_dining_rounded,
                               selected: _selectedRole == UserRole.driver,
                               onTap: () => setState(
@@ -320,24 +322,24 @@ class _AuthScreenState extends State<AuthScreen> {
                       if (_isSignUp) ...[
                         TextFormField(
                           controller: _nameCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'الاسم الكامل',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('الاسم الكامل'),
                             prefixIcon: Icon(Icons.person_outline_rounded),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'يرجى إدخال الاسم'
+                              ? AppStrings.tr('يرجى إدخال الاسم')
                               : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'رقم الهاتف',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('رقم الهاتف'),
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                           validator: (v) => (v == null || v.trim().length < 8)
-                              ? 'يرجى إدخال رقم هاتف صحيح'
+                              ? AppStrings.tr('يرجى إدخال رقم هاتف صحيح')
                               : null,
                         ),
                         const SizedBox(height: 12),
@@ -347,15 +349,15 @@ class _AuthScreenState extends State<AuthScreen> {
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: _isSignUp
-                              ? 'البريد الإلكتروني (اختياري إن أدخلت الهاتف)'
-                              : 'البريد الإلكتروني أو رقم الهاتف',
+                              ? AppStrings.tr('البريد الإلكتروني (اختياري إن أدخلت الهاتف)')
+                              : AppStrings.tr('البريد الإلكتروني أو رقم الهاتف'),
                           prefixIcon: const Icon(Icons.mail_outline_rounded),
                         ),
                         validator: (v) {
                           if (!_isSignUp &&
                               (v == null || v.trim().isEmpty) &&
                               _phoneCtrl.text.trim().isEmpty) {
-                            return 'يرجى إدخال البريد أو رقم الهاتف';
+                            return AppStrings.tr('يرجى إدخال البريد أو رقم الهاتف');
                           }
                           return null;
                         },
@@ -365,7 +367,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _passwordCtrl,
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
-                          labelText: 'كلمة المرور',
+                          labelText: AppStrings.tr('كلمة المرور'),
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             onPressed: () => setState(
@@ -378,7 +380,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ),
                         validator: (v) => (v == null || v.length < 6)
-                            ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
+                            ? AppStrings.tr('كلمة المرور يجب أن تكون 6 أحرف على الأقل')
                             : null,
                       ),
                       CheckboxListTile(
@@ -387,8 +389,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             setState(() => _rememberAccount = v ?? true),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'تذكر الحساب وكلمة المرور للدخول السريع',
+                        title: Text(
+                          AppStrings.tr('تذكر الحساب وكلمة المرور للدخول السريع'),
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600),
                         ),
@@ -405,7 +407,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : Text(_isSignUp ? 'إنشاء الحساب' : 'تسجيل الدخول'),
+                            : Text(_isSignUp ? AppStrings.tr('إنشاء الحساب') : AppStrings.tr('تسجيل الدخول')),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -414,7 +416,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
-                              'أو',
+                              AppStrings.tr('أو'),
                               style: TextStyle(
                                 color: AppTheme.textSecondary(context),
                                 fontWeight: FontWeight.w600,
@@ -434,8 +436,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         }),
                         child: Text(
                           _isSignUp
-                              ? 'لديك حساب بالفعل؟ سجل الدخول'
-                              : 'ليس لديك حساب؟ أنشئ حساباً الآن',
+                              ? AppStrings.tr('لديك حساب بالفعل؟ سجل الدخول')
+                              : AppStrings.tr('ليس لديك حساب؟ أنشئ حساباً الآن'),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -443,8 +445,8 @@ class _AuthScreenState extends State<AuthScreen> {
                         const SizedBox(height: 16),
                         const Divider(),
                         const SizedBox(height: 10),
-                        const Text(
-                          'تجربة سريعة بدون كلمة مرور',
+                        Text(
+                          AppStrings.tr('تجربة سريعة بدون كلمة مرور'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
@@ -459,7 +461,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 onPressed: () => _quickDemo(UserRole.customer),
                                 icon: const Icon(Icons.shopping_bag_outlined,
                                     size: 18),
-                                label: const Text('دخول كزبون'),
+                                label: Text(AppStrings.tr('دخول كزبون')),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -468,7 +470,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 onPressed: () => _quickDemo(UserRole.driver),
                                 icon: const Icon(Icons.delivery_dining_outlined,
                                     size: 18),
-                                label: const Text('دخول كسائق'),
+                                label: Text(AppStrings.tr('دخول كسائق')),
                               ),
                             ),
                           ],

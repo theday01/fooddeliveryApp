@@ -51,7 +51,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
         _addressCtrl.text = r.address;
         _feeCtrl.text = r.deliveryFee.toString();
         _prepCtrl.text = r.avgPrepMinutes.toString();
-        _keywordsCtrl.text = r.searchKeywords.join('، ');
+        _keywordsCtrl.text = r.searchKeywords.join(AppStrings.tr('، '));
         _businessType = AppConfig.businessTypes.contains(r.businessType)
             ? r.businessType
             : AppConfig.businessTypes.first;
@@ -103,13 +103,13 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
     final ownerId = state.user?.id ?? '';
     if (ownerId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى تسجيل الدخول أولاً.')),
+        SnackBar(content: Text(AppStrings.tr('يرجى تسجيل الدخول أولاً.'))),
       );
       return;
     }
     if (_nameCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال اسم المطعم.')),
+        SnackBar(content: Text(AppStrings.tr('يرجى إدخال اسم المطعم.'))),
       );
       return;
     }
@@ -120,7 +120,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'أقل ثمن للتوصيل هو ${AppConfig.formatPrice(minFee)} ويذهب بالكامل لعامل التوصيل دون أي نقصان.',
+            AppStrings.tr('أقل ثمن للتوصيل هو {0} ويذهب بالكامل لعامل التوصيل دون أي نقصان.', [AppConfig.formatPrice(minFee)]),
           ),
         ),
       );
@@ -144,7 +144,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
     setState(() => _saving = true);
     try {
       final keywords = _keywordsCtrl.text
-          .split(RegExp(r'[,،]'))
+          .split(RegExp(AppStrings.tr('[,،]')))
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty)
           .toList();
@@ -188,7 +188,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
       _pickedCoverBytes = null;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ بيانات المطعم بنجاح')),
+        SnackBar(content: Text(AppStrings.tr('تم حفظ بيانات المطعم بنجاح'))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -229,7 +229,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                       : AppTheme.textSecondary(context),
                 ),
                 title: Text(
-                  r.isOpen ? 'المطعم مفتوح للطلبات' : 'المطعم مغلق مؤقتاً',
+                  r.isOpen ? AppStrings.tr('المطعم مفتوح للطلبات') : AppStrings.tr('المطعم مغلق مؤقتاً'),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 subtitle: RatingPill(rating: r.ratingAvg, count: r.ratingCount),
@@ -246,8 +246,8 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           const SizedBox(height: 14),
 
           // Restaurant Photos (Store Logo + Cover Banner)
-          const Text(
-            'صور المتجر (تظهر للزبناء بوضوح)',
+          Text(
+            AppStrings.tr('صور المتجر (تظهر للزبناء بوضوح)'),
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
           const SizedBox(height: 8),
@@ -274,14 +274,14 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                       fallbackIcon: Icons.storefront_rounded,
                     )
                   else
-                    const Column(
+                    Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(Icons.add_photo_alternate_rounded,
                             size: 36, color: AppTheme.primary),
                         SizedBox(height: 6),
                         Text(
-                          'اضغط لإضافة صورة غلاف للمتجر',
+                          AppStrings.tr('اضغط لإضافة صورة غلاف للمتجر'),
                           style: TextStyle(
                             color: AppTheme.primary,
                             fontWeight: FontWeight.w700,
@@ -299,14 +299,14 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                         color: Colors.black.withAlpha(165),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.camera_alt_rounded,
                               size: 14, color: Colors.white),
                           SizedBox(width: 5),
                           Text(
-                            'تغيير الغلاف',
+                            AppStrings.tr('تغيير الغلاف'),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,
@@ -341,11 +341,11 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                         ),
                 ),
               ),
-              title: const Text(
-                'صورة / شعار المطعم الرئيسية',
+              title: Text(
+                AppStrings.tr('صورة / شعار المطعم الرئيسية'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
-              subtitle: const Text('اضغط لاختيار صورة واضحة من الهاتف'),
+              subtitle: Text(AppStrings.tr('اضغط لاختيار صورة واضحة من الهاتف')),
               trailing: const Icon(Icons.upload_rounded,
                   color: AppTheme.primary),
             ),
@@ -354,8 +354,8 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
 
           TextField(
             controller: _nameCtrl,
-            decoration: const InputDecoration(
-              labelText: 'اسم المحل / المطعم',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('اسم المحل / المطعم'),
               prefixIcon: Icon(Icons.storefront_outlined),
             ),
           ),
@@ -363,15 +363,15 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           DropdownButtonFormField<String>(
             value: _businessType,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'نوع المحل / النشاط',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('نوع المحل / النشاط'),
               prefixIcon: Icon(Icons.category_outlined),
             ),
             items: AppConfig.businessTypes
                 .map(
                   (t) => DropdownMenuItem(
                     value: t,
-                    child: Text(t),
+                    child: Text(AppStrings.tr(t)),
                   ),
                 )
                 .toList(),
@@ -383,17 +383,17 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           TextField(
             controller: _descCtrl,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'نبذة عن المطعم',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('نبذة عن المطعم'),
               prefixIcon: Icon(Icons.description_outlined),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _keywordsCtrl,
-            decoration: const InputDecoration(
-              labelText: 'كلمات البحث للمطعم (بكل اللغات واللهجات)',
-              hintText: 'مثال: مشاوي، grill، بيتزا، pizza، المعاريف',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('كلمات البحث للمطعم (بكل اللغات واللهجات)'),
+              hintText: AppStrings.tr('مثال: مشاوي، grill، بيتزا، pizza، المعاريف'),
               prefixIcon: Icon(Icons.translate_rounded),
             ),
           ),
@@ -401,16 +401,16 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'هاتف المطعم للاتصال المباشر',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('هاتف المطعم للاتصال المباشر'),
               prefixIcon: Icon(Icons.phone_outlined),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _addressCtrl,
-            decoration: const InputDecoration(
-              labelText: 'العنوان',
+            decoration: InputDecoration(
+              labelText: AppStrings.tr('العنوان'),
               prefixIcon: Icon(Icons.location_on_outlined),
             ),
           ),
@@ -424,8 +424,8 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText:
-                        'ثمن التوصيل (أقل: ${state.platformSettings.minDeliveryFee.toStringAsFixed(0)} د.م)',
-                    helperText: 'يذهب 100% لعامل التوصيل',
+                        AppStrings.tr('ثمن التوصيل (أقل: {0} د.م)', [state.platformSettings.minDeliveryFee.toStringAsFixed(0)]),
+                    helperText: AppStrings.tr('يذهب 100% لعامل التوصيل'),
                     helperMaxLines: 2,
                   ),
                 ),
@@ -435,16 +435,16 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                 child: TextField(
                   controller: _prepCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'متوسط التحضير (د)',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('متوسط التحضير (د)'),
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
-            'موقع المطعم على الخريطة الذكية',
+          Text(
+            AppStrings.tr('موقع المطعم على الخريطة الذكية'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
@@ -463,11 +463,11 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           ElevatedButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.save_rounded),
-            label: Text(_saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'),
+            label: Text(_saving ? AppStrings.tr('جاري الحفظ...') : AppStrings.tr('حفظ الإعدادات')),
           ),
           const SizedBox(height: 22),
-          const Text(
-            'التقييمات الموثقة للزبناء',
+          Text(
+            AppStrings.tr('التقييمات الموثقة للزبناء'),
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
@@ -482,7 +482,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'لا توجد تقييمات حقيقية بعد. تظهر التقييمات فقط بعد إتمام وتسليم الطلبات.',
+                        AppStrings.tr('لا توجد تقييمات حقيقية بعد. تظهر التقييمات فقط بعد إتمام وتسليم الطلبات.'),
                         style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.textSecondary(context),
@@ -509,7 +509,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                             Row(
                               children: [
                                 Text(
-                                  rev.reviewerName ?? 'زبون',
+                                  rev.reviewerName ?? AppStrings.tr('زبون'),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700),
                                 ),
@@ -586,7 +586,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                           ),
                           const SizedBox(height: 4),
                           SelectableText(
-                            '${AppStrings.pick(ar: 'رمزك', darija: 'الكود ديالك', fr: 'Code')}: $refCode',
+                            '${AppStrings.pick(ar: 'رمزك', darija: 'الكود ديالك', fr: 'Code')}: ${refCode}',
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
@@ -651,12 +651,12 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           Card(
             child: ListTile(
               leading: const Icon(Icons.history_rounded, color: AppTheme.info),
-              title: const Text(
-                'سجل الطلبات المرجعي',
+              title: Text(
+                AppStrings.tr('سجل الطلبات المرجعي'),
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
-              subtitle: const Text(
-                'عرض كل الطلبات السابقة والملغاة والاعتراضات كمرجع كامل',
+              subtitle: Text(
+                AppStrings.tr('عرض كل الطلبات السابقة والملغاة والاعتراضات كمرجع كامل'),
               ),
               trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
               onTap: () => Navigator.of(context).push(
@@ -682,15 +682,15 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                 ),
                 child: const Icon(Icons.flag_rounded, color: AppTheme.accent),
               ),
-              title: const Text(
-                'إبلاغ',
+              title: Text(
+                AppStrings.tr('إبلاغ'),
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppTheme.accent,
                 ),
               ),
-              subtitle: const Text(
-                'بلّغ عن أي مشكلة أو ملاحظة مباشرة للمطور',
+              subtitle: Text(
+                AppStrings.tr('بلّغ عن أي مشكلة أو ملاحظة مباشرة للمطور'),
               ),
               trailing: const Icon(Icons.arrow_forward_ios_rounded,
                   size: 16, color: AppTheme.accent),
@@ -712,12 +712,12 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.info_outline_rounded, color: AppTheme.primary),
                       SizedBox(width: 8),
                       Text(
-                        'عن التطبيق',
+                        AppStrings.tr('عن التطبيق'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -735,19 +735,19 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                     ),
                   ),
                   const Divider(height: 18),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('الإصدار', style: TextStyle(fontSize: 13)),
+                      Text(AppStrings.tr('الإصدار'), style: TextStyle(fontSize: 13)),
                       Text('v${AppConfig.appVersion}',
                           style: TextStyle(fontWeight: FontWeight.w800)),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('المطور الرئيسي', style: TextStyle(fontSize: 13)),
+                      Text(AppStrings.tr('المطور الرئيسي'), style: TextStyle(fontSize: 13)),
                       Text(AppConfig.developerName,
                           style: TextStyle(fontWeight: FontWeight.w800)),
                     ],
@@ -771,7 +771,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
               );
             },
             icon: const Icon(Icons.logout_rounded),
-            label: const Text('تسجيل الخروج'),
+            label: Text(AppStrings.tr('تسجيل الخروج')),
           ),
           const SizedBox(height: 20),
         ],
@@ -805,8 +805,8 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'جاري حفظ بيانات وصور المتجر...',
+                        Text(
+                          AppStrings.tr('جاري حفظ بيانات وصور المتجر...'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 16,
@@ -815,7 +815,7 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'يرجى الانتظار لحظات حتى يكتمل الرفع بنجاح.',
+                          AppStrings.tr('يرجى الانتظار لحظات حتى يكتمل الرفع بنجاح.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12.5,

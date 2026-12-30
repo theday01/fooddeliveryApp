@@ -56,7 +56,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(order != null ? 'طلب ${order.orderNumber}' : 'تفاصيل الطلب'),
+        title: Text(order != null ? AppStrings.tr('طلب {0}', [order.orderNumber]) : AppStrings.tr('تفاصيل الطلب')),
         actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
         ],
@@ -89,9 +89,9 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'حالة الطلب',
+                                  AppStrings.tr('حالة الطلب'),
                                   style: TextStyle(
                                       fontWeight: FontWeight.w800, fontSize: 15),
                                 ),
@@ -119,8 +119,8 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                                   ),
                                   label: Text(
                                     order.customerConfirmedDelivery
-                                        ? 'تأكيد الزبون: تم'
-                                        : 'تأكيد الزبون: بالانتظار',
+                                        ? AppStrings.tr('تأكيد الزبون: تم')
+                                        : AppStrings.tr('تأكيد الزبون: بالانتظار'),
                                     style: const TextStyle(fontSize: 11.5),
                                   ),
                                 ),
@@ -136,8 +136,8 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                                   ),
                                   label: Text(
                                     order.driverConfirmedDelivery
-                                        ? 'تأكيد السائق: تم'
-                                        : 'تأكيد السائق: بالانتظار',
+                                        ? AppStrings.tr('تأكيد السائق: تم')
+                                        : AppStrings.tr('تأكيد السائق: بالانتظار'),
                                     style: const TextStyle(fontSize: 11.5),
                                   ),
                                 ),
@@ -148,7 +148,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                               order.cancellationReason.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             Text(
-                              'سبب الإلغاء: ${order.cancellationReason}',
+                              AppStrings.tr('سبب الإلغاء: {0}', [order.cancellationReason]),
                               style: const TextStyle(
                                 color: AppTheme.accent,
                                 fontWeight: FontWeight.w700,
@@ -160,7 +160,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                               order.confirmedByRole != null) ...[
                             const SizedBox(height: 10),
                             Text(
-                              'تم تأكيد التسليم نهائياً من طرف الزبون وعامل التوصيل معاً.',
+                              AppStrings.tr('تم تأكيد التسليم نهائياً من طرف الزبون وعامل التوصيل معاً.'),
                               style: const TextStyle(
                                 color: AppTheme.success,
                                 fontWeight: FontWeight.w700,
@@ -181,7 +181,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           onPressed: () => CallService.callPhone(
                               context, order.customerPhone),
                           icon: const Icon(Icons.phone_rounded, size: 18),
-                          label: const Text('اتصال بالزبون'),
+                          label: Text(AppStrings.tr('اتصال بالزبون')),
                         ),
                       ),
                       if (order.driverId != null) ...[
@@ -192,7 +192,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                                 context, order.driverPhone ?? ''),
                             icon: const Icon(Icons.delivery_dining_rounded,
                                 size: 18),
-                            label: const Text('اتصال بالسائق'),
+                            label: Text(AppStrings.tr('اتصال بالسائق')),
                           ),
                         ),
                       ],
@@ -206,7 +206,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'الزبون: ${order.customerName ?? 'زبون'}',
+                            AppStrings.tr('الزبون: {0}', [order.customerName ?? AppStrings.tr('زبون')]),
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 4),
@@ -237,7 +237,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      'طلب مسبق لرمضان: ${order.preorderSlot}',
+                                      AppStrings.tr('طلب مسبق لرمضان: {0}', [order.preorderSlot]),
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
@@ -252,7 +252,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           if (order.notes.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Text(
-                              'ملاحظات: ${order.notes}',
+                              AppStrings.tr('ملاحظات: {0}', [order.notes]),
                               style: const TextStyle(
                                 color: AppTheme.primaryDark,
                                 fontWeight: FontWeight.w600,
@@ -281,7 +281,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('الإجمالي',
+                              Text(AppStrings.tr('الإجمالي'),
                                   style: TextStyle(fontWeight: FontWeight.w900)),
                               Text(
                                 AppConfig.formatPrice(order.total),
@@ -309,7 +309,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                'رصيدك (${AppConfig.formatPrice(state.walletBalance)}) أقل من عمولة هذا الطلب (${AppConfig.formatPrice(comm)}). يرجى تعبئة الرصيد أولاً.',
+                                AppStrings.tr('رصيدك ({0}) أقل من عمولة هذا الطلب ({1}). يرجى تعبئة الرصيد أولاً.', [AppConfig.formatPrice(state.walletBalance), AppConfig.formatPrice(comm)]),
                               ),
                             ),
                           );
@@ -328,7 +328,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         }
                       },
                       icon: const Icon(Icons.restaurant_rounded),
-                      label: const Text('قبول وبدء التحضير'),
+                      label: Text(AppStrings.tr('قبول وبدء التحضير')),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
@@ -349,7 +349,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                           context,
                           role: UserRole.restaurant,
                           warningText:
-                              'تنبيه: لقد ألغيت $used من أصل $maxCancels طلبات مسموحة (يتبقى $remaining قبل حظر الحساب تلقائياً).',
+                              AppStrings.tr('تنبيه: لقد ألغيت {0} من أصل {1} طلبات مسموحة (يتبقى {2} قبل حظر الحساب تلقائياً).', [used, maxCancels, remaining]),
                         );
                         if (reason == null || !context.mounted) return;
                         try {
@@ -364,7 +364,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         }
                       },
                       icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('رفض / إلغاء الطلب'),
+                      label: Text(AppStrings.tr('رفض / إلغاء الطلب')),
                     ),
                   ] else if (order.status == OrderStatus.preparing ||
                       order.status == OrderStatus.confirmed ||
@@ -390,7 +390,7 @@ class _PartnerOrderDetailScreenState extends State<PartnerOrderDetailScreen> {
                         }
                       },
                       icon: const Icon(Icons.delivery_dining_rounded),
-                      label: const Text('الطلب جاهز — إرسال للسائقين'),
+                      label: Text(AppStrings.tr('الطلب جاهز — إرسال للسائقين')),
                     ),
                   ],
                 ],

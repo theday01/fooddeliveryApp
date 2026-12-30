@@ -21,8 +21,8 @@ class FavoritesScreen extends StatelessWidget {
         SnackBar(
           content: Text(
             isFav
-                ? 'تمت إضافة "${r.name}" إلى المفضلة'
-                : 'تمت إزالة "${r.name}" من المفضلة',
+                ? AppStrings.tr('تمت إضافة "{0}" إلى المفضلة', [r.name])
+                : AppStrings.tr('تمت إزالة "{0}" من المفضلة', [r.name]),
           ),
         ),
       );
@@ -46,8 +46,8 @@ class FavoritesScreen extends StatelessWidget {
         SnackBar(
           content: Text(
             isFav
-                ? 'تمت إضافة "${m.name}" إلى المفضلة'
-                : 'تمت إزالة "${m.name}" من المفضلة',
+                ? AppStrings.tr('تمت إضافة "{0}" إلى المفضلة', [m.name])
+                : AppStrings.tr('تمت إزالة "{0}" من المفضلة', [m.name]),
           ),
         ),
       );
@@ -70,8 +70,8 @@ class FavoritesScreen extends StatelessWidget {
     }
     if (!rest.isOpen) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
+        SnackBar(
+          content: Text(AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.')),
         ),
       );
       return;
@@ -80,24 +80,24 @@ class FavoritesScreen extends StatelessWidget {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('بدء سلة جديدة؟'),
+          title: Text(AppStrings.tr('بدء سلة جديدة؟')),
           content: Text(
-            'سلتك الحالية تحتوي على وجبات من "${state.cartRestaurant?.name}". هل تريد إفراغها وإضافة "${meal.name}" من "${rest.name}"؟',
+            AppStrings.tr('سلتك الحالية تحتوي على وجبات من "{0}". هل تريد إفراغها وإضافة "{1}" من "{2}"؟', [state.cartRestaurant?.name, meal.name, rest.name]),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
+              child: Text(AppStrings.tr('إلغاء')),
             ),
             ElevatedButton(
               onPressed: () {
                 state.addToCart(meal, rest);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تمت إضافة "${meal.name}" إلى السلة')),
+                  SnackBar(content: Text(AppStrings.tr('تمت إضافة "{0}" إلى السلة', [meal.name]))),
                 );
               },
-              child: const Text('نعم، أضف'),
+              child: Text(AppStrings.tr('نعم، أضف')),
             ),
           ],
         ),
@@ -106,7 +106,7 @@ class FavoritesScreen extends StatelessWidget {
     }
     state.addToCart(meal, rest);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تمت إضافة "${meal.name}" إلى السلة')),
+      SnackBar(content: Text(AppStrings.tr('تمت إضافة "{0}" إلى السلة', [meal.name]))),
     );
   }
 
@@ -153,13 +153,13 @@ class FavoritesScreen extends StatelessWidget {
               child: favRestaurants.isEmpty
                   ? ListView(
                       padding: const EdgeInsets.all(24),
-                      children: const [
+                      children: [
                         SizedBox(height: 60),
                         EmptyStateView(
                           icon: Icons.favorite_border_rounded,
-                          title: 'لا توجد متاجر في المفضلة بعد',
+                          title: AppStrings.tr('لا توجد متاجر في المفضلة بعد'),
                           subtitle:
-                              'اضغط على زر القلب في أعلى صفحة أي متجر لحفظه هنا والوصول إليه بسرعة.',
+                              AppStrings.tr('اضغط على زر القلب في أعلى صفحة أي متجر لحفظه هنا والوصول إليه بسرعة.'),
                         ),
                       ],
                     )
@@ -171,8 +171,8 @@ class FavoritesScreen extends StatelessWidget {
                         final r = favRestaurants[idx];
                         final isUnavailable = !r.isAvailableForOrders;
                         final statusLabel = isUnavailable
-                            ? 'غير متاح حالياً'
-                            : (r.isOpen ? 'مفتوح الآن' : 'مغلق');
+                            ? AppStrings.tr('غير متاح حالياً')
+                            : (r.isOpen ? AppStrings.tr('مفتوح الآن') : AppStrings.tr('مغلق'));
                         final statusBg = isUnavailable
                             ? AppTheme.softAccent(context)
                             : (r.isOpen
@@ -263,7 +263,7 @@ class FavoritesScreen extends StatelessWidget {
                                             ),
                                             const SizedBox(width: 8),
                                             Text(
-                                              '${r.avgPrepMinutes} د • ${AppConfig.formatPrice(r.deliveryFee)}',
+                                              AppStrings.tr('{0} د • {1}', [r.avgPrepMinutes, AppConfig.formatPrice(r.deliveryFee)]),
                                               style: TextStyle(
                                                 fontSize: 11.5,
                                                 color: AppTheme.textSecondary(
@@ -278,7 +278,7 @@ class FavoritesScreen extends StatelessWidget {
                                   IconButton(
                                     onPressed: () =>
                                         _toggleRestaurant(context, state, r),
-                                    tooltip: 'إزالة من المفضلة',
+                                    tooltip: AppStrings.tr('إزالة من المفضلة'),
                                     icon: const Icon(
                                       Icons.favorite_rounded,
                                       color: Colors.redAccent,
@@ -302,13 +302,13 @@ class FavoritesScreen extends StatelessWidget {
               child: favMeals.isEmpty
                   ? ListView(
                       padding: const EdgeInsets.all(24),
-                      children: const [
+                      children: [
                         SizedBox(height: 60),
                         EmptyStateView(
                           icon: Icons.favorite_border_rounded,
-                          title: 'لا توجد وجبات في المفضلة بعد',
+                          title: AppStrings.tr('لا توجد وجبات في المفضلة بعد'),
                           subtitle:
-                              'اضغط على أيقونة القلب بجانب أي وجبة لتجدها هنا في أي وقت.',
+                              AppStrings.tr('اضغط على أيقونة القلب بجانب أي وجبة لتجدها هنا في أي وقت.'),
                         ),
                       ],
                     )
@@ -404,8 +404,8 @@ class FavoritesScreen extends StatelessWidget {
                                                         BorderRadius.circular(
                                                             6),
                                                   ),
-                                                  child: const Text(
-                                                    'غير متاح',
+                                                  child: Text(
+                                                    AppStrings.tr('غير متاح'),
                                                     style: TextStyle(
                                                       fontSize: 10,
                                                       fontWeight:

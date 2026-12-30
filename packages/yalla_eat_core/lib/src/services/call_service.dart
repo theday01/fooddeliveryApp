@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'locale_controller.dart';
 
 class CallService {
   CallService._();
@@ -9,7 +10,7 @@ class CallService {
     final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (cleaned.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رقم الهاتف غير متوفر حالياً')),
+        SnackBar(content: Text(AppStrings.tr('رقم الهاتف غير متوفر حالياً'))),
       );
       return;
     }
@@ -22,13 +23,13 @@ class CallService {
       );
       if (!launched && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح الاتصال. الرقم: $cleaned')),
+          SnackBar(content: Text(AppStrings.tr('تعذر فتح الاتصال. الرقم: {0}', [cleaned]))),
         );
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح الاتصال. الرقم: $cleaned')),
+          SnackBar(content: Text(AppStrings.tr('تعذر فتح الاتصال. الرقم: {0}', [cleaned]))),
         );
       }
     }
@@ -43,7 +44,7 @@ class CallService {
     final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رقم واتساب غير متوفر حالياً')),
+        SnackBar(content: Text(AppStrings.tr('رقم واتساب غير متوفر حالياً'))),
       );
       return;
     }
@@ -58,13 +59,13 @@ class CallService {
       );
       if (!launched && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح واتساب. الرقم: +$digits')),
+          SnackBar(content: Text(AppStrings.tr('تعذر فتح واتساب. الرقم: +{0}', [digits]))),
         );
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر فتح واتساب. الرقم: +$digits')),
+          SnackBar(content: Text(AppStrings.tr('تعذر فتح واتساب. الرقم: +{0}', [digits]))),
         );
       }
     }

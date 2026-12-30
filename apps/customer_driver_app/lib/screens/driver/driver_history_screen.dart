@@ -63,8 +63,8 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                               fontWeight: FontWeight.w900,
                             ),
                           ),
-                          const Text(
-                            'توصيلات مكتملة',
+                          Text(
+                            AppStrings.tr('توصيلات مكتملة'),
                             style: TextStyle(fontSize: 12),
                           ),
                         ],
@@ -91,8 +91,8 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                               color: AppTheme.success,
                             ),
                           ),
-                          const Text(
-                            'أرباح التوصيل',
+                          Text(
+                            AppStrings.tr('أرباح التوصيل'),
                             style: TextStyle(fontSize: 12),
                           ),
                         ],
@@ -107,8 +107,8 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
               child: ListTile(
                 leading: const Icon(Icons.verified_rounded,
                     color: AppTheme.amber, size: 28),
-                title: const Text(
-                  'تقييمك الموثق من الزبناء',
+                title: Text(
+                  AppStrings.tr('تقييمك الموثق من الزبناء'),
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 trailing: RatingPill(
@@ -118,8 +118,8 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'سجل مرجع الطلبات',
+            Text(
+              AppStrings.tr('سجل مرجع الطلبات'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
@@ -127,11 +127,11 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final f in const [
-                    ('all', 'الكل'),
-                    ('delivered', 'مكتملة'),
-                    ('cancelled', 'ملغاة'),
-                    ('disputed', 'اعتراضات'),
+                  for (final f in [
+                    ('all', AppStrings.tr('الكل')),
+                    ('delivered', AppStrings.tr('مكتملة')),
+                    ('cancelled', AppStrings.tr('ملغاة')),
+                    ('disputed', AppStrings.tr('اعتراضات')),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(left: 8),
@@ -146,10 +146,10 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
             ),
             const SizedBox(height: 10),
             if (filtered.isEmpty)
-              const EmptyStateView(
+              EmptyStateView(
                 icon: Icons.history_rounded,
-                title: 'لا توجد سجلات مطابقة',
-                subtitle: 'ستظهر جميع توصيلاتك وتفاصيلها الكاملة كمرجع هنا.',
+                title: AppStrings.tr('لا توجد سجلات مطابقة'),
+                subtitle: AppStrings.tr('ستظهر جميع توصيلاتك وتفاصيلها الكاملة كمرجع هنا.'),
               )
             else
               ...filtered.map(
@@ -165,7 +165,7 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${o.orderNumber} • ${o.restaurantName ?? 'مطعم'}',
+                                  '${o.orderNumber} • ${o.restaurantName ?? AppStrings.tr('مطعم')}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 14.5,
@@ -185,11 +185,11 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                           ),
                           const Divider(height: 14),
                           Text(
-                            'الزبون: ${o.customerName ?? 'زبون'} • ${o.customerPhone}',
+                            AppStrings.tr('الزبون: {0} • {1}', [o.customerName ?? AppStrings.tr('زبون'), o.customerPhone]),
                             style: const TextStyle(fontSize: 12.5),
                           ),
                           Text(
-                            'العنوان: ${o.deliveryAddress}',
+                            AppStrings.tr('العنوان: {0}', [o.deliveryAddress]),
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.textSecondary(context),
@@ -200,14 +200,14 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'تحصيل: ${AppConfig.formatPrice(o.total)}',
+                                AppStrings.tr('تحصيل: {0}', [AppConfig.formatPrice(o.total)]),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12.5,
                                 ),
                               ),
                               Text(
-                                'أجرة التوصيل: +${AppConfig.formatPrice(o.deliveryFee)}',
+                                AppStrings.tr('أجرة التوصيل: +{0}', [AppConfig.formatPrice(o.deliveryFee)]),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w900,
                                   color: AppTheme.success,
@@ -220,7 +220,7 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                               o.cancellationReason.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Text(
-                              'سبب الإلغاء: ${o.cancellationReason}',
+                              AppStrings.tr('سبب الإلغاء: {0}', [o.cancellationReason]),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.accent,
@@ -231,7 +231,7 @@ class _DriverHistoryScreenState extends State<DriverHistoryScreen> {
                           if (o.isDisputed) ...[
                             const SizedBox(height: 6),
                             Text(
-                              'اعتراض الزبون: ${o.disputeReason}',
+                              AppStrings.tr('اعتراض الزبون: {0}', [o.disputeReason]),
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.accent,

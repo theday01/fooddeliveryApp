@@ -284,6 +284,18 @@ class AppState extends ChangeNotifier {
         password: password,
         role: role,
       );
+      // Apply the location chosen during onboarding, if any.
+      final pendingLocation = await OnboardingPrefs.pendingLocation();
+      if (pendingLocation != null &&
+          pendingLocation.address.trim().isNotEmpty) {
+        try {
+          user = await _backend.updateProfile(
+            defaultAddress: pendingLocation.address,
+            defaultLat: pendingLocation.lat,
+            defaultLng: pendingLocation.lng,
+          );
+        } catch (_) {}
+      }
       activeMode = role;
       await loadCatalog();
       await refreshUserData();
@@ -299,7 +311,7 @@ class AppState extends ChangeNotifier {
     required String address,
   }) async {
     if (user == null) {
-      throw StateError('يرجى تسجيل الدخول أولاً لحفظ الموقع.');
+      throw StateError(AppStrings.tr('يرجى تسجيل الدخول أولاً لحفظ الموقع.'));
     }
     user = await _backend.updateProfile(
       defaultAddress: address,
@@ -479,7 +491,7 @@ class AppState extends ChangeNotifier {
     String notes = '',
   }) async {
     if (cartRestaurant == null || cartItems.isEmpty) {
-      throw StateError('السلة فارغة');
+      throw StateError(AppStrings.tr('السلة فارغة'));
     }
     final slot = selectedRamadanSlot?.trim() ?? '';
     final order = await _backend.createOrder(
@@ -527,14 +539,14 @@ class AppState extends ChangeNotifier {
     }
     if (added == 0) {
       cartRestaurant = null;
-      throw StateError('عذراً، وجبات هذا الطلب غير متوفرة حالياً.');
+      throw StateError(AppStrings.tr('عذراً، وجبات هذا الطلب غير متوفرة حالياً.'));
     }
     notifyListeners();
     return added;
   }
 
   Future<OrderModel> acceptOrderAsDriver(String orderId) async {
-    if (user == null) throw StateError('يرجى تسجيل الدخول');
+    if (user == null) throw StateError(AppStrings.tr('يرجى تسجيل الدخول'));
     final order = await _backend.acceptOrderAsDriver(
       orderId: orderId,
       driverId: user!.id,

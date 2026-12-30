@@ -6,6 +6,7 @@ import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../services/location_service.dart';
 import '../services/route_service.dart';
+import '../services/locale_controller.dart';
 
 /// Interactive OpenStreetMap live tracking widget with REAL street-by-street
 /// driving route rendering via OSRM (no straight crow-flies line when online!).
@@ -287,7 +288,7 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${LocationService.formatDistance(_route!.distanceKm)} • ~${_route!.durationMinutes} د',
+                        AppStrings.tr('{0} • ~{1} د', [LocationService.formatDistance(_route!.distanceKm), _route!.durationMinutes]),
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,

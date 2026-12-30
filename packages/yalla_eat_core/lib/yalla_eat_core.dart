@@ -47,6 +47,8 @@ export 'src/widgets/status_badge.dart';
 export 'src/widgets/empty_state.dart';
 export 'src/widgets/mode_banner.dart';
 export 'src/widgets/icon_mapper.dart';
+export 'src/widgets/category_icon.dart';
+export 'src/widgets/onboarding_screens.dart';
 export 'src/widgets/theme_mode_tile.dart';
 export 'src/widgets/report_issue_screen.dart';
 export 'src/widgets/google_sign_in_button.dart';

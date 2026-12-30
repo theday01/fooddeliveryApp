@@ -28,12 +28,12 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
     final inTrial = state.isInFreeTrial;
     final isOpen = restaurant?.isOpen ?? true;
     final statusText = isBanned
-        ? 'الحساب محظور — تواصل مع الدعم'
+        ? AppStrings.tr('الحساب محظور — تواصل مع الدعم')
         : (needsTopUp
-            ? 'رصيد منخفض (${AppConfig.formatPrice(state.walletBalance)}) — يرجى التعبئة'
+            ? AppStrings.tr('رصيد منخفض ({0}) — يرجى التعبئة', [AppConfig.formatPrice(state.walletBalance)])
             : (inTrial
-                ? 'فترة تجريبية مجانية (${state.trialDaysLeft} يوم متبقٍ)'
-                : (isOpen ? 'مفتوح ويستقبل الطلبات' : 'مغلق مؤقتاً')));
+                ? AppStrings.tr('فترة تجريبية مجانية ({0} يوم متبقٍ)', [state.trialDaysLeft])
+                : (isOpen ? AppStrings.tr('مفتوح ويستقبل الطلبات') : AppStrings.tr('مغلق مؤقتاً'))));
     final statusColor = isBanned || needsTopUp
         ? AppTheme.accent
         : (inTrial
@@ -83,12 +83,12 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
               ),
             ),
             icon: const Icon(Icons.history_rounded),
-            tooltip: 'سجل الطلبات المرجعي',
+            tooltip: AppStrings.tr('سجل الطلبات المرجعي'),
           ),
           IconButton(
             onPressed: () => PartnerShell.showUsageGuide(context),
             icon: const Icon(Icons.help_outline_rounded),
-            tooltip: 'دليل الاستخدام',
+            tooltip: AppStrings.tr('دليل الاستخدام'),
           ),
           IconButton(
             onPressed: state.loadPartnerData,
@@ -116,7 +116,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                     color: const Color(0xFFF5B841).withAlpha(150),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.nights_stay_rounded,
                         color: Color(0xFFF5B841), size: 28),
@@ -126,7 +126,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'موسم رمضان مفعّل الآن 🌙',
+                            AppStrings.tr('موسم رمضان مفعّل الآن 🌙'),
                             style: TextStyle(
                               color: Color(0xFFF5B841),
                               fontWeight: FontWeight.w900,
@@ -134,7 +134,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                             ),
                           ),
                           Text(
-                            'أضف وجبات الإفطار والسحور والبوكسات العائلية من الكاتالوغ لتتصدر الطلب المسبق!',
+                            AppStrings.tr('أضف وجبات الإفطار والسحور والبوكسات العائلية من الكاتالوغ لتتصدر الطلب المسبق!'),
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 11.5,
@@ -159,14 +159,14 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.block_rounded,
                             color: AppTheme.accent, size: 22),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'تم حظر حساب متجرك مؤقتاً',
+                            AppStrings.tr('تم حظر حساب متجرك مؤقتاً'),
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 14.5,
@@ -180,7 +180,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                     Text(
                       restaurant?.banReason.isNotEmpty == true
                           ? restaurant!.banReason
-                          : 'تم حظر الحساب لتجاوز الحد الأقصى لإلغاء الطلبات (${state.platformSettings.maxRestaurantCancellations}).',
+                          : AppStrings.tr('تم حظر الحساب لتجاوز الحد الأقصى لإلغاء الطلبات ({0}).', [state.platformSettings.maxRestaurantCancellations]),
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppTheme.textPrimary(context),
@@ -192,12 +192,12 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                         context,
                         state.platformSettings.supportWhatsApp,
                         message:
-                            'السلام عليكم، تم حظر حساب مطعمي "${restaurant?.name ?? ''}" وأرغب في مراجعة الحالة.',
+                            AppStrings.tr('السلام عليكم، تم حظر حساب مطعمي "{0}" وأرغب في مراجعة الحالة.', [restaurant?.name ?? '']),
                       ),
                       icon: const Icon(Icons.chat_rounded,
                           color: AppTheme.success),
-                      label: const Text(
-                        'تواصل مع الدعم عبر واتساب',
+                      label: Text(
+                        AppStrings.tr('تواصل مع الدعم عبر واتساب'),
                         style: TextStyle(color: AppTheme.success),
                       ),
                     ),
@@ -220,7 +220,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'أنت تستمتع بالأسبوع المجاني! يتبقى لك ${state.trialDaysLeft} يوم. بعد انتهائه يجب تعبئة الرصيد (أقل مبلغ 100 د.م) للاستمرار في استقبال الطلبات.',
+                        AppStrings.tr('أنت تستمتع بالأسبوع المجاني! يتبقى لك {0} يوم. بعد انتهائه يجب تعبئة الرصيد (أقل مبلغ 100 د.م) للاستمرار في استقبال الطلبات.', [state.trialDaysLeft]),
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -253,7 +253,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'تنبيه: رصيدك منخفض (${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل)',
+                            AppStrings.tr('تنبيه: رصيدك منخفض ({0} أو أقل)', [AppConfig.formatPrice(state.platformSettings.minActiveBalance)]),
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
@@ -265,7 +265,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'رصيدك الحالي ${AppConfig.formatPrice(state.walletBalance)} وصل إلى ${AppConfig.formatPrice(state.platformSettings.minActiveBalance)} أو أقل. لن يمكنك قبول أي طلب جديد إذا كان الرصيد أقل من عمولة الطلب (${state.platformSettings.commissionPercent.toStringAsFixed(0)}% من ثمن الوجبات). يرجى التعبئة (أقل مبلغ ${AppConfig.formatPrice(state.platformSettings.minTopUpAmount)}). يمكنك الاستمرار في إضافة وتعديل وجباتك بشكل طبيعي.',
+                      AppStrings.tr('رصيدك الحالي {0} وصل إلى {1} أو أقل. لن يمكنك قبول أي طلب جديد إذا كان الرصيد أقل من عمولة الطلب ({2}% من ثمن الوجبات). يرجى التعبئة (أقل مبلغ {3}). يمكنك الاستمرار في إضافة وتعديل وجباتك بشكل طبيعي.', [AppConfig.formatPrice(state.walletBalance), AppConfig.formatPrice(state.platformSettings.minActiveBalance), state.platformSettings.commissionPercent.toStringAsFixed(0), AppConfig.formatPrice(state.platformSettings.minTopUpAmount)]),
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.5,
@@ -283,7 +283,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                           Icons.account_balance_wallet_rounded,
                           size: 18,
                         ),
-                        label: const Text('تعبئة الرصيد الآن'),
+                        label: Text(AppStrings.tr('تعبئة الرصيد الآن')),
                       ),
                     ],
                   ],
@@ -297,7 +297,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                   child: _KpiCard(
                     icon: Icons.notifications_active_rounded,
                     color: AppTheme.amber,
-                    label: 'طلبات جديدة',
+                    label: AppStrings.tr('طلبات جديدة'),
                     value: '${state.pendingOrdersCount}',
                   ),
                 ),
@@ -306,7 +306,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                   child: _KpiCard(
                     icon: Icons.delivery_dining_rounded,
                     color: AppTheme.info,
-                    label: 'قيد التنفيذ',
+                    label: AppStrings.tr('قيد التنفيذ'),
                     value: '${state.activeOrdersCount}',
                   ),
                 ),
@@ -315,7 +315,7 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
                   child: _KpiCard(
                     icon: Icons.restaurant_menu_rounded,
                     color: AppTheme.primary,
-                    label: 'الوجبات',
+                    label: AppStrings.tr('الوجبات'),
                     value: '${state.meals.length}',
                   ),
                 ),
@@ -327,8 +327,8 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
               child: ListTile(
                 leading: const Icon(Icons.payments_rounded,
                     color: AppTheme.success, size: 28),
-                title: const Text(
-                  'مبيعات الطلبات المسلمة',
+                title: Text(
+                  AppStrings.tr('مبيعات الطلبات المسلمة'),
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                 ),
                 trailing: Text(
@@ -348,27 +348,27 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
               child: Row(
                 children: [
                   _FilterButton(
-                    label: 'الكل',
+                    label: AppStrings.tr('الكل'),
                     selected: _filter == 'all',
                     onTap: () => setState(() => _filter = 'all'),
                   ),
                   _FilterButton(
-                    label: 'جديدة',
+                    label: AppStrings.tr('جديدة'),
                     selected: _filter == 'new',
                     onTap: () => setState(() => _filter = 'new'),
                   ),
                   _FilterButton(
-                    label: 'قيد التحضير',
+                    label: AppStrings.tr('قيد التحضير'),
                     selected: _filter == 'preparing',
                     onTap: () => setState(() => _filter = 'preparing'),
                   ),
                   _FilterButton(
-                    label: 'في التوصيل',
+                    label: AppStrings.tr('في التوصيل'),
                     selected: _filter == 'delivery',
                     onTap: () => setState(() => _filter = 'delivery'),
                   ),
                   _FilterButton(
-                    label: 'مكتملة',
+                    label: AppStrings.tr('مكتملة'),
                     selected: _filter == 'done',
                     onTap: () => setState(() => _filter = 'done'),
                   ),
@@ -377,10 +377,10 @@ class _DashboardOrdersScreenState extends State<DashboardOrdersScreen> {
             ),
             const SizedBox(height: 14),
             if (filtered.isEmpty)
-              const EmptyStateView(
+              EmptyStateView(
                 icon: Icons.inbox_outlined,
-                title: 'لا توجد طلبات في هذا القسم',
-                subtitle: 'ستظهر طلبات الزبناء هنا فور إرسالها.',
+                title: AppStrings.tr('لا توجد طلبات في هذا القسم'),
+                subtitle: AppStrings.tr('ستظهر طلبات الزبناء هنا فور إرسالها.'),
               )
             else
               ...filtered.map(
@@ -436,7 +436,7 @@ class _PartnerOrderCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '${order.customerName ?? 'زبون'} • ${order.items.length} وجبات • ${AppConfig.formatPrice(order.total)}',
+                AppStrings.tr('{0} • {1} وجبات • {2}', [order.customerName ?? AppStrings.tr('زبون'), order.items.length, AppConfig.formatPrice(order.total)]),
                 style: TextStyle(
                   fontSize: 13,
                   color: AppTheme.textSecondary(context),
@@ -445,7 +445,7 @@ class _PartnerOrderCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                order.items.map((i) => '${i.quantity}x ${i.mealName}').join('، '),
+                order.items.map((i) => '${i.quantity}x ${i.mealName}').join(AppStrings.tr('، ')),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12.5),
@@ -466,7 +466,7 @@ class _PartnerOrderCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'السائق: ${order.driverName ?? 'مندوب التوصيل'}',
+                          AppStrings.tr('السائق: {0}', [order.driverName ?? AppStrings.tr('مندوب التوصيل')]),
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -503,7 +503,7 @@ class _PartnerOrderCard extends StatelessWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'رصيدك (${AppConfig.formatPrice(state.walletBalance)}) أقل من عمولة هذا الطلب (${AppConfig.formatPrice(comm)}). يرجى تعبئة الرصيد أولاً.',
+                                  AppStrings.tr('رصيدك ({0}) أقل من عمولة هذا الطلب ({1}). يرجى تعبئة الرصيد أولاً.', [AppConfig.formatPrice(state.walletBalance), AppConfig.formatPrice(comm)]),
                                 ),
                               ),
                             );
@@ -523,7 +523,7 @@ class _PartnerOrderCard extends StatelessWidget {
                           }
                         },
                         icon: const Icon(Icons.check_rounded, size: 18),
-                        label: const Text('قبول وبدء التحضير'),
+                        label: Text(AppStrings.tr('قبول وبدء التحضير')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -546,15 +546,15 @@ class _PartnerOrderCard extends StatelessWidget {
                           context,
                           role: UserRole.restaurant,
                           warningText:
-                              'تنبيه: لقد ألغيت $used من أصل $maxCancels طلبات مسموحة (يتبقى $remaining قبل حظر الحساب تلقائياً).',
+                              AppStrings.tr('تنبيه: لقد ألغيت {0} من أصل {1} طلبات مسموحة (يتبقى {2} قبل حظر الحساب تلقائياً).', [used, maxCancels, remaining]),
                         );
                         if (reason == null || !context.mounted) return;
                         try {
                           await state.cancelOrder(order.id, reason);
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('تم إلغاء الطلب وحفظ السبب.'),
+                            SnackBar(
+                              content: Text(AppStrings.tr('تم إلغاء الطلب وحفظ السبب.')),
                             ),
                           );
                         } catch (e) {
@@ -565,7 +565,7 @@ class _PartnerOrderCard extends StatelessWidget {
                           );
                         }
                       },
-                      child: const Text('رفض'),
+                      child: Text(AppStrings.tr('رفض')),
                     ),
                   ],
                 ),
@@ -597,8 +597,8 @@ class _PartnerOrderCard extends StatelessWidget {
                   icon: const Icon(Icons.delivery_dining_rounded, size: 18),
                   label: Text(
                     order.driverId != null
-                        ? 'الطلب جاهز — أبلغ السائق بالاستلام'
-                        : 'جاهز — إرسال لعمال التوصيل',
+                        ? AppStrings.tr('الطلب جاهز — أبلغ السائق بالاستلام')
+                        : AppStrings.tr('جاهز — إرسال لعمال التوصيل'),
                   ),
                 ),
               ],

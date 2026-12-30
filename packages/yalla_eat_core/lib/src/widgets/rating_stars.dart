@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
+import '../services/locale_controller.dart';
 
 /// Shows real rating ONLY when actual verified reviews exist.
 /// Displays a clean "جديد" badge instead of fake defaults when count == 0.
@@ -39,7 +40,7 @@ class RatingPill extends StatelessWidget {
             ),
             const SizedBox(width: 3),
             Text(
-              'جديد',
+              AppStrings.tr('جديد'),
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,

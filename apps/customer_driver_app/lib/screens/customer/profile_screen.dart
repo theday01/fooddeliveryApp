@@ -44,7 +44,7 @@ class CustomerProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.fullName ?? 'مستخدم',
+                          user?.fullName ?? AppStrings.tr('مستخدم'),
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -275,12 +275,12 @@ class CustomerProfileScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
                       Icon(Icons.info_outline_rounded, color: AppTheme.primary),
                       SizedBox(width: 8),
                       Text(
-                        'عن التطبيق',
+                        AppStrings.tr('عن التطبيق'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -298,13 +298,13 @@ class CustomerProfileScreen extends StatelessWidget {
                     ),
                   ),
                   const Divider(height: 20),
-                  const _AboutRow(label: 'الاسم', value: AppConfig.brandName),
+                  _AboutRow(label: AppStrings.tr('الاسم'), value: AppConfig.brandName),
                   const SizedBox(height: 6),
-                  const _AboutRow(
-                      label: 'الإصدار', value: 'v${AppConfig.appVersion}'),
+                  _AboutRow(
+                      label: AppStrings.tr('الإصدار'), value: 'v${AppConfig.appVersion}'),
                   const SizedBox(height: 6),
-                  const _AboutRow(
-                    label: 'المطور الرئيسي',
+                  _AboutRow(
+                    label: AppStrings.tr('المطور الرئيسي'),
                     value: AppConfig.developerName,
                   ),
                 ],

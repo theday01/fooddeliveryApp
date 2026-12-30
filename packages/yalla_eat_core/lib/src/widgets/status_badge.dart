@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../models/order_model.dart';
+import '../services/locale_controller.dart';
 
 class OrderStatusBadge extends StatelessWidget {
   const OrderStatusBadge({super.key, required this.status});
@@ -63,7 +64,7 @@ class OrderStatusBadge extends StatelessWidget {
           Icon(icon, size: 14, color: fg),
           const SizedBox(width: 5),
           Text(
-            status.arabicLabel,
+            AppStrings.tr(status.arabicLabel),
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,

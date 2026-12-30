@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ui_translations.dart';
+
 enum AppLanguage {
   ar('ar', 'العربية', '🇲🇦', TextDirection.rtl),
   darija('ary', 'الدارجة المغربية', '🇲🇦', TextDirection.rtl),
@@ -110,6 +112,26 @@ class AppStrings {
       case AppLanguage.ar:
         return ar;
     }
+  }
+
+  /// Translates an Arabic UI template into the active language.
+  ///
+  /// [template] is the Arabic source text with optional `{0}`, `{1}`
+  /// placeholders. [args] replace those placeholders in order.
+  /// For Arabic the template is returned with its placeholders replaced.
+  static String tr(String template, [List<Object?> args = const []]) {
+    var text = template;
+    if (_lang != AppLanguage.ar) {
+      final entry = UiTranslations.map[template];
+      if (entry != null) {
+        text = _lang == AppLanguage.darija ? entry.$1 : entry.$2;
+      }
+    }
+    if (args.isEmpty) return text;
+    for (var i = 0; i < args.length; i++) {
+      text = text.replaceAll('{$i}', '${args[i]}');
+    }
+    return text;
   }
 
   // (Arabic, Authentic Moroccan Darija, French)

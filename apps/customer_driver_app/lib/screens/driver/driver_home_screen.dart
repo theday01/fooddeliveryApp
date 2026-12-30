@@ -55,7 +55,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
           IconButton(
             onPressed: () => DriverShell.showUsageGuide(context),
             icon: const Icon(Icons.help_outline_rounded),
-            tooltip: 'إرشادات التوصيل',
+            tooltip: AppStrings.tr('إرشادات التوصيل'),
           ),
           IconButton(
             onPressed: () {
@@ -70,7 +70,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               label: Text('$unread'),
               child: const Icon(Icons.notifications_outlined),
             ),
-            tooltip: 'الإشعارات',
+            tooltip: AppStrings.tr('الإشعارات'),
           ),
           IconButton(
             onPressed: _locating ? null : _detectDriverZone,
@@ -81,7 +81,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.my_location_rounded),
-            tooltip: 'تحديث موقعي عبر GPS',
+            tooltip: AppStrings.tr('تحديث موقعي عبر GPS'),
           ),
           IconButton(
             onPressed: state.refreshUserData,
@@ -116,13 +116,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                   size: 30,
                 ),
                 title: Text(
-                  isOnline ? 'أنت متصل وجاهز للتوصيل' : 'أنت غير متصل حالياً',
+                  isOnline ? AppStrings.tr('أنت متصل وجاهز للتوصيل') : AppStrings.tr('أنت غير متصل حالياً'),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 subtitle: Text(
                   isOnline
-                      ? 'تظهر لك الطلبات داخل نطاق مدينتك المحدد أدناه.'
-                      : 'فعّل الاتصال لاستقبال طلبات في نطاقك.',
+                      ? AppStrings.tr('تظهر لك الطلبات داخل نطاق مدينتك المحدد أدناه.')
+                      : AppStrings.tr('فعّل الاتصال لاستقبال طلبات في نطاقك.'),
                 ),
               ),
             ),
@@ -152,7 +152,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             state.driverLocationLabel ??
                                 (state.user?.hasSavedLocation ?? false
                                     ? state.activeUserAddress
-                                    : 'لم يتم تحديد مدينتك بعد (الدار البيضاء مؤقتاً)'),
+                                    : AppStrings.tr('لم يتم تحديد مدينتك بعد (الدار البيضاء مؤقتاً)')),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -173,7 +173,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           },
                           icon: const Icon(Icons.edit_location_alt_outlined,
                               size: 16),
-                          label: const Text('تغيير'),
+                          label: Text(AppStrings.tr('تغيير')),
                         ),
                       ],
                     ),
@@ -192,13 +192,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'نطاق التوصيل (داخل نفس المدينة):',
+                        Text(
+                          AppStrings.tr('نطاق التوصيل (داخل نفس المدينة):'),
                           style: TextStyle(
                               fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          '${state.driverRadiusKm.round()} كم',
+                          AppStrings.tr('{0} كم', [state.driverRadiusKm.round()]),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w900,
@@ -218,7 +218,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                             child: ChoiceChip(
                               selected: selected,
                               onSelected: (_) => state.setDriverRadiusKm(km),
-                              label: Text('${km.round()} كم'),
+                              label: Text(AppStrings.tr('{0} كم', [km.round()])),
                             ),
                           );
                         }).toList(),
@@ -256,7 +256,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'لديك توصيل نشط ${activeOrder.orderNumber}',
+                              AppStrings.tr('لديك توصيل نشط {0}', [activeOrder.orderNumber]),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
@@ -286,13 +286,13 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'الطلبات المتاحة (${nearby.length})',
+                  AppStrings.tr('الطلبات المتاحة ({0})', [nearby.length]),
                   style: const TextStyle(
                       fontSize: 16.5, fontWeight: FontWeight.w800),
                 ),
                 if (hiddenCount > 0)
                   Text(
-                    '$hiddenCount خارج نطاقك',
+                    AppStrings.tr('{0} خارج نطاقك', [hiddenCount]),
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppTheme.textSecondary(context),
@@ -303,18 +303,18 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             ),
             const SizedBox(height: 10),
             if (!isOnline)
-              const EmptyStateView(
+              EmptyStateView(
                 icon: Icons.wifi_off_rounded,
-                title: 'فعّل وضع الاتصال',
-                subtitle: 'قم بتشغيل زر الاتصال بالأعلى لعرض الطلبات القريبة.',
+                title: AppStrings.tr('فعّل وضع الاتصال'),
+                subtitle: AppStrings.tr('قم بتشغيل زر الاتصال بالأعلى لعرض الطلبات القريبة.'),
               )
             else if (nearby.isEmpty)
               EmptyStateView(
                 icon: Icons.inventory_2_outlined,
                 title:
-                    'لا توجد طلبات داخل نطاق ${state.driverRadiusKm.round()} كم حالياً',
+                    AppStrings.tr('لا توجد طلبات داخل نطاق {0} كم حالياً', [state.driverRadiusKm.round()]),
                 subtitle:
-                    'تأكد أن موقعك الجغرافي مضبوط على مدينتك الحالية. اسحب للتحديث أو وسّع النطاق.',
+                    AppStrings.tr('تأكد أن موقعك الجغرافي مضبوط على مدينتك الحالية. اسحب للتحديث أو وسّع النطاق.'),
               )
             else
               ...nearby.map(
@@ -334,7 +334,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    order.restaurantName ?? 'مطعم',
+                                    order.restaurantName ?? AppStrings.tr('مطعم'),
                                     style: const TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
@@ -395,7 +395,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                     const SizedBox(width: 5),
                                     Flexible(
                                       child: Text(
-                                        'طلب مسبق رمضان: ${order.preorderSlot}',
+                                        AppStrings.tr('طلب مسبق رمضان: {0}', [order.preorderSlot]),
                                         style: const TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w800,
@@ -414,7 +414,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                     size: 15, color: AppTheme.primary),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'المطعم ${LocationService.formatDistance(entry.toRestaurantKm)}',
+                                  AppStrings.tr('المطعم {0}', [LocationService.formatDistance(entry.toRestaurantKm)]),
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700),
@@ -424,7 +424,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                     size: 15, color: AppTheme.success),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'الزبون ${LocationService.formatDistance(entry.toCustomerKm)}',
+                                  AppStrings.tr('الزبون {0}', [LocationService.formatDistance(entry.toCustomerKm)]),
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700),
@@ -457,7 +457,7 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  'بانتظار موافقة المطعم على الطلب قبل إتاحة القبول',
+                                  AppStrings.tr('بانتظار موافقة المطعم على الطلب قبل إتاحة القبول'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12.5,
@@ -499,8 +499,8 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                 icon: const Icon(Icons.check_circle_rounded),
                                 label: Text(
                                   isReady
-                                      ? 'قبول التوصيل الآن • تحصيل ${AppConfig.formatPrice(order.total)}'
-                                      : 'حجز التوصيل (قيد التحضير بالمطعم)',
+                                      ? AppStrings.tr('قبول التوصيل الآن • تحصيل {0}', [AppConfig.formatPrice(order.total)])
+                                      : AppStrings.tr('حجز التوصيل (قيد التحضير بالمطعم)'),
                                 ),
                               ),
                           ],

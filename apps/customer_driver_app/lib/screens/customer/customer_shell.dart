@@ -32,48 +32,48 @@ class _CustomerShellState extends State<CustomerShell> {
       UsageGuideDialog.showIfFirstTime(
         context,
         prefKey: _guidePrefKey,
-        title: 'مرحباً بك في ${AppConfig.brandName}',
-        subtitle: 'نصائح سريعة لأفضل تجربة طلب وتوصيل',
+        title: AppStrings.tr('مرحباً بك في {0}', [AppConfig.brandName]),
+        subtitle: AppStrings.tr('نصائح سريعة لأفضل تجربة طلب وتوصيل'),
         headerIcon: Icons.fastfood_rounded,
-        items: const [
+        items: [
           GuideTipItem(
             icon: Icons.location_on_rounded,
-            title: 'حدد عنوانك بدقة على الخريطة',
+            title: AppStrings.tr('حدد عنوانك بدقة على الخريطة'),
             description:
-                'تحديد موقعك الصحيح يساعد في عرض أقرب المطاعم إليك ويسرّع وصول المندوب إلى باب بيتك.',
+                AppStrings.tr('تحديد موقعك الصحيح يساعد في عرض أقرب المطاعم إليك ويسرّع وصول المندوب إلى باب بيتك.'),
             color: AppTheme.primary,
           ),
           GuideTipItem(
             icon: Icons.favorite_rounded,
-            title: 'استفد من المفضلات ومشاركة المتاجر',
+            title: AppStrings.tr('استفد من المفضلات ومشاركة المتاجر'),
             description:
-                'احفظ مطاعمك ووجباتك المفضلة في تبويب "المفضلات"، وشارك أي متجر تحبه مع أصدقائك بضغطة زر.',
+                AppStrings.tr('احفظ مطاعمك ووجباتك المفضلة في تبويب "المفضلات"، وشارك أي متجر تحبه مع أصدقائك بضغطة زر.'),
             color: Colors.redAccent,
           ),
           GuideTipItem(
             icon: Icons.payments_rounded,
-            title: 'الدفع نقداً عند الاستلام بكل أمان',
+            title: AppStrings.tr('الدفع نقداً عند الاستلام بكل أمان'),
             description:
-                'راجع تفاصيل سلتك وتأكد من رقم هاتفك قبل تأكيد الطلب، وتأكد من استلام كامل طلبك قبل إنهاء التوصيل.',
+                AppStrings.tr('راجع تفاصيل سلتك وتأكد من رقم هاتفك قبل تأكيد الطلب، وتأكد من استلام كامل طلبك قبل إنهاء التوصيل.'),
             color: AppTheme.success,
           ),
           GuideTipItem(
             icon: Icons.delivery_dining_rounded,
-            title: 'تتبّع مباشر وتقييم موثّق',
+            title: AppStrings.tr('تتبّع مباشر وتقييم موثّق'),
             description:
-                'تابع مسار طلبك لحظة بلحظة، وبعد الاستلام شارك تقييمك الحقيقي للمطعم والمندوب لمساعدة الآخرين.',
+                AppStrings.tr('تابع مسار طلبك لحظة بلحظة، وبعد الاستلام شارك تقييمك الحقيقي للمطعم والمندوب لمساعدة الآخرين.'),
             color: AppTheme.info,
           ),
           GuideTipItem(
             icon: Icons.storefront_rounded,
-            title: 'المطاعم غير المتاحة مؤقتاً',
+            title: AppStrings.tr('المطاعم غير المتاحة مؤقتاً'),
             description:
-                'إذا ظهرت لك رسالة بأن متجراً غير متاح حالياً، يمكنك بكل بساطة اختيار مطعم آخر مفتوح ومتاح للطلب فوراً.',
+                AppStrings.tr('إذا ظهرت لك رسالة بأن متجراً غير متاح حالياً، يمكنك بكل بساطة اختيار مطعم آخر مفتوح ومتاح للطلب فوراً.'),
             color: AppTheme.amber,
           ),
         ],
         highlightNote:
-            'لأفضل خدمة، اجعل هاتفك متاحاً بعد تأكيد الطلب حتى يتواصل معك المندوب بسهولة.',
+            AppStrings.tr('لأفضل خدمة، اجعل هاتفك متاحاً بعد تأكيد الطلب حتى يتواصل معك المندوب بسهولة.'),
       );
     });
   }

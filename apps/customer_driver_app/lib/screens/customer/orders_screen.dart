@@ -67,7 +67,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    order.restaurantName ?? 'مطعم',
+                                    order.restaurantName ?? AppStrings.tr('مطعم'),
                                     style: const TextStyle(
                                       fontSize: 15.5,
                                       fontWeight: FontWeight.w800,
@@ -79,7 +79,7 @@ class CustomerOrdersScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'رقم الطلب: ${order.orderNumber} • ${order.items.length} وجبات',
+                              AppStrings.tr('رقم الطلب: {0} • {1} وجبات', [order.orderNumber, order.items.length]),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: AppTheme.textSecondary(context),
@@ -102,8 +102,8 @@ class CustomerOrdersScreen extends StatelessWidget {
                                   children: [
                                     Text(
                                       order.status.isActive
-                                          ? 'تتبع مباشر'
-                                          : 'التفاصيل',
+                                          ? AppStrings.tr('تتبع مباشر')
+                                          : AppStrings.tr('التفاصيل'),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: AppTheme.primary,

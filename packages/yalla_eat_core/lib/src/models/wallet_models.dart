@@ -1,3 +1,5 @@
+import '../services/locale_controller.dart';
+
 enum TopUpStatus {
   pending('pending', 'قيد المراجعة'),
   approved('approved', 'مقبول'),
@@ -7,6 +9,8 @@ enum TopUpStatus {
 
   final String dbValue;
   final String arabicLabel;
+
+  String get localizedLabel => AppStrings.tr(arabicLabel);
 
   static TopUpStatus fromDb(String? value) {
     switch (value) {
@@ -80,6 +84,8 @@ enum WalletTxType {
 
   final String dbValue;
   final String arabicLabel;
+
+  String get localizedLabel => AppStrings.tr(arabicLabel);
 
   static WalletTxType fromDb(String? value) {
     switch (value) {

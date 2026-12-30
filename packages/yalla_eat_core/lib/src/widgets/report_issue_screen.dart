@@ -5,6 +5,7 @@ import '../services/connectivity_service.dart';
 import '../services/error_translator.dart';
 import '../services/service_locator.dart';
 import 'offline_banner.dart';
+import '../services/locale_controller.dart';
 
 /// Full-featured reporting page allowing users to report ANYTHING in the app
 /// (bugs, orders, drivers, restaurants, incorrect data, suggestions, or other)
@@ -26,17 +27,17 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
   final _subjectCtrl = TextEditingController();
   final _detailsCtrl = TextEditingController();
   late final TextEditingController _phoneCtrl;
-  String _category = 'مشكلة تقنية في التطبيق';
+  String _category = AppStrings.tr('مشكلة تقنية في التطبيق');
   bool _submitting = false;
 
   static const List<({String label, IconData icon})> _categories = [
-    (label: 'مشكلة تقنية في التطبيق', icon: Icons.bug_report_outlined),
-    (label: 'مشكلة في طلبية أو توصيل', icon: Icons.delivery_dining_outlined),
-    (label: 'مشكلة في مطعم أو وجبة', icon: Icons.restaurant_outlined),
-    (label: 'بيانات أو موقع غير صحيح', icon: Icons.wrong_location_outlined),
-    (label: 'تقييم أو تعليق غير لائق', icon: Icons.flag_outlined),
-    (label: 'اقتراح لتحسين التطبيق', icon: Icons.lightbulb_outline_rounded),
-    (label: 'أمر آخر', icon: Icons.more_horiz_rounded),
+    (label: AppStrings.tr('مشكلة تقنية في التطبيق'), icon: Icons.bug_report_outlined),
+    (label: AppStrings.tr('مشكلة في طلبية أو توصيل'), icon: Icons.delivery_dining_outlined),
+    (label: AppStrings.tr('مشكلة في مطعم أو وجبة'), icon: Icons.restaurant_outlined),
+    (label: AppStrings.tr('بيانات أو موقع غير صحيح'), icon: Icons.wrong_location_outlined),
+    (label: AppStrings.tr('تقييم أو تعليق غير لائق'), icon: Icons.flag_outlined),
+    (label: AppStrings.tr('اقتراح لتحسين التطبيق'), icon: Icons.lightbulb_outline_rounded),
+    (label: AppStrings.tr('أمر آخر'), icon: Icons.more_horiz_rounded),
   ];
 
   @override
@@ -57,7 +58,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     final connectivity = ServiceLocator.connectivity;
     if (!connectivity.ensureOnline(
       context,
-      message: 'لا يوجد اتصال بالإنترنت. يرجى الاتصال لإرسال البلاغ.',
+      message: AppStrings.tr('لا يوجد اتصال بالإنترنت. يرجى الاتصال لإرسال البلاغ.'),
     )) {
       return;
     }
@@ -81,15 +82,15 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
             color: AppTheme.success,
             size: 48,
           ),
-          title: const Text('تم إرسال بلاغك بنجاح'),
-          content: const Text(
-            'شكراً لك على مساهمتك في تحسين التطبيق. تم حفظ بلاغك وملاحظاتك وسيتولى المطور مراجعتها في أقرب وقت.',
+          title: Text(AppStrings.tr('تم إرسال بلاغك بنجاح')),
+          content: Text(
+            AppStrings.tr('شكراً لك على مساهمتك في تحسين التطبيق. تم حفظ بلاغك وملاحظاتك وسيتولى المطور مراجعتها في أقرب وقت.'),
             textAlign: TextAlign.center,
           ),
           actions: [
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('حسناً'),
+              child: Text(AppStrings.tr('حسناً')),
             ),
           ],
         ),
@@ -114,7 +115,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
       builder: (context, _) {
         final isOffline = !connectivity.isOnline;
         return Scaffold(
-          appBar: AppBar(title: const Text('إبلاغ عن مشكلة أو ملاحظة')),
+          appBar: AppBar(title: Text(AppStrings.tr('إبلاغ عن مشكلة أو ملاحظة'))),
           body: Column(
             children: [
               OfflineBanner(isOffline: isOffline),
@@ -132,14 +133,14 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                             color: AppTheme.softPrimary(context),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.support_agent_rounded,
                                   color: AppTheme.primary, size: 28),
                               SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'يمكنك الإبلاغ عن أي شيء داخل التطبيق بدون استثناء — خطأ، شكوى، ملاحظة، أو اقتراح. تصل رسالتك مباشرة إلى المطور.',
+                                  AppStrings.tr('يمكنك الإبلاغ عن أي شيء داخل التطبيق بدون استثناء — خطأ، شكوى، ملاحظة، أو اقتراح. تصل رسالتك مباشرة إلى المطور.'),
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -150,8 +151,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        const Text(
-                          'اختر نوع البلاغ',
+                        Text(
+                          AppStrings.tr('اختر نوع البلاغ'),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
@@ -181,8 +182,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                         const SizedBox(height: 18),
                         TextFormField(
                           controller: _subjectCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'عنوان مختصر للبلاغ (اختياري)',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('عنوان مختصر للبلاغ (اختياري)'),
                             prefixIcon: Icon(Icons.title_rounded),
                           ),
                         ),
@@ -190,10 +191,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                         TextFormField(
                           controller: _detailsCtrl,
                           maxLines: 5,
-                          decoration: const InputDecoration(
-                            labelText: 'اشرح المشكلة أو ملاحظتك بالتفصيل',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('اشرح المشكلة أو ملاحظتك بالتفصيل'),
                             hintText:
-                                'اكتب كل التفاصيل التي تساعدنا على الفهم والحل بسرعة...',
+                                AppStrings.tr('اكتب كل التفاصيل التي تساعدنا على الفهم والحل بسرعة...'),
                             alignLabelWithHint: true,
                             prefixIcon: Padding(
                               padding: EdgeInsets.only(bottom: 72),
@@ -202,7 +203,7 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                           ),
                           validator: (v) {
                             if (v == null || v.trim().length < 5) {
-                              return 'يرجى كتابة وصف واضح للبلاغ (5 أحرف على الأقل)';
+                              return AppStrings.tr('يرجى كتابة وصف واضح للبلاغ (5 أحرف على الأقل)');
                             }
                             return null;
                           },
@@ -211,8 +212,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                         TextFormField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'رقم هاتف للتواصل معك (اختياري)',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('رقم هاتف للتواصل معك (اختياري)'),
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                         ),
@@ -231,8 +232,8 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
                               : const Icon(Icons.send_rounded),
                           label: Text(
                             _submitting
-                                ? 'جاري إرسال البلاغ...'
-                                : 'إرسال البلاغ الآن',
+                                ? AppStrings.tr('جاري إرسال البلاغ...')
+                                : AppStrings.tr('إرسال البلاغ الآن'),
                           ),
                         ),
                       ],

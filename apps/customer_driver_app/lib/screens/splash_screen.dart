@@ -43,11 +43,27 @@ class _SplashScreenState extends State<SplashScreen> {
           : const CustomerShell();
     };
 
+    final WidgetBuilder themeBuilder = (_) => OnboardingThemeScreen(
+          nextScreenBuilder: nextBuilder,
+        );
+    final WidgetBuilder locationBuilder = (_) => OnboardingLocationScreen(
+          nextScreenBuilder: themeBuilder,
+        );
+
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => LanguagePickerScreen(nextScreenBuilder: nextBuilder),
+          builder: (_) =>
+              LanguagePickerScreen(nextScreenBuilder: locationBuilder),
         ),
+      );
+      return;
+    }
+
+    if (!await OnboardingPrefs.isDone() && !hasSession) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: locationBuilder),
       );
       return;
     }

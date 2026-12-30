@@ -82,7 +82,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
       await context.read<AppState>().updateOrderStatus(order.id, next);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم تحديث الحالة: ${next.arabicLabel}')),
+        SnackBar(content: Text(AppStrings.tr('تم تحديث الحالة: {0}', [next.arabicLabel]))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -100,13 +100,13 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
     final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد تسليم الطلبية'),
+        title: Text(AppStrings.tr('تأكيد تسليم الطلبية')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'استلم مبلغ ${AppConfig.formatPrice(order.total)} ثم أدخل رمز التسليم (OTP) المكون من 4 أرقام من الزبون لإغلاق الطلب فوراً:',
+              AppStrings.tr('استلم مبلغ {0} ثم أدخل رمز التسليم (OTP) المكون من 4 أرقام من الزبون لإغلاق الطلب فوراً:', [AppConfig.formatPrice(order.total)]),
               style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 12),
@@ -120,15 +120,15 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                 fontWeight: FontWeight.w900,
                 letterSpacing: 8,
               ),
-              decoration: const InputDecoration(
-                labelText: 'رمز OTP من الزبون',
+              decoration: InputDecoration(
+                labelText: AppStrings.tr('رمز OTP من الزبون'),
                 hintText: '••••',
                 counterText: '',
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'إذا تعذر إدخال الرمز، يمكنك التأكيد بدون OTP وسيُغلق الطلب تلقائياً بعد 24 ساعة ما لم يعترض الزبون.',
+              AppStrings.tr('إذا تعذر إدخال الرمز، يمكنك التأكيد بدون OTP وسيُغلق الطلب تلقائياً بعد 24 ساعة ما لم يعترض الزبون.'),
               style: TextStyle(
                 fontSize: 11.5,
                 color: AppTheme.textSecondary(ctx),
@@ -139,16 +139,16 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: Text(AppStrings.tr('إلغاء')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'no_otp'),
-            child: const Text('تأكيد بدون رمز'),
+            child: Text(AppStrings.tr('تأكيد بدون رمز')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.success),
             onPressed: () => Navigator.pop(ctx, 'otp'),
-            child: const Text('تحقق وإغلاق فوري'),
+            child: Text(AppStrings.tr('تحقق وإغلاق فوري')),
           ),
         ],
       ),
@@ -161,7 +161,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
     try {
       if (action == 'otp') {
         if (enteredOtp.length < 4) {
-          throw StateError('يرجى إدخال رمز التسليم المكون من 4 أرقام.');
+          throw StateError(AppStrings.tr('يرجى إدخال رمز التسليم المكون من 4 أرقام.'));
         }
         await context.read<AppState>().verifyDeliveryOtp(
               orderId: order.id,
@@ -169,8 +169,8 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
             );
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم التحقق من رمز OTP وإغلاق الطلب بنجاح! أحسنت.'),
+          SnackBar(
+            content: Text(AppStrings.tr('تم التحقق من رمز OTP وإغلاق الطلب بنجاح! أحسنت.')),
           ),
         );
       } else {
@@ -183,8 +183,8 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
           SnackBar(
             content: Text(
               updated.status == OrderStatus.delivered
-                  ? 'تم تأكيد التسليم بنجاح! أحسنت.'
-                  : 'تم تسجيل تأكيدك! سيُؤكد تلقائياً خلال 24 ساعة ما لم يعترض الزبون.',
+                  ? AppStrings.tr('تم تأكيد التسليم بنجاح! أحسنت.')
+                  : AppStrings.tr('تم تسجيل تأكيدك! سيُؤكد تلقائياً خلال 24 ساعة ما لم يعترض الزبون.'),
             ),
           ),
         );
@@ -225,15 +225,15 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
             IconButton(
               onPressed: _sendGpsUpdate,
               icon: const Icon(Icons.my_location_rounded),
-              tooltip: 'تحديث موقعي على الخريطة',
+              tooltip: AppStrings.tr('تحديث موقعي على الخريطة'),
             ),
         ],
       ),
       body: order == null
-          ? const EmptyStateView(
+          ? EmptyStateView(
               icon: Icons.route_outlined,
-              title: 'لا يوجد توصيل نشط حالياً',
-              subtitle: 'انتقل إلى قائمة الطلبات المتاحة لقبول طلب جديد.',
+              title: AppStrings.tr('لا يوجد توصيل نشط حالياً'),
+              subtitle: AppStrings.tr('انتقل إلى قائمة الطلبات المتاحة لقبول طلب جديد.'),
             )
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -261,16 +261,16 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                       );
                       if (!ok && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('تعذر فتح تطبيق الخرائط للملاحة.')),
+                          SnackBar(
+                              content: Text(AppStrings.tr('تعذر فتح تطبيق الخرائط للملاحة.'))),
                         );
                       }
                     },
                     icon: const Icon(Icons.navigation_rounded),
                     label: Text(
                       headingToRestaurant
-                          ? 'فتح الملاحة نحو المطعم'
-                          : 'فتح الملاحة نحو الزبون',
+                          ? AppStrings.tr('فتح الملاحة نحو المطعم')
+                          : AppStrings.tr('فتح الملاحة نحو الزبون'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -282,9 +282,9 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                         children: [
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'تفاصيل التسليم',
+                                  AppStrings.tr('تفاصيل التسليم'),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w800,
@@ -303,7 +303,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                                     size: 16, color: AppTheme.primary),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'مسار الطريق: ${LocationService.formatDistance(_routeInfo!.distanceKm)} • ~${_routeInfo!.durationMinutes} دقيقة',
+                                  AppStrings.tr('مسار الطريق: {0} • ~{1} دقيقة', [LocationService.formatDistance(_routeInfo!.distanceKm), _routeInfo!.durationMinutes]),
                                   style: const TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
@@ -316,33 +316,33 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           const Divider(height: 18),
                           _InfoRow(
                             icon: Icons.storefront_outlined,
-                            label: 'المطعم',
-                            value: order.restaurantName ?? 'مطعم',
+                            label: AppStrings.tr('المطعم'),
+                            value: order.restaurantName ?? AppStrings.tr('مطعم'),
                           ),
                           const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.person_outline_rounded,
-                            label: 'الزبون',
-                            value: order.customerName ?? 'زبون',
+                            label: AppStrings.tr('الزبون'),
+                            value: order.customerName ?? AppStrings.tr('زبون'),
                           ),
                           const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.location_on_outlined,
-                            label: 'عنوان التسليم',
+                            label: AppStrings.tr('عنوان التسليم'),
                             value: order.deliveryAddress,
                           ),
                           if (order.notes.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             _InfoRow(
                               icon: Icons.note_outlined,
-                              label: 'ملاحظات',
+                              label: AppStrings.tr('ملاحظات'),
                               value: order.notes,
                             ),
                           ],
                           const SizedBox(height: 8),
                           _InfoRow(
                             icon: Icons.payments_outlined,
-                            label: 'المبلغ المطلوب تحصيله',
+                            label: AppStrings.tr('المبلغ المطلوب تحصيله'),
                             value: AppConfig.formatPrice(order.total),
                             highlight: true,
                           ),
@@ -364,7 +364,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           onPressed: () => CallService.callPhone(
                               context, order.customerPhone),
                           icon: const Icon(Icons.phone_rounded, size: 18),
-                          label: const Text('اتصال بالزبون'),
+                          label: Text(AppStrings.tr('اتصال بالزبون')),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -376,7 +376,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           onPressed: () => CallService.callPhone(
                               context, order.restaurantPhone ?? ''),
                           icon: const Icon(Icons.storefront_rounded, size: 18),
-                          label: const Text('اتصال بالمطعم'),
+                          label: Text(AppStrings.tr('اتصال بالمطعم')),
                         ),
                       ),
                     ],
@@ -393,8 +393,8 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           ? null
                           : () => _setStatus(order, OrderStatus.onTheWay),
                       icon: const Icon(Icons.delivery_dining_rounded),
-                      label: const Text(
-                        'استلمت الطلب من المطعم — بدء التوصيل',
+                      label: Text(
+                        AppStrings.tr('استلمت الطلب من المطعم — بدء التوصيل'),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -404,7 +404,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           ? null
                           : () => _setStatus(order, OrderStatus.arrived),
                       icon: const Icon(Icons.place_rounded),
-                      label: const Text('وصلت إلى عنوان الزبون'),
+                      label: Text(AppStrings.tr('وصلت إلى عنوان الزبون')),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -421,14 +421,14 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                           color: AppTheme.amber.withAlpha(110),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.hourglass_top_rounded,
                               color: AppTheme.amber),
                           SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'لقد أكدت التسليم. اطلب من الزبون الضغط على "تأكيد الاستلام" لإغلاق الطلب نهائياً.',
+                              AppStrings.tr('لقد أكدت التسليم. اطلب من الزبون الضغط على "تأكيد الاستلام" لإغلاق الطلب نهائياً.'),
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
@@ -449,15 +449,15 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                       icon: const Icon(Icons.check_circle_rounded),
                       label: Text(
                         _confirming
-                            ? 'جاري التأكيد...'
+                            ? AppStrings.tr('جاري التأكيد...')
                             : (order.customerConfirmedDelivery
-                                ? 'أكد الزبون الاستلام — اضغط لتأكيد التسليم'
-                                : 'تأكيد التسليم — تم التسليم للزبون'),
+                                ? AppStrings.tr('أكد الزبون الاستلام — اضغط لتأكيد التسليم')
+                                : AppStrings.tr('تأكيد التسليم — تم التسليم للزبون')),
                       ),
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    'يجب أن يضغط كل من الزبون وعامل التوصيل على "تأكيد التسليم" لإغلاق الطلب نهائياً.',
+                    AppStrings.tr('يجب أن يضغط كل من الزبون وعامل التوصيل على "تأكيد التسليم" لإغلاق الطلب نهائياً.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
@@ -484,8 +484,8 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                             );
                         if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text('تم إلغاء الطلب وحفظ السبب.')),
+                          SnackBar(
+                              content: Text(AppStrings.tr('تم إلغاء الطلب وحفظ السبب.'))),
                         );
                       } catch (e) {
                         if (!mounted) return;
@@ -495,7 +495,7 @@ class _DriverActiveOrderScreenState extends State<DriverActiveOrderScreen> {
                       }
                     },
                     icon: const Icon(Icons.cancel_outlined, size: 18),
-                    label: const Text('إلغاء التوصيل (مع ذكر السبب)'),
+                    label: Text(AppStrings.tr('إلغاء التوصيل (مع ذكر السبب)')),
                   ),
                   const SizedBox(height: 20),
                 ],

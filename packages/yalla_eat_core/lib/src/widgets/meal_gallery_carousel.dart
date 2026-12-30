@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import 'network_meal_image.dart';
+import '../services/locale_controller.dart';
 
 /// Swipeable multi-photo gallery carousel with page counter and dot indicators.
 class MealGalleryCarousel extends StatefulWidget {
@@ -73,7 +74,7 @@ class _MealGalleryCarouselState extends State<MealGalleryCarousel> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                'خصم ${widget.discountPercent}%',
+                AppStrings.tr('خصم {0}%', [widget.discountPercent]),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,

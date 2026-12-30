@@ -1,3 +1,5 @@
+import '../services/locale_controller.dart';
+
 class ReferralRecord {
   const ReferralRecord({
     required this.id,
@@ -34,13 +36,13 @@ class ReferralRecord {
   String get arabicStatus {
     switch (status) {
       case 'rewarded':
-        return 'معتمدة (تمت المكافأة ✓)';
+        return AppStrings.tr('معتمدة (تمت المكافأة ✓)');
       case 'awaiting_review':
-        return 'قيد التحقق والمراجعة من الإدارة';
+        return AppStrings.tr('قيد التحقق والمراجعة من الإدارة');
       case 'rejected':
-        return 'مرفوضة بعد التحقق';
+        return AppStrings.tr('مرفوضة بعد التحقق');
       default:
-        return 'بانتظار أول مبيعة مُسلَّمة';
+        return AppStrings.tr('بانتظار أول مبيعة مُسلَّمة');
     }
   }
 

@@ -51,7 +51,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
         state.orders.where((o) => o.status == OrderStatus.cancelled).length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل الطلبات المرجعي')),
+      appBar: AppBar(title: Text(AppStrings.tr('سجل الطلبات المرجعي'))),
       body: Column(
         children: [
           Padding(
@@ -69,7 +69,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('مكتملة',
+                              Text(AppStrings.tr('مكتملة'),
                                   style:
                                       TextStyle(fontWeight: FontWeight.w700)),
                               Text(
@@ -95,7 +95,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('ملغاة',
+                              Text(AppStrings.tr('ملغاة'),
                                   style:
                                       TextStyle(fontWeight: FontWeight.w700)),
                               Text(
@@ -116,8 +116,8 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   onChanged: (v) => setState(() => _query = v.trim()),
-                  decoration: const InputDecoration(
-                    hintText: 'ابحث برقم الطلب أو الزبون أو السائق أو الوجبة...',
+                  decoration: InputDecoration(
+                    hintText: AppStrings.tr('ابحث برقم الطلب أو الزبون أو السائق أو الوجبة...'),
                     prefixIcon: Icon(Icons.search_rounded),
                   ),
                 ),
@@ -126,12 +126,12 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final f in const [
-                        ('all', 'الكل'),
-                        ('delivered', 'مكتملة'),
-                        ('cancelled', 'ملغاة'),
-                        ('disputed', 'اعتراضات'),
-                        ('ramadan', 'رمضان 🌙'),
+                      for (final f in [
+                        ('all', AppStrings.tr('الكل')),
+                        ('delivered', AppStrings.tr('مكتملة')),
+                        ('cancelled', AppStrings.tr('ملغاة')),
+                        ('disputed', AppStrings.tr('اعتراضات')),
+                        ('ramadan', AppStrings.tr('رمضان 🌙')),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
@@ -149,11 +149,11 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
           ),
           Expanded(
             child: orders.isEmpty
-                ? const EmptyStateView(
+                ? EmptyStateView(
                     icon: Icons.history_rounded,
-                    title: 'لا توجد طلبات في السجل',
+                    title: AppStrings.tr('لا توجد طلبات في السجل'),
                     subtitle:
-                        'ستُحفظ هنا كل الطلبات بتفاصيلها الكاملة كمرجع عند أي مراجعة أو خلاف.',
+                        AppStrings.tr('ستُحفظ هنا كل الطلبات بتفاصيلها الكاملة كمرجع عند أي مراجعة أو خلاف.'),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -201,7 +201,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                                     o.preorderSlot.isNotEmpty) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    '🌙 طلب مسبق: ${o.preorderSlot}',
+                                    AppStrings.tr('🌙 طلب مسبق: {0}', [o.preorderSlot]),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -211,16 +211,16 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                                 ],
                                 const Divider(height: 14),
                                 Text(
-                                  'الزبون: ${o.customerName ?? 'زبون'} (${o.customerPhone})',
+                                  AppStrings.tr('الزبون: {0} ({1})', [o.customerName ?? AppStrings.tr('زبون'), o.customerPhone]),
                                   style: const TextStyle(fontSize: 12.5),
                                 ),
                                 if (o.driverName != null)
                                   Text(
-                                    'السائق: ${o.driverName} (${o.driverPhone ?? ''})',
+                                    AppStrings.tr('السائق: {0} ({1})', [o.driverName, o.driverPhone ?? '']),
                                     style: const TextStyle(fontSize: 12.5),
                                   ),
                                 Text(
-                                  'العنوان: ${o.deliveryAddress}',
+                                  AppStrings.tr('العنوان: {0}', [o.deliveryAddress]),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.textSecondary(context),
@@ -241,7 +241,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                                     o.cancellationReason.isNotEmpty) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'سبب الإلغاء (${o.cancelledByRole ?? ''}): ${o.cancellationReason}',
+                                    AppStrings.tr('سبب الإلغاء ({0}): {1}', [o.cancelledByRole ?? '', o.cancellationReason]),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.accent,
@@ -252,7 +252,7 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                                 if (o.isDisputed) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    'اعتراض الزبون: ${o.disputeReason}',
+                                    AppStrings.tr('اعتراض الزبون: {0}', [o.disputeReason]),
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppTheme.accent,
@@ -266,14 +266,14 @@ class _PartnerOrderHistoryScreenState extends State<PartnerOrderHistoryScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      'الإجمالي: ${AppConfig.formatPrice(o.total)}',
+                                      AppStrings.tr('الإجمالي: {0}', [AppConfig.formatPrice(o.total)]),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w900,
                                         color: AppTheme.primary,
                                       ),
                                     ),
-                                    const Text(
-                                      'عرض التفاصيل ←',
+                                    Text(
+                                      AppStrings.tr('عرض التفاصيل ←'),
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,

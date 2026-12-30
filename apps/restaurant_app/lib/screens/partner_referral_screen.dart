@@ -157,8 +157,8 @@ class PartnerReferralScreen extends StatelessWidget {
                                   .platformSettings.commissionPercent
                                   .toStringAsFixed(0);
                               Share.share(
-                                'انضم بمتجرك إلى ${AppConfig.partnerAppName} بأسبوع مجاني، وعمولة $comm% على الوجبات فقط (التوصيل 100% للسائق)!\nرمز الدعوة: $code\nhttps://yallaeat.app/invite/$code',
-                                subject: 'دعوة للانضمام إلى ${AppConfig.brandName}',
+                                AppStrings.tr('انضم بمتجرك إلى {0} بأسبوع مجاني، وعمولة {1}% على الوجبات فقط (التوصيل 100% للسائق)!\nرمز الدعوة: {2}\nhttps://yallaeat.app/invite/{3}', [AppConfig.partnerAppName, comm, code, code]),
+                                subject: AppStrings.tr('دعوة للانضمام إلى {0}', [AppConfig.brandName]),
                               );
                             },
                             icon: const Icon(Icons.share_rounded, size: 18),
@@ -296,7 +296,7 @@ class PartnerReferralScreen extends StatelessWidget {
                         ),
                       ),
                       title: Text(
-                        r.restaurantName ?? 'متجر جديد',
+                        r.restaurantName ?? AppStrings.tr('متجر جديد'),
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       subtitle: Column(

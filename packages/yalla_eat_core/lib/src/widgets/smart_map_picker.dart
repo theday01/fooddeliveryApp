@@ -8,6 +8,7 @@ import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../services/location_service.dart';
 import '../services/smart_geocoding_service.dart';
+import '../services/locale_controller.dart';
 
 class SelectedPlace {
   const SelectedPlace({
@@ -211,7 +212,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                 controller: _searchCtrl,
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
-                  hintText: 'ابحث بوصف أو شارع أو مكان قريب (مثال: المعاريف، Maarif...)',
+                  hintText: AppStrings.tr('ابحث بوصف أو شارع أو مكان قريب (مثال: المعاريف، Maarif...)'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _searching
                       ? const Padding(
@@ -246,7 +247,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                   ),
                 ),
                 onPressed: _locating ? null : _locateGps,
-                tooltip: 'تحديد موقعي بدقة عبر GPS',
+                tooltip: AppStrings.tr('تحديد موقعي بدقة عبر GPS'),
                 icon: _locating
                     ? const SizedBox(
                         width: 18,
@@ -428,8 +429,8 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           ),
                           const SizedBox(width: 6),
-                          const Text(
-                            'جاري تحديد العنوان...',
+                          Text(
+                            AppStrings.tr('جاري تحديد العنوان...'),
                             style: TextStyle(
                                 fontSize: 11, fontWeight: FontWeight.w700),
                           ),
@@ -438,7 +439,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                               size: 13, color: AppTheme.success),
                           const SizedBox(width: 4),
                           Text(
-                            'دقة GPS: ±${_gpsAccuracy!.round()} م',
+                            AppStrings.tr('دقة GPS: ±{0} م', [_gpsAccuracy!.round()]),
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -449,8 +450,8 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
                           const Icon(Icons.pan_tool_alt_rounded,
                               size: 13, color: AppTheme.primary),
                           const SizedBox(width: 4),
-                          const Text(
-                            'اسحب الخريطة لضبط النقطة بدقة',
+                          Text(
+                            AppStrings.tr('اسحب الخريطة لضبط النقطة بدقة'),
                             style: TextStyle(
                                 fontSize: 10.5, fontWeight: FontWeight.w700),
                           ),
@@ -473,7 +474,7 @@ class _SmartMapPickerState extends State<SmartMapPicker> {
               child: Text(
                 _resolvedAddress.isNotEmpty
                     ? _resolvedAddress
-                    : 'حرّك الخريطة أو اضغط GPS (${AppConfig.defaultCityName} افتراضياً)',
+                    : AppStrings.tr('حرّك الخريطة أو اضغط GPS ({0} افتراضياً)', [AppConfig.defaultCityName]),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

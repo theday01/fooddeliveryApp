@@ -110,18 +110,18 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد استلام الطلبية'),
-        content: const Text(
-          'هل توصلت بطلبيتك كاملة؟ عند التأكيد سيتم إغلاق الطلب نهائياً لدى المطعم وعامل التوصيل.',
+        title: Text(AppStrings.tr('تأكيد استلام الطلبية')),
+        content: Text(
+          AppStrings.tr('هل توصلت بطلبيتك كاملة؟ عند التأكيد سيتم إغلاق الطلب نهائياً لدى المطعم وعامل التوصيل.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('ليس بعد'),
+            child: Text(AppStrings.tr('ليس بعد')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('نعم، توصلت بها'),
+            child: Text(AppStrings.tr('نعم، توصلت بها')),
           ),
         ],
       ),
@@ -139,8 +139,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         SnackBar(
           content: Text(
             updated.status == OrderStatus.delivered
-                ? 'تم تأكيد الاستلام من الطرفين بنجاح. بالصحة والعافية!'
-                : 'تم تسجيل تأكيدك! بانتظار ضغط عامل التوصيل على "تم التسليم" لإغلاق الطلب.',
+                ? AppStrings.tr('تم تأكيد الاستلام من الطرفين بنجاح. بالصحة والعافية!')
+                : AppStrings.tr('تم تسجيل تأكيدك! بانتظار ضغط عامل التوصيل على "تم التسليم" لإغلاق الطلب.'),
           ),
         ),
       );
@@ -167,14 +167,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('قيّم تجربتك'),
+          title: Text(AppStrings.tr('قيّم تجربتك')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'تقييم المطعم والوجبة',
+                Text(
+                  AppStrings.tr('تقييم المطعم والوجبة'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 StarRatingPicker(
@@ -183,8 +183,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 ),
                 if (_order!.driverId != null) ...[
                   const SizedBox(height: 10),
-                  const Text(
-                    'تقييم عامل التوصيل',
+                  Text(
+                    AppStrings.tr('تقييم عامل التوصيل'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   StarRatingPicker(
@@ -196,8 +196,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 TextField(
                   controller: commentCtrl,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    hintText: 'أضف تعليقاً قصيراً (اختياري)',
+                  decoration: InputDecoration(
+                    hintText: AppStrings.tr('أضف تعليقاً قصيراً (اختياري)'),
                   ),
                 ),
               ],
@@ -206,11 +206,11 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('لاحقاً'),
+              child: Text(AppStrings.tr('لاحقاً')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إرسال التقييم'),
+              child: Text(AppStrings.tr('إرسال التقييم')),
             ),
           ],
         ),
@@ -244,8 +244,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
         if (mounted) {
           setState(() => _order = _order!.copyWith(customerRated: true));
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('شكراً لك! تم توثيق تقييمك كطلب حقيقي.')),
+            SnackBar(
+                content: Text(AppStrings.tr('شكراً لك! تم توثيق تقييمك كطلب حقيقي.'))),
           );
         }
       } catch (e) {
@@ -265,7 +265,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(order != null ? 'تتبع ${order.orderNumber}' : 'تتبع الطلب'),
+        title: Text(order != null ? AppStrings.tr('تتبع {0}', [order.orderNumber]) : AppStrings.tr('تتبع الطلب')),
         actions: [
           IconButton(
             onPressed: _load,
@@ -333,8 +333,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                       Text(
                                         _routeInfo != null &&
                                                 _routeInfo!.durationMinutes > 0
-                                            ? '~${_routeInfo!.durationMinutes} د'
-                                            : '~${LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))} د',
+                                            ? AppStrings.tr('~{0} د', [_routeInfo!.durationMinutes])
+                                            : AppStrings.tr('~{0} د', [LocationService.estimateMinutes(LatLng(_driverLoc!.latitude, _driverLoc!.longitude), LatLng(order.deliveryLat, order.deliveryLng))]),
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           color: AppTheme.primary,
@@ -364,7 +364,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'تم تأكيد التسليم نهائياً من طرف: ${order.confirmedByRole == UserRole.customer ? 'الزبون' : 'عامل التوصيل'}',
+                                      AppStrings.tr('تم تأكيد التسليم نهائياً من طرف: {0}', [order.confirmedByRole == UserRole.customer ? AppStrings.tr('الزبون') : AppStrings.tr('عامل التوصيل')]),
                                       style: const TextStyle(
                                         color: AppTheme.success,
                                         fontWeight: FontWeight.w700,
@@ -401,14 +401,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'عامل التوصيل',
+                                    AppStrings.tr('عامل التوصيل'),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: AppTheme.textSecondary(context),
                                     ),
                                   ),
                                   Text(
-                                    order.driverName ?? 'مندوب التوصيل',
+                                    order.driverName ?? AppStrings.tr('مندوب التوصيل'),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 15,
@@ -425,7 +425,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               onPressed: () => CallService.callPhone(
                                   context, order.driverPhone ?? ''),
                               icon: const Icon(Icons.phone_rounded, size: 18),
-                              label: const Text('اتصال'),
+                              label: Text(AppStrings.tr('اتصال')),
                             ),
                           ],
                         ),
@@ -461,19 +461,19 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'رمز تأكيد التسليم (OTP)',
+                                    AppStrings.tr('رمز تأكيد التسليم (OTP)'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 13.5,
                                     ),
                                   ),
                                   Text(
-                                    'أعطِ هذا الرمز للسائق فقط بعد استلام طلبك كاملاً.',
+                                    AppStrings.tr('أعطِ هذا الرمز للسائق فقط بعد استلام طلبك كاملاً.'),
                                     style: TextStyle(fontSize: 11.5),
                                   ),
                                 ],
@@ -516,7 +516,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           border: Border.all(color: AppTheme.accent),
                         ),
                         child: Text(
-                          'تم تسجيل اعتراضك على تسليم الطلب (${order.disputeReason}). تم إيقاف التأكيد التلقائي حتى تراجع الإدارة البلاغ.',
+                          AppStrings.tr('تم تسجيل اعتراضك على تسليم الطلب ({0}). تم إيقاف التأكيد التلقائي حتى تراجع الإدارة البلاغ.', [order.disputeReason]),
                           style: const TextStyle(
                             color: AppTheme.accent,
                             fontWeight: FontWeight.w700,
@@ -535,14 +535,14 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             color: AppTheme.amber.withAlpha(110),
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
                             Icon(Icons.hourglass_top_rounded,
                                 color: AppTheme.amber),
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'لقد أكدت استلام الطلبية. بانتظار تأكيد عامل التوصيل لإتمام الطلب نهائياً.',
+                                AppStrings.tr('لقد أكدت استلام الطلبية. بانتظار تأكيد عامل التوصيل لإتمام الطلب نهائياً.'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12.5,
@@ -562,10 +562,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         icon: const Icon(Icons.check_circle_rounded),
                         label: Text(
                           _confirming
-                              ? 'جاري التأكيد...'
+                              ? AppStrings.tr('جاري التأكيد...')
                               : (order.driverConfirmedDelivery
-                                  ? 'أكد السائق التسليم — اضغط لتأكيد الاستلام'
-                                  : 'توصلت بالطلبية — تأكيد الاستلام'),
+                                  ? AppStrings.tr('أكد السائق التسليم — اضغط لتأكيد الاستلام')
+                                  : AppStrings.tr('توصلت بالطلبية — تأكيد الاستلام')),
                         ),
                       ),
                     if (order.driverConfirmedDelivery &&
@@ -582,22 +582,22 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           final reason = await showDialog<String>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: const Text('الاعتراض على التسليم'),
+                              title: Text(AppStrings.tr('الاعتراض على التسليم')),
                               content: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Text(
-                                    'إذا لم تستلم طلبك، اكتب السبب وسيُوقف التأكيد التلقائي لمدة 24 ساعة ويُحال الطلب للإدارة.',
+                                  Text(
+                                    AppStrings.tr('إذا لم تستلم طلبك، اكتب السبب وسيُوقف التأكيد التلقائي لمدة 24 ساعة ويُحال الطلب للإدارة.'),
                                     style: TextStyle(fontSize: 12.5),
                                   ),
                                   const SizedBox(height: 10),
                                   TextField(
                                     controller: reasonCtrl,
                                     maxLines: 3,
-                                    decoration: const InputDecoration(
-                                      labelText: 'سبب الاعتراض',
+                                    decoration: InputDecoration(
+                                      labelText: AppStrings.tr('سبب الاعتراض'),
                                       hintText:
-                                          'مثال: لم يصل السائق أو الطلب غير كامل',
+                                          AppStrings.tr('مثال: لم يصل السائق أو الطلب غير كامل'),
                                     ),
                                   ),
                                 ],
@@ -605,7 +605,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                               actions: [
                                 TextButton(
                                   onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('إلغاء'),
+                                  child: Text(AppStrings.tr('إلغاء')),
                                 ),
                                 ElevatedButton(
                                   style: ElevatedButton.styleFrom(
@@ -615,7 +615,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                     ctx,
                                     reasonCtrl.text.trim(),
                                   ),
-                                  child: const Text('إرسال الاعتراض'),
+                                  child: Text(AppStrings.tr('إرسال الاعتراض')),
                                 ),
                               ],
                             ),
@@ -633,9 +633,9 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             if (!mounted) return;
                             setState(() => _order = updated);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'تم تسجيل اعتراضك وإيقاف التأكيد التلقائي.',
+                                  AppStrings.tr('تم تسجيل اعتراضك وإيقاف التأكيد التلقائي.'),
                                 ),
                               ),
                             );
@@ -650,12 +650,12 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         },
                         icon: const Icon(Icons.report_problem_outlined,
                             size: 18),
-                        label: const Text('لم أستلم طلبي — اعتراض'),
+                        label: Text(AppStrings.tr('لم أستلم طلبي — اعتراض')),
                       ),
                     ],
                     const SizedBox(height: 6),
                     Text(
-                      'أعطِ رمز OTP للسائق لتأكيد التسليم فوراً، أو يُؤكد تلقائياً بعد 24 ساعة في حال عدم وجود اعتراض.',
+                      AppStrings.tr('أعطِ رمز OTP للسائق لتأكيد التسليم فوراً، أو يُؤكد تلقائياً بعد 24 ساعة في حال عدم وجود اعتراض.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -687,8 +687,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           if (!mounted) return;
                           setState(() => _order = updated);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text('تم إلغاء الطلب وحفظ السبب.')),
+                            SnackBar(
+                                content: Text(AppStrings.tr('تم إلغاء الطلب وحفظ السبب.'))),
                           );
                         } catch (e) {
                           if (!mounted) return;
@@ -699,7 +699,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                         }
                       },
                       icon: const Icon(Icons.cancel_outlined, size: 18),
-                      label: const Text('إلغاء الطلب'),
+                      label: Text(AppStrings.tr('إلغاء الطلب')),
                     ),
                   ],
 
@@ -709,7 +709,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     OutlinedButton.icon(
                       onPressed: _showRatingDialog,
                       icon: const Icon(Icons.star_rounded),
-                      label: const Text('قيّم المطعم وعامل التوصيل'),
+                      label: Text(AppStrings.tr('قيّم المطعم وعامل التوصيل')),
                     ),
                   ],
 
@@ -723,7 +723,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             color: AppTheme.primary),
                       ),
                       title: Text(
-                        order.restaurantName ?? 'المطعم',
+                        order.restaurantName ?? AppStrings.tr('المطعم'),
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       subtitle: Text(order.restaurantAddress ?? ''),
@@ -743,8 +743,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'تفاصيل الطلب',
+                          Text(
+                            AppStrings.tr('تفاصيل الطلب'),
                             style: TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w800),
                           ),
@@ -772,8 +772,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'الإجمالي (دفع عند الاستلام)',
+                              Text(
+                                AppStrings.tr('الإجمالي (دفع عند الاستلام)'),
                                 style: TextStyle(fontWeight: FontWeight.w800),
                               ),
                               Text(

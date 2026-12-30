@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../models/user_profile.dart';
+import '../services/locale_controller.dart';
 
 /// Shows a clean modal dialog asking the user to pick or type a cancellation
 /// reason before cancelling an order. Returns the chosen reason string, or null
@@ -38,34 +39,34 @@ class CancelOrderDialog extends StatefulWidget {
 class _CancelOrderDialogState extends State<CancelOrderDialog> {
   final _customCtrl = TextEditingController();
   String? _selected;
-  static const String _otherLabel = 'سبب آخر (سأكتبه بالأسفل)';
+  String get _otherLabel => AppStrings.tr('سبب آخر (سأكتبه بالأسفل)');
 
   List<String> get _reasons {
     switch (widget.role) {
       case UserRole.restaurant:
-        return const [
-          'الوجبة غير متوفرة حالياً',
-          'ضغط كبير في المطبخ',
-          'المطعم أوشك على الإغلاق',
-          'تعذر التواصل مع الزبون',
-          'عطل تقني أو ظرف طارئ',
+        return [
+          AppStrings.tr('الوجبة غير متوفرة حالياً'),
+          AppStrings.tr('ضغط كبير في المطبخ'),
+          AppStrings.tr('المطعم أوشك على الإغلاق'),
+          AppStrings.tr('تعذر التواصل مع الزبون'),
+          AppStrings.tr('عطل تقني أو ظرف طارئ'),
           _otherLabel,
         ];
       case UserRole.driver:
-        return const [
-          'المطعم تأخر كثيراً في التحضير',
-          'تعذر الوصول إلى عنوان الزبون',
-          'الزبون لا يجيب على الهاتف',
-          'عطل في وسيلة التوصيل',
-          'المسافة بعيدة جداً',
+        return [
+          AppStrings.tr('المطعم تأخر كثيراً في التحضير'),
+          AppStrings.tr('تعذر الوصول إلى عنوان الزبون'),
+          AppStrings.tr('الزبون لا يجيب على الهاتف'),
+          AppStrings.tr('عطل في وسيلة التوصيل'),
+          AppStrings.tr('المسافة بعيدة جداً'),
           _otherLabel,
         ];
       case UserRole.customer:
-        return const [
-          'غيّرت رأيي',
-          'الطلب استغرق وقتاً طويلاً',
-          'أخطأت في العنوان أو الوجبة',
-          'أريد تعديل الطلب وإعادة إرساله',
+        return [
+          AppStrings.tr('غيّرت رأيي'),
+          AppStrings.tr('الطلب استغرق وقتاً طويلاً'),
+          AppStrings.tr('أخطأت في العنوان أو الوجبة'),
+          AppStrings.tr('أريد تعديل الطلب وإعادة إرساله'),
           _otherLabel,
         ];
     }
@@ -81,7 +82,7 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
     String reason = '';
     if (_selected == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى اختيار سبب الإلغاء أولاً.')),
+        SnackBar(content: Text(AppStrings.tr('يرجى اختيار سبب الإلغاء أولاً.'))),
       );
       return;
     }
@@ -89,7 +90,7 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
       reason = _customCtrl.text.trim();
       if (reason.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('يرجى كتابة سبب الإلغاء.')),
+          SnackBar(content: Text(AppStrings.tr('يرجى كتابة سبب الإلغاء.'))),
         );
         return;
       }
@@ -107,12 +108,12 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Row(
+      title: Row(
         children: [
           Icon(Icons.cancel_outlined, color: AppTheme.accent),
           SizedBox(width: 8),
           Text(
-            'سبب إلغاء الطلب',
+            AppStrings.tr('سبب إلغاء الطلب'),
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
         ],
@@ -165,8 +166,8 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: _selected == _otherLabel
-                    ? 'اكتب سبب الإلغاء (إجباري)'
-                    : 'تفاصيل إضافية (اختياري)',
+                    ? AppStrings.tr('اكتب سبب الإلغاء (إجباري)')
+                    : AppStrings.tr('تفاصيل إضافية (اختياري)'),
                 prefixIcon: const Icon(Icons.edit_note_rounded),
               ),
             ),
@@ -176,12 +177,12 @@ class _CancelOrderDialogState extends State<CancelOrderDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('تراجع'),
+          child: Text(AppStrings.tr('تراجع')),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(backgroundColor: AppTheme.accent),
           onPressed: _confirm,
-          child: const Text('تأكيد الإلغاء'),
+          child: Text(AppStrings.tr('تأكيد الإلغاء')),
         ),
       ],
     );

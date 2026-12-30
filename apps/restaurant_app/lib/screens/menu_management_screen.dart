@@ -40,9 +40,9 @@ class MenuManagementScreen extends StatelessWidget {
       body: meals.isEmpty
           ? EmptyStateView(
               icon: Icons.restaurant_menu_rounded,
-              title: 'قائمة وجباتك فارغة',
-              subtitle: 'أضف أول وجبة لتظهر فوراً في تطبيق الزبناء.',
-              actionLabel: 'إضافة وجبة الآن',
+              title: AppStrings.tr('قائمة وجباتك فارغة'),
+              subtitle: AppStrings.tr('أضف أول وجبة لتظهر فوراً في تطبيق الزبناء.'),
+              actionLabel: AppStrings.tr('إضافة وجبة الآن'),
               onAction: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AddEditMealScreen()),
@@ -80,7 +80,7 @@ class MenuManagementScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    '${meal.allImages.length} صور',
+                                    AppStrings.tr('{0} صور', [meal.allImages.length]),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 9.5,
@@ -129,8 +129,8 @@ class MenuManagementScreen extends StatelessWidget {
                                               .withAlpha(150),
                                         ),
                                       ),
-                                      child: const Text(
-                                        '🌙 رمضان',
+                                      child: Text(
+                                        AppStrings.tr('🌙 رمضان'),
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w800,
@@ -198,8 +198,8 @@ class MenuManagementScreen extends StatelessWidget {
                                               SnackBar(
                                                 content: Text(
                                                   next
-                                                      ? 'أصبحت "${meal.name}" متاحة للطلب الآن'
-                                                      : 'تم تحديد "${meal.name}" كـ غير متاح / نفد',
+                                                      ? AppStrings.tr('أصبحت "{0}" متاحة للطلب الآن', [meal.name])
+                                                      : AppStrings.tr('تم تحديد "{0}" كـ غير متاح / نفد', [meal.name]),
                                                 ),
                                               ),
                                             );
@@ -223,8 +223,8 @@ class MenuManagementScreen extends StatelessWidget {
                                         ),
                                         label: Text(
                                           meal.isAvailable
-                                              ? 'نفد / غير متاح'
-                                              : 'إعادة التوفر الآن',
+                                              ? AppStrings.tr('نفد / غير متاح')
+                                              : AppStrings.tr('إعادة التوفر الآن'),
                                           style: const TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w800,
@@ -256,21 +256,21 @@ class MenuManagementScreen extends StatelessWidget {
                                 final confirm = await showDialog<bool>(
                                   context: context,
                                   builder: (ctx) => AlertDialog(
-                                    title: const Text('حذف الوجبة'),
+                                    title: Text(AppStrings.tr('حذف الوجبة')),
                                     content: Text(
-                                        'هل تريد حذف "${meal.name}" نهائياً؟'),
+                                        AppStrings.tr('هل تريد حذف "{0}" نهائياً؟', [meal.name])),
                                     actions: [
                                       TextButton(
                                         onPressed: () =>
                                             Navigator.pop(ctx, false),
-                                        child: const Text('إلغاء'),
+                                        child: Text(AppStrings.tr('إلغاء')),
                                       ),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
                                             backgroundColor: AppTheme.accent),
                                         onPressed: () =>
                                             Navigator.pop(ctx, true),
-                                        child: const Text('حذف'),
+                                        child: Text(AppStrings.tr('حذف')),
                                       ),
                                     ],
                                   ),

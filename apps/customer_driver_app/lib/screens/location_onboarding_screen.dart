@@ -57,7 +57,7 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
       if (!mounted) return;
       if (widget.isFromSettings) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم حفظ عنوانك الجديد: $addr')),
+          SnackBar(content: Text(AppStrings.tr('تم حفظ عنوانك الجديد: {0}', [addr]))),
         );
         Navigator.of(context).pop(true);
         return;
@@ -85,13 +85,13 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('حدد موقعك للتوصيل'),
+        title: Text(AppStrings.tr('حدد موقعك للتوصيل')),
         automaticallyImplyLeading: widget.isFromSettings,
         actions: [
           if (!widget.isFromSettings)
             TextButton(
               onPressed: _saving ? null : () => _save(useDefault: true),
-              child: const Text('تخطي'),
+              child: Text(AppStrings.tr('تخطي')),
             ),
         ],
       ),
@@ -110,14 +110,14 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
                       color: AppTheme.softPrimary(context),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.location_searching_rounded,
                             color: AppTheme.primary, size: 28),
                         SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'حدد موقعك عبر GPS أو ابحث بذكاء عن أي مكان قريب أو اضغط على الخريطة. إن تخطيت ستكون الدار البيضاء هي الموقع الافتراضي.',
+                            AppStrings.tr('حدد موقعك عبر GPS أو ابحث بذكاء عن أي مكان قريب أو اضغط على الخريطة. إن تخطيت ستكون الدار البيضاء هي الموقع الافتراضي.'),
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
@@ -144,15 +144,15 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
                     onPressed: _saving ? null : () => _save(useDefault: false),
                     icon: const Icon(Icons.check_circle_rounded),
                     label: Text(
-                      _saving ? 'جاري الحفظ...' : 'اعتماد هذا الموقع والمتابعة',
+                      _saving ? AppStrings.tr('جاري الحفظ...') : AppStrings.tr('اعتماد هذا الموقع والمتابعة'),
                     ),
                   ),
                   if (!widget.isFromSettings) ...[
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _saving ? null : () => _save(useDefault: true),
-                      child: const Text(
-                        'متابعة بالدار البيضاء كموقع افتراضي حالياً',
+                      child: Text(
+                        AppStrings.tr('متابعة بالدار البيضاء كموقع افتراضي حالياً'),
                       ),
                     ),
                   ],

@@ -1,3 +1,5 @@
+import '../services/locale_controller.dart';
+
 enum UserRole {
   customer,
   driver,
@@ -19,11 +21,11 @@ enum UserRole {
   String get arabicLabel {
     switch (this) {
       case UserRole.customer:
-        return 'زبون';
+        return AppStrings.tr('زبون');
       case UserRole.driver:
-        return 'عامل توصيل';
+        return AppStrings.tr('عامل توصيل');
       case UserRole.restaurant:
-        return 'صاحب مطعم';
+        return AppStrings.tr('صاحب مطعم');
     }
   }
 }
@@ -66,7 +68,7 @@ class UserProfile {
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
       id: json['id'] as String,
-      fullName: (json['full_name'] ?? 'مستخدم') as String,
+      fullName: (json['full_name'] ?? AppStrings.tr('مستخدم')) as String,
       phone: (json['phone'] ?? '') as String,
       email: json['email'] as String?,
       role: UserRole.fromString(json['role'] as String?),

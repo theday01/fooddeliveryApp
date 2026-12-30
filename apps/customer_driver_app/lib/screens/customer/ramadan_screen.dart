@@ -33,29 +33,29 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
   Timer? _tick;
   late final AnimationController _ambientCtrl;
   DateTime _now = DateTime.now();
-  String _selectedKeyword = 'الكل';
+  String _selectedKeyword = AppStrings.tr('الكل');
 
   // Interactive Tasbih / Misbaha (سبحة) state
   int _tasbihCount = 0;
   int _dhikrIndex = 0;
   static const _adhkar = [
-    'سبحان الله',
-    'الحمد لله',
-    'الله أكبر',
-    'لا إله إلا الله',
-    'أستغفر الله',
+    AppStrings.tr('سبحان الله'),
+    AppStrings.tr('الحمد لله'),
+    AppStrings.tr('الله أكبر'),
+    AppStrings.tr('لا إله إلا الله'),
+    AppStrings.tr('أستغفر الله'),
   ];
 
   static const _filters = [
-    ('الكل', '✨'),
-    ('وجبات رمضان', '🌙'),
-    ('فطور', '🍽️'),
-    ('حريرة', '🥣'),
-    ('شباكية', '🍯'),
-    ('بريوات', '🥟'),
-    ('سلو', '⭐'),
-    ('مسمن', '🥞'),
-    ('سحور', '🌌'),
+    (AppStrings.tr('الكل'), '✨'),
+    (AppStrings.tr('وجبات رمضان'), '🌙'),
+    (AppStrings.tr('فطور'), '🍽️'),
+    (AppStrings.tr('حريرة'), '🥣'),
+    (AppStrings.tr('شباكية'), '🍯'),
+    (AppStrings.tr('بريوات'), '🥟'),
+    (AppStrings.tr('سلو'), '⭐'),
+    (AppStrings.tr('مسمن'), '🥞'),
+    (AppStrings.tr('سحور'), '🌌'),
   ];
 
   @override
@@ -123,14 +123,14 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
     final ramadanMeals = state.meals.where((m) {
       if (!m.isAvailable) return false;
       final rest = state.findRestaurant(m.restaurantId);
-      if (_selectedKeyword == 'وجبات رمضان') {
+      if (_selectedKeyword == AppStrings.tr('وجبات رمضان')) {
         return m.isRamadanMeal ||
-            SmartSearchService.matchesMeal(m, rest, 'رمضان') ||
-            SmartSearchService.matchesMeal(m, rest, 'فطور') ||
-            SmartSearchService.matchesMeal(m, rest, 'حريرة') ||
-            SmartSearchService.matchesMeal(m, rest, 'شباكية');
+            SmartSearchService.matchesMeal(m, rest, AppStrings.tr('رمضان')) ||
+            SmartSearchService.matchesMeal(m, rest, AppStrings.tr('فطور')) ||
+            SmartSearchService.matchesMeal(m, rest, AppStrings.tr('حريرة')) ||
+            SmartSearchService.matchesMeal(m, rest, AppStrings.tr('شباكية'));
       }
-      if (_selectedKeyword == 'الكل') return true;
+      if (_selectedKeyword == AppStrings.tr('الكل')) return true;
       return SmartSearchService.matchesMeal(m, rest, _selectedKeyword);
     }).toList()
       ..sort((a, b) {
@@ -191,8 +191,8 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
                                   color: _gold.withAlpha(140),
                                 ),
                               ),
-                              child: const Text(
-                                'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ',
+                              child: Text(
+                                AppStrings.tr('بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ'),
                                 style: TextStyle(
                                   color: _goldBright,
                                   fontSize: 12.5,
@@ -565,13 +565,13 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
           ),
 
           if (ramadanMeals.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: EmptyStateView(
                   icon: Icons.nights_stay_rounded,
-                  title: 'لا توجد وجبات في هذا القسم حالياً',
-                  subtitle: 'جرّب اختيار "الكل" أو قسم آخر من المائدة الرمضانية.',
+                  title: AppStrings.tr('لا توجد وجبات في هذا القسم حالياً'),
+                  subtitle: AppStrings.tr('جرّب اختيار "الكل" أو قسم آخر من المائدة الرمضانية.'),
                 ),
               ),
             )
@@ -633,8 +633,8 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
                                   color: _gold.withAlpha(180),
                                 ),
                               ),
-                              child: const Text(
-                                '🌙 رمضان',
+                              child: Text(
+                                AppStrings.tr('🌙 رمضان'),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -689,8 +689,8 @@ class _RamadanHubScreenState extends State<RamadanHubScreen>
                             SnackBar(
                               content: Text(
                                 state.selectedRamadanSlot != null
-                                    ? 'أُضيفت "${meal.name}" لطلب مسبق (${state.selectedRamadanSlot})'
-                                    : 'تمت إضافة "${meal.name}" إلى السلة',
+                                    ? AppStrings.tr('أُضيفت "{0}" لطلب مسبق ({1})', [meal.name, state.selectedRamadanSlot])
+                                    : AppStrings.tr('تمت إضافة "{0}" إلى السلة', [meal.name]),
                               ),
                             ),
                           );

@@ -2,6 +2,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../config/app_config.dart';
+import 'locale_controller.dart';
 
 class GpsLocationResult {
   const GpsLocationResult({
@@ -26,10 +27,10 @@ class LocationService {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        return const GpsLocationResult(
+        return GpsLocationResult(
           point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
           isRealGps: false,
-          errorMessage: 'يرجى تفعيل خدمة تحديد الموقع (GPS) على هاتفك.',
+          errorMessage: AppStrings.tr('يرجى تفعيل خدمة تحديد الموقع (GPS) على هاتفك.'),
         );
       }
 
@@ -37,20 +38,20 @@ class LocationService {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          return const GpsLocationResult(
+          return GpsLocationResult(
             point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
             isRealGps: false,
             errorMessage:
-                'تم رفض صلاحية الموقع. اسمح بالوصول لتحديد الموقع بدقة.',
+                AppStrings.tr('تم رفض صلاحية الموقع. اسمح بالوصول لتحديد الموقع بدقة.'),
           );
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        return const GpsLocationResult(
+        return GpsLocationResult(
           point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
           isRealGps: false,
-          errorMessage: 'صلاحية الموقع مرفوضة دائماً. فعّلها من إعدادات الهاتف.',
+          errorMessage: AppStrings.tr('صلاحية الموقع مرفوضة دائماً. فعّلها من إعدادات الهاتف.'),
         );
       }
 
@@ -80,7 +81,7 @@ class LocationService {
               isRealGps: true,
               accuracyMeters: last.accuracy,
               errorMessage:
-                  'تم استخدام آخر موقع محفوظ (دقة تقريبية ±${last.accuracy.round()} م). حرّك الدبوس إن لزم.',
+                  AppStrings.tr('تم استخدام آخر موقع محفوظ (دقة تقريبية ±{0} م). حرّك الدبوس إن لزم.', [last.accuracy.round()]),
             );
           }
           rethrow;
@@ -93,11 +94,11 @@ class LocationService {
         accuracyMeters: position.accuracy,
       );
     } catch (_) {
-      return const GpsLocationResult(
+      return GpsLocationResult(
         point: LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
         isRealGps: false,
         errorMessage:
-            'تعذر الحصول على إشارة GPS حالياً. تأكد من تفعيل الموقع أو حرّك الخريطة يدوياً.',
+            AppStrings.tr('تعذر الحصول على إشارة GPS حالياً. تأكد من تفعيل الموقع أو حرّك الخريطة يدوياً.'),
       );
     }
   }
@@ -114,9 +115,9 @@ class LocationService {
 
   static String formatDistance(double km) {
     if (km < 1) {
-      return '${(km * 1000).round()} م';
+      return AppStrings.tr('{0} م', [(km * 1000).round()]);
     }
-    return '${km.toStringAsFixed(1)} كم';
+    return AppStrings.tr('{0} كم', [km.toStringAsFixed(1)]);
   }
 
   static int estimateMinutes(LatLng from, LatLng to) {

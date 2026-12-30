@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_theme.dart';
 import '../models/order_model.dart';
+import '../services/locale_controller.dart';
 
 class OrderStatusStepper extends StatelessWidget {
   const OrderStatusStepper({super.key, required this.status});
@@ -18,12 +19,12 @@ class OrderStatusStepper extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppTheme.accent.withAlpha(90)),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.cancel_rounded, color: AppTheme.accent),
             SizedBox(width: 10),
             Text(
-              'تم إلغاء هذا الطلب',
+              AppStrings.tr('تم إلغاء هذا الطلب'),
               style: TextStyle(
                 color: AppTheme.accent,
                 fontWeight: FontWeight.w700,
@@ -36,11 +37,11 @@ class OrderStatusStepper extends StatelessWidget {
 
     final current = status.stepIndex;
     const steps = [
-      (icon: Icons.receipt_long_rounded, label: 'استلام'),
-      (icon: Icons.restaurant_rounded, label: 'تحضير'),
-      (icon: Icons.inventory_2_rounded, label: 'جاهز'),
-      (icon: Icons.delivery_dining_rounded, label: 'في الطريق'),
-      (icon: Icons.check_circle_rounded, label: 'تم التسليم'),
+      (icon: Icons.receipt_long_rounded, label: AppStrings.tr('استلام')),
+      (icon: Icons.restaurant_rounded, label: AppStrings.tr('تحضير')),
+      (icon: Icons.inventory_2_rounded, label: AppStrings.tr('جاهز')),
+      (icon: Icons.delivery_dining_rounded, label: AppStrings.tr('في الطريق')),
+      (icon: Icons.check_circle_rounded, label: AppStrings.tr('تم التسليم')),
     ];
 
     return Row(

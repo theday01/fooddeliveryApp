@@ -22,37 +22,37 @@ class DriverShell extends StatefulWidget {
     const items = [
       GuideTipItem(
         icon: Icons.radio_button_checked_rounded,
-        title: 'فعّل وضع الاتصال وحدد نطاقك',
+        title: AppStrings.tr('فعّل وضع الاتصال وحدد نطاقك'),
         description:
-            'قم بتشغيل زر "متصل" واضبط نطاق الكيلومترات حتى تظهر لك الطلبات القريبة في نفس مدينتك فقط.',
+            AppStrings.tr('قم بتشغيل زر "متصل" واضبط نطاق الكيلومترات حتى تظهر لك الطلبات القريبة في نفس مدينتك فقط.'),
         color: AppTheme.success,
       ),
       GuideTipItem(
         icon: Icons.payments_rounded,
-        title: 'ثمن التوصيل كامل لك 100% (15 د.م كحد أدنى)',
+        title: AppStrings.tr('ثمن التوصيل كامل لك 100% (15 د.م كحد أدنى)'),
         description:
-            'لا يتم اقتطاع أي عمولة من أجر التوصيل! تحصل على ثمن التوصيل كاملاً (أقل ثمن للتوصيل هو 15 د.م).',
+            AppStrings.tr('لا يتم اقتطاع أي عمولة من أجر التوصيل! تحصل على ثمن التوصيل كاملاً (أقل ثمن للتوصيل هو 15 د.م).'),
         color: AppTheme.success,
       ),
       GuideTipItem(
         icon: Icons.navigation_rounded,
-        title: 'استخدم الخريطة والملاحة المباشرة',
+        title: AppStrings.tr('استخدم الخريطة والملاحة المباشرة'),
         description:
-            'بعد قبول الطلب، افتح الملاحة للوصول إلى المطعم ثم إلى الزبون بأسرع طريق ممكن مع تحديث موقعك.',
+            AppStrings.tr('بعد قبول الطلب، افتح الملاحة للوصول إلى المطعم ثم إلى الزبون بأسرع طريق ممكن مع تحديث موقعك.'),
         color: AppTheme.info,
       ),
       GuideTipItem(
         icon: Icons.verified_rounded,
-        title: 'تأكيد التسليم (رمز OTP أو تأكيد مشترك)',
+        title: AppStrings.tr('تأكيد التسليم (رمز OTP أو تأكيد مشترك)'),
         description:
-            'عند تسليم الطلبية واستلام المبلغ نقداً، أدخل رمز التسليم (OTP) الذي يعطيه لك الزبون، أو أكّد التسليم المشترك لإغلاق الطلب فوراً.',
+            AppStrings.tr('عند تسليم الطلبية واستلام المبلغ نقداً، أدخل رمز التسليم (OTP) الذي يعطيه لك الزبون، أو أكّد التسليم المشترك لإغلاق الطلب فوراً.'),
         color: AppTheme.primary,
       ),
       GuideTipItem(
         icon: Icons.cancel_outlined,
-        title: 'توضيح سبب الإلغاء عند الطوارئ',
+        title: AppStrings.tr('توضيح سبب الإلغاء عند الطوارئ'),
         description:
-            'لا تلغِ الطلب إلا لظرف حقيقي، وعند الإلغاء اختر السبب بوضوح ليتم إشعار المطعم والزبون والإدارة.',
+            AppStrings.tr('لا تلغِ الطلب إلا لظرف حقيقي، وعند الإلغاء اختر السبب بوضوح ليتم إشعار المطعم والزبون والإدارة.'),
         color: AppTheme.accent,
       ),
     ];
@@ -61,23 +61,23 @@ class DriverShell extends StatefulWidget {
       return UsageGuideDialog.showIfFirstTime(
         context,
         prefKey: guidePrefKey,
-        title: 'مرحباً بك يا بطل التوصيل!',
-        subtitle: 'إرشادات سريعة لعمل مريح ومربح وتقييم ممتاز',
+        title: AppStrings.tr('مرحباً بك يا بطل التوصيل!'),
+        subtitle: AppStrings.tr('إرشادات سريعة لعمل مريح ومربح وتقييم ممتاز'),
         headerIcon: Icons.delivery_dining_rounded,
         items: items,
         highlightNote:
-            'كلما كان توصيلك أسرع وتعاملك أرقى، حصلت على تقييمات أعلى وطلبات أكثر.',
+            AppStrings.tr('كلما كان توصيلك أسرع وتعاملك أرقى، حصلت على تقييمات أعلى وطلبات أكثر.'),
       );
     }
     return UsageGuideDialog.show(
       context,
       prefKey: guidePrefKey,
-      title: 'مرحباً بك يا بطل التوصيل!',
-      subtitle: 'إرشادات سريعة لعمل مريح ومربح وتقييم ممتاز',
+      title: AppStrings.tr('مرحباً بك يا بطل التوصيل!'),
+      subtitle: AppStrings.tr('إرشادات سريعة لعمل مريح ومربح وتقييم ممتاز'),
       headerIcon: Icons.delivery_dining_rounded,
       items: items,
       highlightNote:
-          'كلما كان توصيلك أسرع وتعاملك أرقى، حصلت على تقييمات أعلى وطلبات أكثر.',
+          AppStrings.tr('كلما كان توصيلك أسرع وتعاملك أرقى، حصلت على تقييمات أعلى وطلبات أكثر.'),
     );
   }
 

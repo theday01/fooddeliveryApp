@@ -155,8 +155,8 @@ fooddeliveryApp/
     - طلبات تعبئة (`approved`, `pending`, `rejected`)، دعوات (`rewarded`, `awaiting_review` سليمة ومعلّمة بـ `fraud_flags`)، تقييمات، وبلاغات.
     - **ملخص الفصل المالي للمحاكاة:** **مداخيلي = `152.72 د.م`** | **أرصدة المطاعم = `1,185.78 د.م`**.
 
-### تفعيل تسجيل الدخول عبر Google / Apple في Supabase Auth
-> **ملاحظة مهمة:** خطأ `{"code":400,"error_code":"validation_failed","msg":"Unsupported provider: provider is not enabled"}` يعني أن مزوّدي OAuth غير مفعّلين بعد في لوحة Supabase.
+### تفعيل تسجيل الدخول عبر Google في Supabase Auth
+> **ملاحظة مهمة:** خطأ `{"code":400,"error_code":"validation_failed","msg":"Unsupported provider: provider is not enabled"}` يعني أن مزوّد Google OAuth غير مفعّل بعد في لوحة Supabase.
 
 1. افتح **Supabase Dashboard → Authentication → URL Configuration** وأضف رابط العودة:
    ```text
@@ -164,7 +164,6 @@ fooddeliveryApp/
    ```
 2. افتح **Authentication → Providers**:
    - **Google:** فعّل المزوّد وأدخل `Client ID` و`Client Secret` من Google Cloud Console.
-   - **Apple:** فعّل المزوّد وأدخل `Services ID` و`Secret Key` من Apple Developer.
 3. *(اختياري أمني)* فعّل **Leaked Password Protection** من **Authentication → Password Security**.
 
 ---

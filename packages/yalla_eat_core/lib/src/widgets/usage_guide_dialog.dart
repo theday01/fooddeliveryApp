@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_theme.dart';
+import '../services/locale_controller.dart';
 
 class GuideTipItem {
   const GuideTipItem({
@@ -28,7 +29,7 @@ class UsageGuideDialog extends StatelessWidget {
     required this.items,
     required this.headerIcon,
     this.highlightNote,
-    this.buttonLabel = 'فهمت، لا تظهرها مرة أخرى',
+    this.buttonLabel,
   });
 
   final String prefKey;
@@ -37,7 +38,7 @@ class UsageGuideDialog extends StatelessWidget {
   final List<GuideTipItem> items;
   final IconData headerIcon;
   final String? highlightNote;
-  final String buttonLabel;
+  final String? buttonLabel;
 
   static Future<void> showIfFirstTime(
     BuildContext context, {
@@ -47,7 +48,7 @@ class UsageGuideDialog extends StatelessWidget {
     required List<GuideTipItem> items,
     required IconData headerIcon,
     String? highlightNote,
-    String buttonLabel = 'فهمت، لا تظهرها مرة أخرى',
+    String? buttonLabel,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -76,7 +77,7 @@ class UsageGuideDialog extends StatelessWidget {
     required List<GuideTipItem> items,
     required IconData headerIcon,
     String? highlightNote,
-    String buttonLabel = 'فهمت، لا تظهرها مرة أخرى',
+    String? buttonLabel,
   }) {
     return showDialog<void>(
       context: context,
@@ -250,7 +251,9 @@ class UsageGuideDialog extends StatelessWidget {
                   ElevatedButton.icon(
                     onPressed: () => _dismissForever(context),
                     icon: const Icon(Icons.check_circle_rounded, size: 20),
-                    label: Text(buttonLabel),
+                    label: Text(
+                      buttonLabel ?? AppStrings.tr('فهمت، لا تظهرها مرة أخرى'),
+                    ),
                   ),
                 ],
               ),

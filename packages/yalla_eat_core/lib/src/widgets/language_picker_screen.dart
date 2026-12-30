@@ -88,8 +88,8 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'اختر لغتك • ختار لغتك • Choisissez votre langue',
+                Text(
+                  AppStrings.tr('اختر لغتك • ختار لغتك • Choisissez votre langue'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -100,14 +100,14 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                 const SizedBox(height: 28),
                 _LangCard(
                   language: AppLanguage.darija,
-                  subtitle: 'مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب',
+                  subtitle: AppStrings.tr('مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب'),
                   selected: _selected == AppLanguage.darija,
                   onTap: () => setState(() => _selected = AppLanguage.darija),
                 ),
                 const SizedBox(height: 12),
                 _LangCard(
                   language: AppLanguage.ar,
-                  subtitle: 'اللغة العربية الفصحى الواضحة والمرتبة',
+                  subtitle: AppStrings.tr('اللغة العربية الفصحى الواضحة والمرتبة'),
                   selected: _selected == AppLanguage.ar,
                   onTap: () => setState(() => _selected = AppLanguage.ar),
                 ),
@@ -135,8 +135,18 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                     _selected == AppLanguage.fr
                         ? 'Continuer'
                         : (_selected == AppLanguage.darija
-                            ? 'كمّل دابا'
-                            : 'متابعة'),
+                            ? AppStrings.tr('كمّل دابا')
+                            : AppStrings.tr('متابعة')),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'يمكنك تغيير اللغة في أي وقت من الإعدادات • تقدر تبدل اللغة في أي وقت • Vous pouvez changer la langue à tout moment dans les paramètres.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary(context),
                   ),
                 ),
               ],

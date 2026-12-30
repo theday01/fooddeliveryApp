@@ -40,8 +40,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
     if (!restaurant.isOpen) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
+        SnackBar(
+          content: Text(AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.')),
         ),
       );
       return;
@@ -50,24 +50,24 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('بدء سلة جديدة؟'),
+          title: Text(AppStrings.tr('بدء سلة جديدة؟')),
           content: Text(
-            'سلتك الحالية تحتوي على وجبات من "${state.cartRestaurant?.name}". هل تريد إفراغها وإضافة وجبة من "${restaurant.name}"؟',
+            AppStrings.tr('سلتك الحالية تحتوي على وجبات من "{0}". هل تريد إفراغها وإضافة وجبة من "{1}"؟', [state.cartRestaurant?.name, restaurant.name]),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
+              child: Text(AppStrings.tr('إلغاء')),
             ),
             ElevatedButton(
               onPressed: () {
                 state.addToCart(meal, restaurant);
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تمت إضافة "${meal.name}" إلى السلة')),
+                  SnackBar(content: Text(AppStrings.tr('تمت إضافة "{0}" إلى السلة', [meal.name]))),
                 );
               },
-              child: const Text('نعم، أضف'),
+              child: Text(AppStrings.tr('نعم، أضف')),
             ),
           ],
         ),
@@ -76,7 +76,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     }
     state.addToCart(meal, restaurant);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تمت إضافة "${meal.name}" إلى السلة')),
+      SnackBar(content: Text(AppStrings.tr('تمت إضافة "{0}" إلى السلة', [meal.name]))),
     );
   }
 
@@ -557,7 +557,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'طلبك النشط ${activeOrder.orderNumber}',
+                                  AppStrings.tr('طلبك النشط {0}', [activeOrder.orderNumber]),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
@@ -565,7 +565,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '${activeOrder.status.arabicLabel} • اضغط للتتبع المباشر',
+                                  AppStrings.tr('{0} • اضغط للتتبع المباشر', [activeOrder.status.arabicLabel]),
                                   style: TextStyle(
                                     color: Colors.white.withAlpha(230),
                                     fontSize: 12,
@@ -590,8 +590,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'التصنيفات',
+                    Text(
+                      AppStrings.tr('التصنيفات'),
                       style:
                           TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                     ),
@@ -605,7 +605,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                             ? AppTheme.primary
                             : AppTheme.textSecondary(context),
                       ),
-                      label: const Text('عليها خصومات'),
+                      label: Text(AppStrings.tr('عليها خصومات')),
                     ),
                   ],
                 ),
@@ -633,7 +633,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                               ? AppTheme.primary
                               : AppTheme.textSecondary(context),
                         ),
-                        label: const Text('الكل'),
+                        label: Text(AppStrings.tr('الكل')),
                       );
                     }
                     final cat = state.categories[index - 1];
@@ -642,14 +642,15 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                       selected: selected,
                       onSelected: (_) => setState(
                           () => _selectedCategoryId = selected ? null : cat.id),
-                      avatar: Icon(
-                        mapCategoryIcon(cat.iconName),
+                      avatar: CategoryIcon(
+                        iconName: cat.iconName,
+                        categoryName: cat.name,
                         size: 17,
                         color: selected
                             ? AppTheme.primary
                             : AppTheme.textSecondary(context),
                       ),
-                      label: Text(cat.name),
+                      label: Text(AppStrings.tr(cat.name)),
                     );
                   },
                 ),
@@ -658,11 +659,11 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
             // Restaurants row
             if (filteredRestaurants.isNotEmpty) ...[
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(16, 18, 16, 10),
                   child: Text(
-                    'أشهر المطاعم',
+                    AppStrings.tr('أشهر المطاعم'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -720,8 +721,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                         ),
                                         child: Text(
                                           !r.isAvailableForOrders
-                                              ? 'غير متاح'
-                                              : (r.isOpen ? 'مفتوح' : 'مغلق'),
+                                              ? AppStrings.tr('غير متاح')
+                                              : (r.isOpen ? AppStrings.tr('مفتوح') : AppStrings.tr('مغلق')),
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 11,
@@ -763,7 +764,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                                   context)),
                                           const SizedBox(width: 4),
                                           Text(
-                                            '${r.avgPrepMinutes} د',
+                                            AppStrings.tr('{0} د', [r.avgPrepMinutes]),
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: AppTheme.textSecondary(
@@ -802,23 +803,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             ],
 
             // Meals list
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 10),
                 child: Text(
-                  'الوجبات الجاهزة للطلب',
+                  AppStrings.tr('الوجبات الجاهزة للطلب'),
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
               ),
             ),
             if (filteredMeals.isEmpty)
-              const SliverToBoxAdapter(
+              SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
                   child: EmptyStateView(
                     icon: Icons.search_off_rounded,
-                    title: 'لا توجد وجبات مطابقة',
-                    subtitle: 'جرب البحث بلهجة أخرى أو كلمة أقرب.',
+                    title: AppStrings.tr('لا توجد وجبات مطابقة'),
+                    subtitle: AppStrings.tr('جرب البحث بلهجة أخرى أو كلمة أقرب.'),
                   ),
                 ),
               )
@@ -871,8 +872,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                                             SnackBar(
                                               content: Text(
                                                 added
-                                                    ? 'تمت إضافة "${meal.name}" إلى المفضلة'
-                                                    : 'تمت إزالة "${meal.name}" من المفضلة',
+                                                    ? AppStrings.tr('تمت إضافة "{0}" إلى المفضلة', [meal.name])
+                                                    : AppStrings.tr('تمت إزالة "{0}" من المفضلة', [meal.name]),
                                               ),
                                             ),
                                           );

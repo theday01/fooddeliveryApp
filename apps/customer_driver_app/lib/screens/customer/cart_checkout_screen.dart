@@ -41,7 +41,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
     if (!context.read<ConnectivityService>().ensureOnline(
           context,
           message:
-              'لا يوجد اتصال بالإنترنت. الاتصال ضروري لإتمام الطلب وإرساله للمطعم.',
+              AppStrings.tr('لا يوجد اتصال بالإنترنت. الاتصال ضروري لإتمام الطلب وإرساله للمطعم.'),
         )) {
       return;
     }
@@ -63,9 +63,9 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       }
       if (!liveRest.isOpen) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
               content:
-                  Text('عذراً، هذا المطعم أغلق مؤقتاً ولا يستقبل الطلبات الآن.')),
+                  Text(AppStrings.tr('عذراً، هذا المطعم أغلق مؤقتاً ولا يستقبل الطلبات الآن.'))),
         );
         return;
       }
@@ -73,13 +73,13 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
 
     if (_addressCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى تحديد عنوان التوصيل')),
+        SnackBar(content: Text(AppStrings.tr('يرجى تحديد عنوان التوصيل'))),
       );
       return;
     }
     if (_phoneCtrl.text.trim().length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إدخال رقم هاتف للتواصل')),
+        SnackBar(content: Text(AppStrings.tr('يرجى إدخال رقم هاتف للتواصل'))),
       );
       return;
     }
@@ -115,13 +115,13 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('السلة وإتمام الطلب'),
+        title: Text(AppStrings.tr('السلة وإتمام الطلب')),
         actions: [
           if (state.cartItems.isNotEmpty)
             IconButton(
               onPressed: state.clearCart,
               icon: const Icon(Icons.delete_outline_rounded),
-              tooltip: 'إفراغ السلة',
+              tooltip: AppStrings.tr('إفراغ السلة'),
             ),
         ],
       ),
@@ -130,10 +130,10 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
           OfflineBanner(isOffline: isOffline),
           Expanded(
             child: state.cartItems.isEmpty
-                ? const EmptyStateView(
+                ? EmptyStateView(
                     icon: Icons.shopping_bag_outlined,
-                    title: 'سلتك فارغة حالياً',
-                    subtitle: 'تصفح المطاعم وأضف وجباتك المفضلة للطلب.',
+                    title: AppStrings.tr('سلتك فارغة حالياً'),
+                    subtitle: AppStrings.tr('تصفح المطاعم وأضف وجباتك المفضلة للطلب.'),
                   )
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
@@ -157,8 +157,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                             ),
                           ),
                         const SizedBox(height: 14),
-                        const Text(
-                          'الوجبات المختارة',
+                        Text(
+                          AppStrings.tr('الوجبات المختارة'),
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800),
                         ),
@@ -232,14 +232,14 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                         ),
                         const SizedBox(height: 14),
                         // Smart Map Picker (GPS + Multi-dialect Search + Tap-to-pin)
-                        const Text(
-                          'حدد موقع التوصيل بذكاء',
+                        Text(
+                          AppStrings.tr('حدد موقع التوصيل بذكاء'),
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'استخدم زر GPS، أو ابحث بالوصف أو المكان القريب بأي لهجة، أو اضغط على الخريطة.',
+                          AppStrings.tr('استخدم زر GPS، أو ابحث بالوصف أو المكان القريب بأي لهجة، أو اضغط على الخريطة.'),
                           style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.textSecondary(context)),
@@ -259,8 +259,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                         const SizedBox(height: 14),
                         TextField(
                           controller: _addressCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'تفاصيل إضافية للعنوان (عمارة / شقة)',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('تفاصيل إضافية للعنوان (عمارة / شقة)'),
                             prefixIcon: Icon(Icons.location_on_outlined),
                           ),
                         ),
@@ -268,8 +268,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                         TextField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'رقم الهاتف للتواصل المباشر',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('رقم الهاتف للتواصل المباشر'),
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                         ),
@@ -277,23 +277,23 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                         TextField(
                           controller: _notesCtrl,
                           maxLines: 2,
-                          decoration: const InputDecoration(
-                            labelText: 'ملاحظات للمطعم أو السائق (اختياري)',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('ملاحظات للمطعم أو السائق (اختياري)'),
                             prefixIcon: Icon(Icons.note_outlined),
                           ),
                         ),
                         const SizedBox(height: 16),
                         Card(
                           color: AppTheme.softSuccess(context),
-                          child: const ListTile(
+                          child: ListTile(
                             leading: Icon(Icons.payments_rounded,
                                 color: AppTheme.success),
                             title: Text(
-                              'الدفع عند الاستلام فقط',
+                              AppStrings.tr('الدفع عند الاستلام فقط'),
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
                             subtitle:
-                                Text('ادفع نقداً لعامل التوصيل عند وصول طلبك.'),
+                                Text(AppStrings.tr('ادفع نقداً لعامل التوصيل عند وصول طلبك.')),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -303,17 +303,17 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                             child: Column(
                               children: [
                                 _SummaryRow(
-                                    label: 'المجموع الفرعي',
+                                    label: AppStrings.tr('المجموع الفرعي'),
                                     value: AppConfig.formatPrice(
                                         state.cartSubtotal)),
                                 const SizedBox(height: 6),
                                 _SummaryRow(
-                                    label: 'رسوم التوصيل',
+                                    label: AppStrings.tr('رسوم التوصيل'),
                                     value: AppConfig.formatPrice(
                                         state.cartDeliveryFee)),
                                 const Divider(height: 20),
                                 _SummaryRow(
-                                  label: 'الإجمالي للدفع',
+                                  label: AppStrings.tr('الإجمالي للدفع'),
                                   value: AppConfig.formatPrice(state.cartTotal),
                                   bold: true,
                                 ),
@@ -329,7 +329,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Row(
+                                  Row(
                                     children: [
                                       Icon(
                                         Icons.nights_stay_rounded,
@@ -338,7 +338,7 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                                       ),
                                       SizedBox(width: 8),
                                       Text(
-                                        'طلب مسبق لرمضان (اختياري)',
+                                        AppStrings.tr('طلب مسبق لرمضان (اختياري)'),
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           fontSize: 13.5,
@@ -433,8 +433,8 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                               : const Icon(Icons.check_circle_rounded),
                           label: Text(
                             _placing
-                                ? 'جاري إرسال الطلب...'
-                                : 'تأكيد الطلب • ${AppConfig.formatPrice(state.cartTotal)}',
+                                ? AppStrings.tr('جاري إرسال الطلب...')
+                                : AppStrings.tr('تأكيد الطلب • {0}', [AppConfig.formatPrice(state.cartTotal)]),
                           ),
                         ),
                         const SizedBox(height: 20),

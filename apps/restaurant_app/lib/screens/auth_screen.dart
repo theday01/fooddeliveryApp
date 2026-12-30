@@ -165,8 +165,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                       const SizedBox(height: 24),
                       Text(
                         _isSignUp
-                            ? 'تسجيل مطعم جديد'
-                            : 'بوابة إدارة المطاعم',
+                            ? AppStrings.tr('تسجيل مطعم جديد')
+                            : AppStrings.tr('بوابة إدارة المطاعم'),
                         style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
@@ -175,8 +175,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _isSignUp
-                            ? 'أدخل بيانات مطعمك وحدد موقعه بدقة ليصل الزبناء والسائقون بسهولة.'
-                            : 'سجّل الدخول لمتابعة طلباتك وإدارة قائمة الوجبات.',
+                            ? AppStrings.tr('أدخل بيانات مطعمك وحدد موقعه بدقة ليصل الزبناء والسائقون بسهولة.')
+                            : AppStrings.tr('سجّل الدخول لمتابعة طلباتك وإدارة قائمة الوجبات.'),
                         style: TextStyle(
                           fontSize: 13.5,
                           color: AppTheme.textSecondary(context),
@@ -186,7 +186,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                       if (!_isSignUp && _savedAccounts.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(
-                          'حساباتك المحفوظة',
+                          AppStrings.tr('حساباتك المحفوظة'),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -223,7 +223,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                                       fontSize: 13.5),
                                 ),
                                 subtitle: Text(
-                                  '${acc.identifier}${acc.hasPassword ? ' • كلمة المرور محفوظة' : ''}',
+                                  '${acc.identifier}${acc.hasPassword ? AppStrings.tr(' • كلمة المرور محفوظة') : ''}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 11.5),
@@ -279,27 +279,27 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                       if (_isSignUp) ...[
                         TextFormField(
                           controller: _restNameCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'اسم المحل / المطعم',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('اسم المحل / المطعم'),
                             prefixIcon: Icon(Icons.storefront_rounded),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'يرجى إدخال اسم المطعم'
+                              ? AppStrings.tr('يرجى إدخال اسم المطعم')
                               : null,
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           value: _businessType,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'نوع المحل / النشاط',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('نوع المحل / النشاط'),
                             prefixIcon: Icon(Icons.category_outlined),
                           ),
                           items: AppConfig.businessTypes
                               .map(
                                 (t) => DropdownMenuItem(
                                   value: t,
-                                  child: Text(t),
+                                  child: Text(AppStrings.tr(t)),
                                 ),
                               )
                               .toList(),
@@ -310,29 +310,29 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _nameCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'اسم المدير / المالك',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('اسم المدير / المالك'),
                             prefixIcon: Icon(Icons.person_outline_rounded),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'يرجى إدخال الاسم'
+                              ? AppStrings.tr('يرجى إدخال الاسم')
                               : null,
                         ),
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: _phoneCtrl,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(
-                            labelText: 'هاتف المطعم',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('هاتف المطعم'),
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                           validator: (v) => (v == null || v.trim().length < 8)
-                              ? 'يرجى إدخال رقم هاتف صحيح'
+                              ? AppStrings.tr('يرجى إدخال رقم هاتف صحيح')
                               : null,
                         ),
                         const SizedBox(height: 14),
-                        const Text(
-                          'عنوان المطعم وموقعه على الخريطة',
+                        Text(
+                          AppStrings.tr('عنوان المطعم وموقعه على الخريطة'),
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w800,
@@ -340,7 +340,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'اكتب العنوان يدوياً أو حدد موقع المطعم بدقة على الخريطة / عبر GPS.',
+                          AppStrings.tr('اكتب العنوان يدوياً أو حدد موقع المطعم بدقة على الخريطة / عبر GPS.'),
                           style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.textSecondary(context),
@@ -349,13 +349,13 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _restAddressCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'عنوان المطعم (كتابة)',
-                            hintText: 'مثال: شارع أنفا، المعاريف، الدار البيضاء',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('عنوان المطعم (كتابة)'),
+                            hintText: AppStrings.tr('مثال: شارع أنفا، المعاريف، الدار البيضاء'),
                             prefixIcon: Icon(Icons.location_on_outlined),
                           ),
                           validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'يرجى إدخال عنوان المطعم'
+                              ? AppStrings.tr('يرجى إدخال عنوان المطعم')
                               : null,
                         ),
                         const SizedBox(height: 10),
@@ -376,9 +376,9 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         TextFormField(
                           controller: _referralCtrl,
                           textCapitalization: TextCapitalization.characters,
-                          decoration: const InputDecoration(
-                            labelText: 'رمز دعوة صديق (اختياري)',
-                            hintText: 'مثال: YE-A1B2C3',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.tr('رمز دعوة صديق (اختياري)'),
+                            hintText: AppStrings.tr('مثال: YE-A1B2C3'),
                             prefixIcon: Icon(Icons.card_giftcard_rounded),
                           ),
                         ),
@@ -389,15 +389,15 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         keyboardType: TextInputType.emailAddress,
                         decoration: InputDecoration(
                           labelText: _isSignUp
-                              ? 'البريد الإلكتروني (اختياري)'
-                              : 'البريد الإلكتروني أو رقم الهاتف',
+                              ? AppStrings.tr('البريد الإلكتروني (اختياري)')
+                              : AppStrings.tr('البريد الإلكتروني أو رقم الهاتف'),
                           prefixIcon: const Icon(Icons.mail_outline_rounded),
                         ),
                         validator: (v) {
                           if (!_isSignUp &&
                               (v == null || v.trim().isEmpty) &&
                               _phoneCtrl.text.trim().isEmpty) {
-                            return 'يرجى إدخال البريد أو رقم الهاتف';
+                            return AppStrings.tr('يرجى إدخال البريد أو رقم الهاتف');
                           }
                           return null;
                         },
@@ -407,7 +407,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         controller: _passwordCtrl,
                         obscureText: _obscure,
                         decoration: InputDecoration(
-                          labelText: 'كلمة المرور',
+                          labelText: AppStrings.tr('كلمة المرور'),
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             onPressed: () =>
@@ -420,7 +420,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           ),
                         ),
                         validator: (v) => (v == null || v.length < 6)
-                            ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
+                            ? AppStrings.tr('كلمة المرور يجب أن تكون 6 أحرف على الأقل')
                             : null,
                       ),
                       CheckboxListTile(
@@ -429,8 +429,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                             setState(() => _rememberAccount = v ?? true),
                         controlAffinity: ListTileControlAffinity.leading,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'تذكر الحساب وكلمة المرور للدخول السريع',
+                        title: Text(
+                          AppStrings.tr('تذكر الحساب وكلمة المرور للدخول السريع'),
                           style: TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600),
                         ),
@@ -446,7 +446,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                                     strokeWidth: 2.5, color: Colors.white),
                               )
                             : Text(
-                                _isSignUp ? 'إنشاء حساب المطعم' : 'دخول الإدارة'),
+                                _isSignUp ? AppStrings.tr('إنشاء حساب المطعم') : AppStrings.tr('دخول الإدارة')),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -455,7 +455,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
-                              'أو',
+                              AppStrings.tr('أو'),
                               style: TextStyle(
                                 color: AppTheme.textSecondary(context),
                                 fontWeight: FontWeight.w600,
@@ -475,8 +475,8 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         }),
                         child: Text(
                           _isSignUp
-                              ? 'لديك حساب مطعم؟ سجل الدخول'
-                              : 'مطعم جديد؟ سجل الآن',
+                              ? AppStrings.tr('لديك حساب مطعم؟ سجل الدخول')
+                              : AppStrings.tr('مطعم جديد؟ سجل الآن'),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -487,7 +487,7 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
                         OutlinedButton.icon(
                           onPressed: _quickDemo,
                           icon: const Icon(Icons.storefront_rounded),
-                          label: const Text('دخول تجريبي كصاحب مطعم'),
+                          label: Text(AppStrings.tr('دخول تجريبي كصاحب مطعم')),
                         ),
                       ],
                     ],

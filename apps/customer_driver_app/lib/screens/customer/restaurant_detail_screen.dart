@@ -41,8 +41,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
         SnackBar(
           content: Text(
             isFav
-                ? 'تمت إضافة "${r.name}" إلى المفضلة'
-                : 'تمت إزالة "${r.name}" من المفضلة',
+                ? AppStrings.tr('تمت إضافة "{0}" إلى المفضلة', [r.name])
+                : AppStrings.tr('تمت إزالة "{0}" من المفضلة', [r.name]),
           ),
         ),
       );
@@ -56,13 +56,13 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
 
   Future<void> _shareStore(Restaurant r) async {
     final buffer = StringBuffer()
-      ..writeln('اكتشف مطعم "${r.name}" على تطبيق ${AppConfig.brandName}!');
+      ..writeln(AppStrings.tr('اكتشف مطعم "{0}" على تطبيق {1}!', [r.name, AppConfig.brandName]));
     if (r.description.trim().isNotEmpty) {
       buffer.writeln(r.description.trim());
     }
     buffer
-      ..writeln('العنوان: ${r.address}')
-      ..writeln('رسوم التوصيل: ${AppConfig.formatPrice(r.deliveryFee)}')
+      ..writeln(AppStrings.tr('العنوان: {0}', [r.address]))
+      ..writeln(AppStrings.tr('رسوم التوصيل: {0}', [AppConfig.formatPrice(r.deliveryFee)]))
       ..writeln('https://yallaeat.app/store/${r.id}');
     await Share.share(buffer.toString().trim(), subject: r.name);
   }
@@ -74,8 +74,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     final isFav = state.isFavoriteRestaurant(r.id);
     final isUnavailable = !r.isAvailableForOrders;
     final statusLabel = isUnavailable
-        ? 'غير متاح حالياً'
-        : (r.isOpen ? 'مفتوح الآن' : 'مغلق حالياً');
+        ? AppStrings.tr('غير متاح حالياً')
+        : (r.isOpen ? AppStrings.tr('مفتوح الآن') : AppStrings.tr('مغلق حالياً'));
     final statusBg = isUnavailable
         ? AppTheme.softAccent(context)
         : (r.isOpen
@@ -99,14 +99,14 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
               padding: const EdgeInsets.all(8),
               child: _TopCircleAction(
                 icon: Icons.arrow_back_rounded,
-                tooltip: 'رجوع',
+                tooltip: AppStrings.tr('رجوع'),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
             actions: [
               _TopCircleAction(
                 icon: Icons.share_rounded,
-                tooltip: 'مشاركة المتجر',
+                tooltip: AppStrings.tr('مشاركة المتجر'),
                 onPressed: () => _shareStore(r),
               ),
               const SizedBox(width: 8),
@@ -115,7 +115,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                     ? Icons.favorite_rounded
                     : Icons.favorite_border_rounded,
                 iconColor: isFav ? Colors.redAccent : Colors.white,
-                tooltip: isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                tooltip: isFav ? AppStrings.tr('إزالة من المفضلة') : AppStrings.tr('إضافة للمفضلة'),
                 onPressed: () => _toggleFavorite(state, r),
               ),
               const SizedBox(width: 12),
@@ -209,8 +209,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                               : AppTheme.primary,
                         ),
                         tooltip: isUnavailable
-                            ? 'الاتصال غير متاح حالياً'
-                            : 'اتصال مباشر بالمطعم',
+                            ? AppStrings.tr('الاتصال غير متاح حالياً')
+                            : AppStrings.tr('اتصال مباشر بالمطعم'),
                       ),
                     ],
                   ),
@@ -311,7 +311,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                           size: 16, color: AppTheme.textSecondary(context)),
                       const SizedBox(width: 5),
                       Text(
-                        'رسوم التوصيل: ${AppConfig.formatPrice(r.deliveryFee)} • مدة التحضير: ${r.avgPrepMinutes} دقيقة',
+                        AppStrings.tr('رسوم التوصيل: {0} • مدة التحضير: {1} دقيقة', [AppConfig.formatPrice(r.deliveryFee), r.avgPrepMinutes]),
                         style: TextStyle(
                           fontSize: 12.5,
                           color: AppTheme.textSecondary(context),
@@ -320,8 +320,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'قائمة الوجبات',
+                  Text(
+                    AppStrings.tr('قائمة الوجبات'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -329,10 +329,10 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
             ),
           ),
           if (menu.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: EmptyStateView(
                 icon: Icons.restaurant_menu_rounded,
-                title: 'لا توجد وجبات متاحة حالياً',
+                title: AppStrings.tr('لا توجد وجبات متاحة حالياً'),
               ),
             )
           else
@@ -401,9 +401,9 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                           }
                           if (!r.isOpen) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.',
+                                  AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
                                 ),
                               ),
                             );
@@ -413,7 +413,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content:
-                                    Text('تمت إضافة "${m.name}" إلى السلة')),
+                                    Text(AppStrings.tr('تمت إضافة "{0}" إلى السلة', [m.name]))),
                           );
                         },
                         icon: Icon(
@@ -438,8 +438,8 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 10),
-                    const Text(
-                      'تقييمات الزبناء',
+                    Text(
+                      AppStrings.tr('تقييمات الزبناء'),
                       style:
                           TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                     ),
@@ -460,7 +460,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                     Row(
                                       children: [
                                         Text(
-                                          rev.reviewerName ?? 'زبون',
+                                          rev.reviewerName ?? AppStrings.tr('زبون'),
                                           style: const TextStyle(
                                               fontWeight: FontWeight.w700),
                                         ),
@@ -475,7 +475,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
-                                            child: const Row(
+                                            child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Icon(Icons.verified_rounded,
@@ -483,7 +483,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                                                     color: AppTheme.success),
                                                 SizedBox(width: 3),
                                                 Text(
-                                                  'طلب موثق',
+                                                  AppStrings.tr('طلب موثق'),
                                                   style: TextStyle(
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w700,

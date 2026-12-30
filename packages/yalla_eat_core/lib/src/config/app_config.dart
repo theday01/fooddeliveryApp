@@ -1,20 +1,24 @@
+import '../services/locale_controller.dart';
+
 class AppConfig {
   AppConfig._();
 
   /// Fixed brand name across all languages.
   static const String brandName = 'YALLA EAT';
   static const String partnerAppName = 'YALLA EAT Partner';
-  static const String partnerSubtitle = 'إدارة مطعمك بذكاء وسرعة';
-  static const String customerSubtitle = 'كل نكهات مدينتك... إلى باب بيتك';
+  static String get partnerSubtitle =>
+      AppStrings.tr('إدارة مطعمك بذكاء وسرعة');
+  static String get customerSubtitle =>
+      AppStrings.tr('كل نكهات مدينتك... إلى باب بيتك');
   static const String appVersion = '2.3.0';
   static const String developerName = 'حمزة سعدي';
-  static const String customerAppRole =
-      'تطبيق لطلب الوجبات من المطاعم وتوصيلها بسرعة مع تتبع مباشر للطلبية.';
-  static const String partnerAppRole =
-      'تطبيق مخصص لأصحاب المطاعم لإدارة قوائم الطعام واستقبال الطلبات وتتبع التوصيل.';
+  static String get customerAppRole => AppStrings.tr(
+      'تطبيق لطلب الوجبات من المطاعم وتوصيلها بسرعة مع تتبع مباشر للطلبية.');
+  static String get partnerAppRole => AppStrings.tr(
+      'تطبيق مخصص لأصحاب المطاعم لتدبير قوائم الطعام واستقبال الطلبات وتتبع التوصيل.');
 
   /// Currency & formatting (Moroccan Dirham).
-  static const String currency = 'د.م';
+  static String get currency => AppStrings.tr('د.م');
 
   /// Restaurant wallet / balance policy.
   /// 15% commission on meal subtotal ONLY (delivery fee is 100% for the driver).
@@ -27,8 +31,8 @@ class AppConfig {
 
   /// Polite Arabic message shown to customers when a store cannot accept orders
   /// because its wallet balance has dropped to or below the minimum threshold.
-  static const String unavailableRestaurantMessage =
-      'عذراً، هذا المتجر غير متاح حالياً، من فضلك جرّب مطعماً آخر.';
+  static String get unavailableRestaurantMessage => AppStrings.tr(
+      'عذراً، هذا المتجر غير متاح حالياً، من فضلك جرّب مطعماً آخر.');
 
   /// Supported Moroccan banks for manual bank transfer top-ups.
   static const List<String> moroccanBanks = [
@@ -74,7 +78,7 @@ class AppConfig {
   /// Default map center: Casablanca, Morocco.
   static const double defaultLat = 33.5731;
   static const double defaultLng = -7.5898;
-  static const String defaultCityName = 'الدار البيضاء';
+  static String get defaultCityName => AppStrings.tr('الدار البيضاء');
 
   /// Supabase credentials injected at build time via --dart-define.
   /// If empty, both apps run automatically in interactive Demo Mode so APKs

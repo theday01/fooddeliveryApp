@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/locale_controller.dart';
 
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key, required this.isOffline});
@@ -12,13 +13,13 @@ class OfflineBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       color: const Color(0xFFB91C1C),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.wifi_off_rounded, color: Colors.white, size: 18),
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'لا يوجد اتصال بالإنترنت — يمكنك تصفح المنتجات، لكن لن تحصل على تحديثات أو إتمام الطلب حتى يعود الاتصال.',
+              AppStrings.tr('لا يوجد اتصال بالإنترنت — يمكنك تصفح المنتجات، لكن لن تحصل على تحديثات أو إتمام الطلب حتى يعود الاتصال.'),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 11.5,

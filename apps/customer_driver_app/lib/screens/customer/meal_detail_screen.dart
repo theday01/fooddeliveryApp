@@ -65,8 +65,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                           SnackBar(
                             content: Text(
                               isFav
-                                  ? 'تمت إضافة "${meal.name}" إلى المفضلة'
-                                  : 'تمت إزالة "${meal.name}" من المفضلة',
+                                  ? AppStrings.tr('تمت إضافة "{0}" إلى المفضلة', [meal.name])
+                                  : AppStrings.tr('تمت إزالة "{0}" من المفضلة', [meal.name]),
                             ),
                           ),
                         );
@@ -161,7 +161,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                           size: 17, color: AppTheme.textSecondary(context)),
                       const SizedBox(width: 4),
                       Text(
-                        '${meal.prepMinutes} دقيقة للتحضير',
+                        AppStrings.tr('{0} دقيقة للتحضير', [meal.prepMinutes]),
                         style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.textSecondary(context),
@@ -194,8 +194,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'وصف الوجبة',
+                  Text(
+                    AppStrings.tr('وصف الوجبة'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
@@ -213,8 +213,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
-                          const Text(
-                            'الكمية',
+                          Text(
+                            AppStrings.tr('الكمية'),
                             style: TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w700),
                           ),
@@ -253,7 +253,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   if (sameRestMeals.isNotEmpty) ...[
                     const SizedBox(height: 26),
                     _RelatedMealsRow(
-                      title: 'منتجات أخرى من نفس المطعم',
+                      title: AppStrings.tr('منتجات أخرى من نفس المطعم'),
                       icon: Icons.storefront_rounded,
                       meals: sameRestMeals,
                     ),
@@ -261,7 +261,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   if (discountedMeals.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     _RelatedMealsRow(
-                      title: 'وجبات عليها خصومات',
+                      title: AppStrings.tr('وجبات عليها خصومات'),
                       icon: Icons.local_offer_rounded,
                       iconColor: AppTheme.accent,
                       meals: discountedMeals,
@@ -270,7 +270,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   if (newestMeals.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     _RelatedMealsRow(
-                      title: 'المضافة حديثاً',
+                      title: AppStrings.tr('المضافة حديثاً'),
                       icon: Icons.new_releases_rounded,
                       iconColor: AppTheme.info,
                       meals: newestMeals.take(8).toList(),
@@ -300,9 +300,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                     }
                     if (!rest.isOpen) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                             content:
-                                Text('هذا المطعم مغلق حالياً ولا يستقبل الطلبات.')),
+                                Text(AppStrings.tr('هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'))),
                       );
                       return;
                     }
@@ -310,14 +310,14 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       showDialog<void>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: const Text('بدء سلة جديدة؟'),
+                          title: Text(AppStrings.tr('بدء سلة جديدة؟')),
                           content: Text(
-                            'سلتك الحالية تحتوي على وجبات من "${state.cartRestaurant?.name}". هل تريد إفراغها وإضافة "${meal.name}" من "${rest.name}"؟',
+                            AppStrings.tr('سلتك الحالية تحتوي على وجبات من "{0}". هل تريد إفراغها وإضافة "{1}" من "{2}"؟', [state.cartRestaurant?.name, meal.name, rest.name]),
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(ctx),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                             ElevatedButton(
                               onPressed: () {
@@ -329,7 +329,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                                   ),
                                 );
                               },
-                              child: const Text('نعم، أضف'),
+                              child: Text(AppStrings.tr('نعم، أضف')),
                             ),
                           ],
                         ),
@@ -350,10 +350,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             ),
             label: Text(
               isUnavailable
-                  ? 'هذا المتجر غير متاح حالياً'
+                  ? AppStrings.tr('هذا المتجر غير متاح حالياً')
                   : (rest != null && !rest.isOpen
-                      ? 'المطعم مغلق حالياً'
-                      : 'أضف إلى السلة • ${AppConfig.formatPrice(total)}'),
+                      ? AppStrings.tr('المطعم مغلق حالياً')
+                      : AppStrings.tr('أضف إلى السلة • {0}', [AppConfig.formatPrice(total)])),
             ),
           ),
         ),
