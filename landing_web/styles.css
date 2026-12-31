@@ -1501,15 +1501,28 @@ input[type="range"] {
 
 .dl-visual {
   width: 100%;
+  aspect-ratio: 16 / 10;
   border-radius: 18px;
   overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: #0a1a24;
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
 }
 
-.dl-visual svg {
+.dl-visual img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.dl-visual-customer img {
+  object-position: center 3%;
+}
+
+.dl-visual-partner img {
+  object-position: center 40%;
 }
 
 .dl-card h3 {
