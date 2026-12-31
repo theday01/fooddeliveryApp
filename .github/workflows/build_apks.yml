@@ -55,7 +55,7 @@ jobs:
           rm -rf "apps/${{ matrix.dir }}/android"
           cp -r /tmp/android_shell/android "apps/${{ matrix.dir }}/android"
           cp "apps/${{ matrix.dir }}/android_config/AndroidManifest.xml" "apps/${{ matrix.dir }}/android/app/src/main/AndroidManifest.xml"
-          cp "apps/${{ matrix.dir }}/android_config/build.gradle.kts" "apps/${{ matrix.dir }}/android/app/build.gradle.kts"
+          python3 .github/scripts/configure_android_signing.py "apps/${{ matrix.dir }}/android/app/build.gradle.kts"
           if [ -d "apps/${{ matrix.dir }}/android_config/res" ]; then
             rm -rf "apps/${{ matrix.dir }}/android/app/src/main/res/mipmap-anydpi-v26"
             cp -r "apps/${{ matrix.dir }}/android_config/res/"* "apps/${{ matrix.dir }}/android/app/src/main/res/"
