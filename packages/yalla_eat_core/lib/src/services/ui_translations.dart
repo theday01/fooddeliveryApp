@@ -908,5 +908,12 @@ class UiTranslations {
     'المندوب {0} في طريقه لاستلام الطلب.': ('المندوب {0} فالطريق باش يستلم الكوموند.', 'Le livreur {0} est en route pour récupérer la commande.'),
     'تلقائي (حسب الجهاز)': ('أوتوماتيكي (حسب الجهاز)', 'Automatique (selon l’appareil)'),
     'تلقائي': ('أوتوماتيكي', 'Automatique'),
+    'أعد الاتصال بالإنترنت': ('عاود اتصل بالإنترنت', 'Reconnectez-vous à Internet'),
+    'أعد الاتصال بالإنترنت — اتصال محدود': ('عاود اتصل بالإنترنت — الاتصال محدود', 'Reconnectez-vous à Internet — connexion limitée'),
+    'لا يوجد اتصال حالياً. سنعيد المحاولة تلقائياً عند عودة الإنترنت.': ('ما كاينش اتصال دابا. غنعاودو نحاولو أوتوماتيكياً ملي يرجع الإنترنت.', 'Aucune connexion actuellement. Nous réessaierons automatiquement au retour d\'Internet.'),
+    'الاتصال الحالي محدود (مثل وضع *6) ولا يصل إلى خدمة YALLA EAT. يمكنك تصفح المحتوى المحفوظ، والطلبات تحتاج إنترنت كاملاً أو Wi-Fi.': ('الاتصال اللي عندك محدود (بحال نجمة *6) وما كيوصلش لخدمة YALLA EAT. تقدر تتصفح المحتوى المحفوظ، والطلبات محتاجة إنترنت كامل ولا Wi-Fi.', 'La connexion actuelle est limitée (par ex. mode *6) et n\'atteint pas le service YALLA EAT. Vous pouvez parcourir le contenu enregistré ; les commandes nécessitent Internet complet ou le Wi-Fi.'),
+    'إعادة المحاولة': ('عاود جرب', 'Réessayer'),
+    'أنت في وضع *6 (إنترنت التواصل الاجتماعي فقط). هذا الإجراء يحتاج إنترنت كاملاً أو Wi-Fi.': ('نتا فـ وضع *6 (إنترنت ديال التواصل الاجتماعي بوحدو). هاد الخطوة محتاجة إنترنت كامل ولا Wi-Fi.', 'Vous êtes en mode *6 (Internet pour réseaux sociaux seulement). Cette action nécessite Internet complet ou le Wi-Fi.'),
+    'يمكنك تصفح المحتوى المحفوظ دون اتصال.': ('تقدر تتصفح المحتوى المحفوظ بلا اتصال.', 'Vous pouvez parcourir le contenu enregistré hors ligne.'),
   };
 }

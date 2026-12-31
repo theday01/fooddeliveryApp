@@ -5,7 +5,31 @@ import 'package:latlong2/latlong.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this._backend);
+  AppState(this._backend) {
+    _wasOnline = ServiceLocator.connectivity.isOnline;
+    ServiceLocator.connectivity.addListener(_onConnectivityChanged);
+  }
+
+  bool _wasOnline = true;
+
+  void _onConnectivityChanged() {
+    final online = ServiceLocator.connectivity.isOnline;
+    final cameBack = online && !_wasOnline;
+    _wasOnline = online;
+    if (cameBack) unawaited(_refreshAfterReconnect());
+  }
+
+  Future<void> _refreshAfterReconnect() async {
+    try {
+      await loadCatalog();
+    } catch (_) {}
+    if (user != null) {
+      try {
+        await refreshUserData();
+      } catch (_) {}
+      _bindStreams();
+    }
+  }
 
   final BackendService _backend;
   BackendService get backend => _backend;
@@ -156,19 +180,32 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       try {
-        user = await _backend.restoreSession();
+        final restored = await _backend
+            .restoreSession()
+            .timeout(const Duration(seconds: 3));
+        if (restored == null && ServiceLocator.connectivity.isOnline) {
+          await OfflineCacheService.clearProfile();
+        }
+        user = restored;
       } catch (_) {
-        user = null;
+        user = await OfflineCacheService.loadProfile();
+      }
+      if (user != null) {
+        await OfflineCacheService.saveProfile(user!);
       }
       try {
-        await loadCatalog();
-      } catch (_) {}
+        await loadCatalog().timeout(const Duration(seconds: 6));
+      } catch (_) {
+        await _applyCachedCatalog();
+      }
       if (user != null) {
         activeMode =
             user!.role == UserRole.driver ? UserRole.driver : UserRole.customer;
         try {
-          await refreshUserData();
-        } catch (_) {}
+          await refreshUserData().timeout(const Duration(seconds: 6));
+        } catch (_) {
+          await _applyCachedUserData();
+        }
         _bindStreams();
       }
       return user != null;
@@ -178,43 +215,97 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> _applyCachedCatalog() async {
+    final cached = await OfflineCacheService.loadCatalog();
+    if (cached == null) return;
+    if (cached.categories.isNotEmpty) categories = cached.categories;
+    if (cached.restaurants.isNotEmpty) restaurants = cached.restaurants;
+    if (cached.meals.isNotEmpty) meals = cached.meals;
+    notifyListeners();
+  }
+
   Future<void> loadCatalog() async {
-    final results = await Future.wait([
-      _backend.getCategories(),
-      _backend.getRestaurants(),
-      _backend.getMeals(),
-    ]);
-    categories = results[0] as List<MealCategory>;
-    restaurants = results[1] as List<Restaurant>;
-    meals = results[2] as List<Meal>;
+    try {
+      final results = await Future.wait([
+        _backend.getCategories(),
+        _backend.getRestaurants(),
+        _backend.getMeals(),
+      ]).timeout(const Duration(seconds: 8));
+      categories = results[0] as List<MealCategory>;
+      restaurants = results[1] as List<Restaurant>;
+      meals = results[2] as List<Meal>;
+      await OfflineCacheService.saveCatalog(
+        categories: categories,
+        restaurants: restaurants,
+        meals: meals,
+      );
+    } catch (_) {
+      final cached = await OfflineCacheService.loadCatalog();
+      if (cached == null) rethrow;
+      if (cached.categories.isNotEmpty) categories = cached.categories;
+      if (cached.restaurants.isNotEmpty) restaurants = cached.restaurants;
+      if (cached.meals.isNotEmpty) meals = cached.meals;
+    }
     notifyListeners();
   }
 
   Future<void> refreshUserData() async {
     if (user == null) return;
-    final results = await Future.wait([
-      _backend.getOrdersForCustomer(user!.id),
-      _backend.getAvailableOrdersForDriver(),
-      _backend.getOrdersForDriver(user!.id),
-      _backend.getNotifications(user!.id),
-    ]);
-    customerOrders = results[0] as List<OrderModel>;
-    availableOrders = results[1] as List<OrderModel>;
-    driverOrders = results[2] as List<OrderModel>;
-    notifications = results[3] as List<AppNotification>;
     try {
-      final favs = await _backend.getFavorites(user!.id);
-      favoriteRestaurantIds = favs.restaurantIds;
-      favoriteMealIds = favs.mealIds;
+      final results = await Future.wait([
+        _backend.getOrdersForCustomer(user!.id),
+        _backend.getAvailableOrdersForDriver(),
+        _backend.getOrdersForDriver(user!.id),
+        _backend.getNotifications(user!.id),
+      ]).timeout(const Duration(seconds: 8));
+      customerOrders = results[0] as List<OrderModel>;
+      availableOrders = results[1] as List<OrderModel>;
+      driverOrders = results[2] as List<OrderModel>;
+      notifications = results[3] as List<AppNotification>;
+      try {
+        final favs = await _backend.getFavorites(user!.id);
+        favoriteRestaurantIds = favs.restaurantIds;
+        favoriteMealIds = favs.mealIds;
+      } catch (_) {
+        // Keep existing favorites if the v5 migration isn't applied yet.
+      }
+      try {
+        platformSettings = await _backend.getPlatformSettings();
+      } catch (_) {}
+      try {
+        referrals = await _backend.getMyReferrals(user!.id);
+      } catch (_) {}
+      await _saveCustomerCache();
+      await OfflineCacheService.saveProfile(user!);
     } catch (_) {
-      // Keep existing favorites if the v5 migration isn't applied yet.
+      await _applyCachedUserData();
     }
-    try {
-      platformSettings = await _backend.getPlatformSettings();
-    } catch (_) {}
-    try {
-      referrals = await _backend.getMyReferrals(user!.id);
-    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> _saveCustomerCache() async {
+    if (user == null) return;
+    await OfflineCacheService.saveCustomerData(
+      userId: user!.id,
+      customerOrders: customerOrders,
+      availableOrders: availableOrders,
+      driverOrders: driverOrders,
+      notifications: notifications,
+      favoriteRestaurantIds: favoriteRestaurantIds,
+      favoriteMealIds: favoriteMealIds,
+    );
+  }
+
+  Future<void> _applyCachedUserData() async {
+    if (user == null) return;
+    final cached = await OfflineCacheService.loadCustomerData(user!.id);
+    if (cached == null) return;
+    customerOrders = cached.customerOrders;
+    availableOrders = cached.availableOrders;
+    driverOrders = cached.driverOrders;
+    notifications = cached.notifications;
+    favoriteRestaurantIds = cached.favoriteRestaurantIds;
+    favoriteMealIds = cached.favoriteMealIds;
     notifyListeners();
   }
 
@@ -227,19 +318,20 @@ class AppState extends ChangeNotifier {
     _mealsSub = _backend.watchMeals().listen((data) {
       meals = data;
       notifyListeners();
-    });
+    }, onError: (_) {});
     _restSub = _backend.watchRestaurants().listen((data) {
       restaurants = data;
       notifyListeners();
-    });
+    }, onError: (_) {});
     _ordersSub = _backend.watchOrders().listen((_) {
       refreshUserData();
-    });
+    }, onError: (_) {});
     if (user != null) {
-      _notifSub = _backend.watchNotifications(user!.id).listen((data) {
+      _notifSub =
+          _backend.watchNotifications(user!.id).listen((data) {
         notifications = data;
         notifyListeners();
-      });
+      }, onError: (_) {});
     }
   }
 
@@ -256,6 +348,7 @@ class AppState extends ChangeNotifier {
         password: password,
         preferredRole: role,
       );
+      await OfflineCacheService.saveProfile(user!);
       activeMode =
           user!.role == UserRole.driver ? UserRole.driver : UserRole.customer;
       await loadCatalog();
@@ -296,6 +389,7 @@ class AppState extends ChangeNotifier {
           );
         } catch (_) {}
       }
+      await OfflineCacheService.saveProfile(user!);
       activeMode = role;
       await loadCatalog();
       await refreshUserData();
@@ -318,6 +412,7 @@ class AppState extends ChangeNotifier {
       defaultLat: point.latitude,
       defaultLng: point.longitude,
     );
+    await OfflineCacheService.saveProfile(user!);
     // Keep driver active zone in sync immediately after updating address.
     driverGpsLocation = point;
     driverLocationLabel = address;
@@ -331,6 +426,7 @@ class AppState extends ChangeNotifier {
         role: mode,
         isDriverOnline: mode == UserRole.driver ? true : user!.isDriverOnline,
       );
+      await OfflineCacheService.saveProfile(user!);
       await refreshUserData();
     }
     notifyListeners();
@@ -339,6 +435,7 @@ class AppState extends ChangeNotifier {
   Future<void> toggleDriverOnline(bool online) async {
     if (user == null) return;
     user = await _backend.updateProfile(isDriverOnline: online);
+    await OfflineCacheService.saveProfile(user!);
     notifyListeners();
   }
 
@@ -347,8 +444,13 @@ class AppState extends ChangeNotifier {
     _restSub?.cancel();
     _ordersSub?.cancel();
     _notifSub?.cancel();
+    final oldUserId = user?.id;
     await _backend.signOut();
     user = null;
+    await OfflineCacheService.clearProfile();
+    if (oldUserId != null) {
+      await OfflineCacheService.clearCustomerData(oldUserId);
+    }
     clearCart();
     customerOrders = [];
     availableOrders = [];
@@ -641,6 +743,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    ServiceLocator.connectivity.removeListener(_onConnectivityChanged);
     _mealsSub?.cancel();
     _restSub?.cancel();
     _ordersSub?.cancel();

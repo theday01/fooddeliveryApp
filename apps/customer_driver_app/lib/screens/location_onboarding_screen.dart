@@ -81,8 +81,6 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isOffline = !context.watch<ConnectivityService>().isOnline;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.tr('حدد موقعك للتوصيل')),
@@ -97,7 +95,6 @@ class _LocationOnboardingScreenState extends State<LocationOnboardingScreen> {
       ),
       body: Column(
         children: [
-          OfflineBanner(isOffline: isOffline),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),

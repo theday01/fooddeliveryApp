@@ -81,8 +81,6 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isOffline = !context.watch<ConnectivityService>().isOnline;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.tr('المطاعم القريبة منك')),
@@ -96,7 +94,6 @@ class _NearbyRestaurantsScreenState extends State<NearbyRestaurantsScreen>
       ),
       body: Column(
         children: [
-          OfflineBanner(isOffline: isOffline),
           Expanded(
             child: _scanning ? _buildRadarView() : _buildResultsView(),
           ),

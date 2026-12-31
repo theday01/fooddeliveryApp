@@ -25,6 +25,7 @@ export 'src/services/service_locator.dart';
 export 'src/services/location_service.dart';
 export 'src/services/call_service.dart';
 export 'src/services/connectivity_service.dart';
+export 'src/services/offline_cache_service.dart';
 export 'src/services/theme_controller.dart';
 export 'src/services/smart_search_service.dart';
 export 'src/services/smart_geocoding_service.dart';

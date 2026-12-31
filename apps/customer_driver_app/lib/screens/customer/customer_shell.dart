@@ -81,7 +81,6 @@ class _CustomerShellState extends State<CustomerShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final isOffline = !context.watch<ConnectivityService>().isOnline;
     final unread = state.unreadNotificationsCount;
     final cartCount = state.cartItemCount;
 
@@ -98,16 +97,10 @@ class _CustomerShellState extends State<CustomerShell> {
         enabled: WinterSnowOverlay.isWinterSeason,
         child: Column(
           children: [
-            if (state.isDemoMode || isOffline)
+            if (state.isDemoMode)
               SafeArea(
                 bottom: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OfflineBanner(isOffline: isOffline),
-                    DemoModeBanner(isDemo: state.isDemoMode),
-                  ],
-                ),
+                child: DemoModeBanner(isDemo: state.isDemoMode),
               ),
             Expanded(child: pages[_index]),
           ],

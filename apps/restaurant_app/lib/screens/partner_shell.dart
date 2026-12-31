@@ -98,7 +98,6 @@ class _PartnerShellState extends State<PartnerShell> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<RestaurantState>();
-    final isOffline = !context.watch<ConnectivityService>().isOnline;
     final pending = state.pendingOrdersCount;
     final needsTopUp = state.needsTopUp;
 
@@ -117,16 +116,10 @@ class _PartnerShellState extends State<PartnerShell> {
         flakeCount: 24,
         child: Column(
           children: [
-            if (state.isDemoMode || isOffline)
+            if (state.isDemoMode)
               SafeArea(
                 bottom: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    OfflineBanner(isOffline: isOffline),
-                    DemoModeBanner(isDemo: state.isDemoMode),
-                  ],
-                ),
+                child: DemoModeBanner(isDemo: state.isDemoMode),
               ),
             Expanded(child: pages[_index]),
           ],

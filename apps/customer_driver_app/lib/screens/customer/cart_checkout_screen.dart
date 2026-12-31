@@ -111,7 +111,6 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final isOffline = !context.watch<ConnectivityService>().isOnline;
 
     return Scaffold(
       appBar: AppBar(
@@ -127,7 +126,6 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       ),
       body: Column(
         children: [
-          OfflineBanner(isOffline: isOffline),
           Expanded(
             child: state.cartItems.isEmpty
                 ? EmptyStateView(

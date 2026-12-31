@@ -4,7 +4,6 @@ import '../config/app_theme.dart';
 import '../services/connectivity_service.dart';
 import '../services/error_translator.dart';
 import '../services/service_locator.dart';
-import 'offline_banner.dart';
 import '../services/locale_controller.dart';
 
 /// Full-featured reporting page allowing users to report ANYTHING in the app
@@ -113,12 +112,10 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     return ListenableBuilder(
       listenable: connectivity,
       builder: (context, _) {
-        final isOffline = !connectivity.isOnline;
         return Scaffold(
           appBar: AppBar(title: Text(AppStrings.tr('إبلاغ عن مشكلة أو ملاحظة'))),
           body: Column(
             children: [
-              OfflineBanner(isOffline: isOffline),
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),

@@ -7,7 +7,28 @@ import 'package:flutter/services.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 class RestaurantState extends ChangeNotifier {
-  RestaurantState(this._backend);
+  RestaurantState(this._backend) {
+    _wasOnline = ServiceLocator.connectivity.isOnline;
+    ServiceLocator.connectivity.addListener(_onConnectivityChanged);
+  }
+
+  bool _wasOnline = true;
+
+  void _onConnectivityChanged() {
+    final online = ServiceLocator.connectivity.isOnline;
+    final cameBack = online && !_wasOnline;
+    _wasOnline = online;
+    if (cameBack) unawaited(_refreshAfterReconnect());
+  }
+
+  Future<void> _refreshAfterReconnect() async {
+    if (user != null) {
+      try {
+        await loadPartnerData();
+      } catch (_) {}
+      _bindStreams();
+    }
+  }
 
   final BackendService _backend;
   BackendService get backend => _backend;
@@ -121,17 +142,35 @@ class RestaurantState extends ChangeNotifier {
     notifyListeners();
     try {
       try {
-        user = await _backend.restoreSession();
+        final restored = await _backend
+            .restoreSession()
+            .timeout(const Duration(seconds: 3));
+        if (restored == null && ServiceLocator.connectivity.isOnline) {
+          await OfflineCacheService.clearProfile();
+        }
+        user = restored;
       } catch (_) {
-        user = null;
+        user = await OfflineCacheService.loadProfile();
+      }
+      if (user != null) {
+        await OfflineCacheService.saveProfile(user!);
       }
       try {
-        categories = await _backend.getCategories();
-      } catch (_) {}
+        categories = await _backend
+            .getCategories()
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {
+        final cached = await OfflineCacheService.loadCatalog();
+        if (cached != null && cached.categories.isNotEmpty) {
+          categories = cached.categories;
+        }
+      }
       if (user != null) {
         try {
-          await loadPartnerData();
-        } catch (_) {}
+          await loadPartnerData().timeout(const Duration(seconds: 6));
+        } catch (_) {
+          await _applyCachedPartnerData();
+        }
         _bindStreams();
       }
       return user != null;
@@ -141,21 +180,56 @@ class RestaurantState extends ChangeNotifier {
     }
   }
 
+  Future<void> _savePartnerCache() async {
+    if (user == null) return;
+    await OfflineCacheService.savePartnerData(
+      userId: user!.id,
+      categories: categories,
+      restaurant: restaurant,
+      meals: meals,
+      orders: orders,
+    );
+    await OfflineCacheService.saveProfile(user!);
+  }
+
+  Future<void> _applyCachedPartnerData() async {
+    if (user == null) return;
+    final cached = await OfflineCacheService.loadPartnerData(user!.id);
+    if (cached == null) return;
+    if (cached.categories.isNotEmpty) categories = cached.categories;
+    if (cached.restaurant != null) restaurant = cached.restaurant;
+    meals = cached.meals;
+    orders = cached.orders;
+    _reminderTimer?.cancel();
+    _reminderTimer = null;
+    notifyListeners();
+  }
+
   Future<void> loadPartnerData() async {
     if (user == null) return;
-    categories = await _backend.getCategories();
-    restaurant = await _backend.getMyRestaurant(user!.id);
-    if (restaurant != null) {
-      final results = await Future.wait([
-        _backend.getMeals(restaurantId: restaurant!.id),
-        _backend.getOrdersForRestaurant(restaurant!.id),
-        _backend.getReviews(targetType: 'restaurant', targetId: restaurant!.id),
-      ]);
-      meals = results[0] as List<Meal>;
-      orders = results[1] as List<OrderModel>;
-      reviews = results[2] as List<ReviewModel>;
-      await refreshWallet();
-      _syncPendingReminderTimer();
+    try {
+      categories = await _backend
+          .getCategories()
+          .timeout(const Duration(seconds: 4));
+      restaurant = await _backend
+          .getMyRestaurant(user!.id)
+          .timeout(const Duration(seconds: 4));
+      if (restaurant != null) {
+        final results = await Future.wait([
+          _backend.getMeals(restaurantId: restaurant!.id),
+          _backend.getOrdersForRestaurant(restaurant!.id),
+          _backend.getReviews(
+              targetType: 'restaurant', targetId: restaurant!.id),
+        ]).timeout(const Duration(seconds: 6));
+        meals = results[0] as List<Meal>;
+        orders = results[1] as List<OrderModel>;
+        reviews = results[2] as List<ReviewModel>;
+        await refreshWallet();
+        _syncPendingReminderTimer();
+        await _savePartnerCache();
+      }
+    } catch (_) {
+      await _applyCachedPartnerData();
     }
     notifyListeners();
   }
@@ -197,13 +271,13 @@ class RestaurantState extends ChangeNotifier {
     _ordersSub = _backend.watchOrders().listen((_) {
       refreshOrders();
       refreshWallet();
-    });
+    }, onError: (_) {});
     _mealsSub = _backend.watchMeals().listen((all) {
       if (restaurant != null) {
         meals = all.where((m) => m.restaurantId == restaurant!.id).toList();
         notifyListeners();
       }
-    });
+    }, onError: (_) {});
     _restSub = _backend.watchRestaurants().listen((all) {
       if (restaurant != null) {
         for (final r in all) {
@@ -214,13 +288,25 @@ class RestaurantState extends ChangeNotifier {
           }
         }
       }
-    });
+    }, onError: (_) {});
   }
 
   Future<void> refreshOrders() async {
     if (restaurant == null) return;
-    orders = await _backend.getOrdersForRestaurant(restaurant!.id);
-    _syncPendingReminderTimer();
+    try {
+      orders = await _backend
+          .getOrdersForRestaurant(restaurant!.id)
+          .timeout(const Duration(seconds: 6));
+      _syncPendingReminderTimer();
+      await _savePartnerCache();
+    } catch (_) {
+      if (user != null) {
+        final cached = await OfflineCacheService.loadPartnerData(user!.id);
+        if (cached != null && cached.orders.isNotEmpty) {
+          orders = cached.orders;
+        }
+      }
+    }
     notifyListeners();
   }
 
@@ -236,6 +322,7 @@ class RestaurantState extends ChangeNotifier {
         password: password,
         preferredRole: UserRole.restaurant,
       );
+      await OfflineCacheService.saveProfile(user!);
       await loadPartnerData();
       _bindStreams();
     } finally {
@@ -272,6 +359,7 @@ class RestaurantState extends ChangeNotifier {
         restaurantLat: restaurantLat,
         restaurantLng: restaurantLng,
       );
+      await OfflineCacheService.saveProfile(user!);
       await loadPartnerData();
       _bindStreams();
     } finally {
@@ -284,6 +372,7 @@ class RestaurantState extends ChangeNotifier {
     _ordersSub?.cancel();
     _mealsSub?.cancel();
     _restSub?.cancel();
+    final oldUserId = user?.id;
     await _backend.signOut();
     user = null;
     restaurant = null;
@@ -292,11 +381,16 @@ class RestaurantState extends ChangeNotifier {
     reviews = [];
     topUpRequests = [];
     walletTransactions = [];
+    await OfflineCacheService.clearProfile();
+    if (oldUserId != null) {
+      await OfflineCacheService.clearPartnerData(oldUserId);
+    }
     notifyListeners();
   }
 
   Future<void> saveRestaurant(Restaurant updated) async {
     restaurant = await _backend.saveRestaurant(updated);
+    await _savePartnerCache();
     notifyListeners();
   }
 
@@ -344,6 +438,7 @@ class RestaurantState extends ChangeNotifier {
     if (restaurant != null) {
       meals = await _backend.getMeals(restaurantId: restaurant!.id);
     }
+    await _savePartnerCache();
     notifyListeners();
   }
 
@@ -354,6 +449,7 @@ class RestaurantState extends ChangeNotifier {
   Future<void> deleteMeal(String mealId) async {
     await _backend.deleteMeal(mealId);
     meals.removeWhere((m) => m.id == mealId);
+    await _savePartnerCache();
     notifyListeners();
   }
 
@@ -374,6 +470,7 @@ class RestaurantState extends ChangeNotifier {
 
   @override
   void dispose() {
+    ServiceLocator.connectivity.removeListener(_onConnectivityChanged);
     _ordersSub?.cancel();
     _mealsSub?.cancel();
     _restSub?.cancel();

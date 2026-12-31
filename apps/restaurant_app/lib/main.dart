@@ -48,10 +48,31 @@ class YallaEatPartnerApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          builder: (context, child) => Directionality(
-            textDirection: LocaleController.instance.textDirection,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return Directionality(
+              textDirection: LocaleController.instance.textDirection,
+              child: ListenableBuilder(
+                listenable: ServiceLocator.connectivity,
+                builder: (context, _) {
+                  final showBanner = !ServiceLocator.connectivity.isOnline;
+                  return Column(
+                    children: [
+                      const OfflineBanner(),
+                      Expanded(
+                        child: MediaQuery(
+                          data: showBanner
+                              ? media.removePadding(removeTop: true)
+                              : media,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
           home: const PartnerSplashScreen(),
         );
       },
