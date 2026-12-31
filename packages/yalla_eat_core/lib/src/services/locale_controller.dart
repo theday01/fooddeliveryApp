@@ -317,7 +317,7 @@ class AppStrings {
       'بلّغ على شي مشكل فالتطبيق ولا فالكوموند',
       'Signalez un problème technique ou de commande',
     ),
-    'about_app': ('عن التطبيق', 'على التطبيق', 'À propos'),
+    'about_app': ('حول التطبيق', 'على التطبيق', 'À propos'),
     'logout': ('تسجيل الخروج', 'خروج من الحساب', 'Se déconnecter'),
     'login': ('تسجيل الدخول', 'دخول', 'Se connecter'),
     'signup': ('إنشاء حساب جديد', 'فتح كونط جديد', 'Créer un compte'),

@@ -16,10 +16,10 @@ window.YALLA_LANDING_CONFIG = {
     partnerApkUrl:
       "https://github.com/theday01/fooddeliveryApp/releases/latest/download/yalla-eat-partner.apk",
     githubReleasesPageUrl:
-      "https://github.com/theday01/fooddeliveryApp/actions/runs/52653099180",
+      "https://github.com/theday01/fooddeliveryApp/releases/latest",
     // تفعيل فتح واتساب احتياطياً إذا ضغط المستخدم على زر طلب الرابط المباشر
-    customerDriverSize: "≈ 34 MB • Android 8.0+",
-    partnerSize: "≈ 31 MB • Android 8.0+",
+    customerDriverSize: "≈ 60 MB • Android 7.0+",
+    partnerSize: "≈ 60 MB • Android 7.0+",
   },
 
   // القواعد المالية المعروضة في الحاسبة والصفحة (مطابقة لـ platform_settings)

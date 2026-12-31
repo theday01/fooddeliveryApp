@@ -707,52 +707,35 @@ class _RestaurantSettingsScreenState extends State<RestaurantSettingsScreen> {
           ),
           const SizedBox(height: 12),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, color: AppTheme.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        AppStrings.tr('عن التطبيق'),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.softPrimary(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.info_outline_rounded,
+                    color: AppTheme.primary),
+              ),
+              title: Text(
+                AppStrings.t('about_app'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                AppStrings.pick(
+                  ar: 'الإصدار والمطور والدعم والخصوصية',
+                  darija: 'النسخة والمطور والدعم والخصوصية',
+                  fr: 'Version, développeur, support et confidentialité',
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AboutAppScreen(
+                    role: UserRole.restaurant,
+                    platformSettings: state.platformSettings,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    AppConfig.partnerAppRole,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary(context),
-                      height: 1.5,
-                    ),
-                  ),
-                  const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(AppStrings.tr('الإصدار'), style: TextStyle(fontSize: 13)),
-                      Text('v${AppConfig.appVersion}',
-                          style: TextStyle(fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(AppStrings.tr('المطور الرئيسي'), style: TextStyle(fontSize: 13)),
-                      Text(AppConfig.developerName,
-                          style: TextStyle(fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ),

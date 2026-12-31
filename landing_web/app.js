@@ -51,11 +51,11 @@
     if (footerTel && contact.whatsappDisplay) footerTel.textContent = contact.whatsappDisplay;
 
     const cMeta = document.getElementById("cardCustomerMeta");
-    if (cMeta) cMeta.textContent = `${ver} • ${dl.customerDriverSize || "Android 8.0+"}`;
+    if (cMeta) cMeta.textContent = `${ver} • ${dl.customerDriverSize || "Android 7.0+"}`;
     const pMeta = document.getElementById("cardPartnerMeta");
-    if (pMeta) pMeta.textContent = `${ver} • ${dl.partnerSize || "Android 8.0+"}`;
+    if (pMeta) pMeta.textContent = `${ver} • ${dl.partnerSize || "Android 7.0+"}`;
     const hCMeta = document.getElementById("heroCustomerMeta");
-    if (hCMeta) hCMeta.textContent = `APK ${ver} • ${dl.customerDriverSize || "Android 8.0+"}`;
+    if (hCMeta) hCMeta.textContent = `APK ${ver} • ${dl.customerDriverSize || "Android 7.0+"}`;
   }
 
   // ==================== TRANSLATIONS ====================

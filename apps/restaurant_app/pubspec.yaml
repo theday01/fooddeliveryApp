@@ -1,6 +1,6 @@
 name: yalla_eat_partner
 description: YALLA EAT Partner - Restaurant management app for menu, orders, coupons, and live delivery tracking.
-version: 1.0.0+1
+version: 2.5.0+25
 publish_to: none
 
 environment:

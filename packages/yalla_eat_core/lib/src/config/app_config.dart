@@ -10,12 +10,30 @@ class AppConfig {
       AppStrings.tr('إدارة مطعمك بذكاء وسرعة');
   static String get customerSubtitle =>
       AppStrings.tr('كل نكهات مدينتك... إلى باب بيتك');
-  static const String appVersion = '2.3.0';
+  /// Injected at build time from pubspec version via --dart-define=APP_VERSION,
+  /// so the in-app About screen and Android package info always match.
+  static const String appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '2.5.0');
+  static const String appBuild =
+      String.fromEnvironment('APP_BUILD', defaultValue: '25');
   static const String developerName = 'حمزة سعدي';
+  static const String developerNameEn = 'Hamza Saadi';
+  static const String websiteUrl = 'https://theday01.github.io/fooddeliveryApp/';
+  static const String developerUrl = 'https://theday01.github.io/hsdi019/';
+  static const String supportWhatsAppDisplay = '+212 623 422 858';
+  static const String minAndroidLabel = 'Android 7.0+';
   static String get customerAppRole => AppStrings.tr(
       'تطبيق لطلب الوجبات من المطاعم وتوصيلها بسرعة مع تتبع مباشر للطلبية.');
   static String get partnerAppRole => AppStrings.tr(
       'تطبيق مخصص لأصحاب المطاعم لإدارة قوائم الطعام واستقبال الطلبات وتتبع التوصيل.');
+  static String get driverAppRole => AppStrings.pick(
+        ar:
+            'واجهة خاصة بعاملي التوصيل لاستقبال الطلبات، تتبع المسار، وتأكيد التسليم برمز OTP مع الاحتفاظ بـ 100% من ثمن التوصيل.',
+        darija:
+            'واجهة خاصة بالليفرورين لاستقبال الكوموندات، تتبع الطريق، وتأكيد التسليم بكود OTP مع الاحتفاظ بـ 100% من ثمن الليفريزون.',
+        fr:
+            'Interface dédiée aux livreurs : réception des commandes, suivi d’itinéraire et confirmation par code OTP, avec 100% des frais de livraison.',
+      );
 
   /// Currency & formatting (Moroccan Dirham).
   static String get currency => AppStrings.tr('د.م');

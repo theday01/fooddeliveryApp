@@ -268,46 +268,37 @@ class CustomerProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // About App Card (role, version, main developer Hamza Saadi — no Supabase text)
+          // About App entry (opens full professional About screen)
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, color: AppTheme.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        AppStrings.tr('عن التطبيق'),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
+            child: ListTile(
+              leading: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.softPrimary(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.info_outline_rounded,
+                    color: AppTheme.primary),
+              ),
+              title: Text(
+                AppStrings.t('about_app'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text(
+                AppStrings.pick(
+                  ar: 'الإصدار والمطور والدعم والخصوصية',
+                  darija: 'النسخة والمطور والدعم والخصوصية',
+                  fr: 'Version, développeur, support et confidentialité',
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AboutAppScreen(
+                    role: state.activeMode,
+                    platformSettings: state.platformSettings,
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    AppConfig.customerAppRole,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary(context),
-                      height: 1.5,
-                    ),
-                  ),
-                  const Divider(height: 20),
-                  _AboutRow(label: AppStrings.tr('الاسم'), value: AppConfig.brandName),
-                  const SizedBox(height: 6),
-                  _AboutRow(
-                      label: AppStrings.tr('الإصدار'), value: 'v${AppConfig.appVersion}'),
-                  const SizedBox(height: 6),
-                  _AboutRow(
-                    label: AppStrings.tr('المطور الرئيسي'),
-                    value: AppConfig.developerName,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -335,33 +326,3 @@ class CustomerProfileScreen extends StatelessWidget {
   }
 }
 
-class _AboutRow extends StatelessWidget {
-  const _AboutRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            color: AppTheme.textSecondary(context),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
-  }
-}

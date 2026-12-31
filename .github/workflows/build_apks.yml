@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+    paths:
+      - "apps/**"
+      - "packages/**"
+      - ".github/workflows/build_apks.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +30,7 @@ jobs:
             dir: restaurant_app
             project_name: yalla_eat_partner
             artifact_name: yalla-eat-restaurant-partner-apk
-            apk_filename: yalla-eat-restaurant-partner.apk
+            apk_filename: yalla-eat-partner.apk
 
     steps:
       - name: Checkout repository
@@ -51,14 +55,44 @@ jobs:
           rm -rf "apps/${{ matrix.dir }}/android"
           cp -r /tmp/android_shell/android "apps/${{ matrix.dir }}/android"
           cp "apps/${{ matrix.dir }}/android_config/AndroidManifest.xml" "apps/${{ matrix.dir }}/android/app/src/main/AndroidManifest.xml"
+          cp "apps/${{ matrix.dir }}/android_config/build.gradle.kts" "apps/${{ matrix.dir }}/android/app/build.gradle.kts"
           if [ -d "apps/${{ matrix.dir }}/android_config/res" ]; then
             rm -rf "apps/${{ matrix.dir }}/android/app/src/main/res/mipmap-anydpi-v26"
             cp -r "apps/${{ matrix.dir }}/android_config/res/"* "apps/${{ matrix.dir }}/android/app/src/main/res/"
           fi
 
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets are missing (ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD)."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/yallaeat-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          {
+            echo "storeFile=$KEYSTORE_PATH"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > "apps/${{ matrix.dir }}/android/key.properties"
+          echo "Release keystore configured."
+
       - name: Resolve dependencies
         working-directory: apps/${{ matrix.dir }}
         run: flutter pub get
+
+      - name: Read app version
+        id: app_version
+        working-directory: apps/${{ matrix.dir }}
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          echo "name=${VERSION%%+*}" >> "$GITHUB_OUTPUT"
+          echo "code=${VERSION##*+}" >> "$GITHUB_OUTPUT"
 
       - name: Analyze Dart code
         working-directory: apps/${{ matrix.dir }}
@@ -80,7 +114,9 @@ jobs:
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
-            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}" \
+            --dart-define=APP_VERSION="${{ steps.app_version.outputs.name }}" \
+            --dart-define=APP_BUILD="${{ steps.app_version.outputs.code }}"
           cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/${{ matrix.apk_filename }}"
 
       - name: Upload APK artifact
@@ -89,3 +125,47 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: apps/${{ matrix.dir }}/build/app/outputs/flutter-apk/${{ matrix.apk_filename }}
           retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: build-apk
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: yalla-eat-*-apk
+          merge-multiple: true
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(grep '^version:' apps/customer_driver_app/pubspec.yaml | awk '{print $2}')
+          echo "name=${VERSION%%+*}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.version.outputs.name }}"
+          NOTES=$(cat <<'EOF'
+          أحدث إصدار من YALLA EAT (الزبائن وعاملو التوصيل) و YALLA EAT Partner (المطاعم الشريكة).
+
+          - APK موقّع بمفتاح إصدار ثابت لضمان التحديث المباشر مستقبلاً.
+          - الإصدار: v2.5.0 (25)
+          - يتطلب Android 7.0 أو أحدث.
+
+          ملاحظة: إذا كانت نسخة قديمة مثبتة موقعة بمفتاح تجريبي، احذفها أولاً ثم ثبت هذه النسخة.
+          EOF
+          )
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "YALLA EAT $TAG" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" release-assets/*.apk --repo "${{ github.repository }}" --clobber
