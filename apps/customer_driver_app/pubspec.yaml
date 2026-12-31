@@ -1,6 +1,6 @@
 name: yalla_eat_app
 description: YALLA EAT - Food delivery app for customers and delivery drivers.
-version: 2.5.0+25
+version: 2.5.0+26
 publish_to: none
 
 environment:
