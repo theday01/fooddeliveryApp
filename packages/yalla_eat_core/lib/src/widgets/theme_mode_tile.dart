@@ -38,7 +38,7 @@ class ThemeModeSettingsCard extends StatelessWidget {
                     ButtonSegment(
                       value: ThemeMode.system,
                       icon: Icon(Icons.phone_android_rounded, size: 17),
-                      label: Text(AppStrings.tr('حسب الجهاز')),
+                      label: Text(AppStrings.tr('تلقائي')),
                     ),
                     ButtonSegment(
                       value: ThemeMode.light,

@@ -60,9 +60,10 @@ class ErrorTranslator {
       final code = error.code ?? '';
       final msg = error.message.toLowerCase();
 
-      // Preserve our intentional Arabic exception messages from Postgres triggers/RPCs
+      // Our Postgres triggers/RPCs raise clear Arabic messages. Translate them
+      // into the active language instead of always showing Arabic.
       if (code == 'P0001' && RegExp(r'[\u0600-\u06FF]').hasMatch(error.message)) {
-        return error.message;
+        return _localizeDbMessage(error.message);
       }
       if (code == '23505' || msg.contains('duplicate key')) {
         return AppStrings.tr('تم تسجيل هذه البيانات مسبقاً (لا يمكن تكرار نفس العملية).');
@@ -88,8 +89,8 @@ class ErrorTranslator {
 
     if (error is StateError) {
       final m = error.message;
-      // Preserve our own intentional StateError messages (already localized)
-      if (m is String && m.trim().isNotEmpty) return m;
+      // Our own StateError messages are Arabic templates; localize them too.
+      if (m is String && m.trim().isNotEmpty) return _localizeDbMessage(m);
     }
 
     final text = error.toString().toLowerCase();
@@ -106,5 +107,35 @@ class ErrorTranslator {
       return AppStrings.tr('استغرق الاتصال وقتاً طويلاً. يرجى المحاولة مجدداً.');
     }
     return AppStrings.tr('حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.');
+  }
+
+  static final RegExp _minDeliveryFeePattern = RegExp(
+    r'^أقل ثمن للتوصيل هو (.+) د\.م \(يذهب بالكامل لعامل التوصيل\)\.$',
+  );
+  static final RegExp _otpAttemptsPattern = RegExp(
+    r'^رمز التسليم \(OTP\) غير صحيح\. المحاولات المتبقية: (\d+)$',
+  );
+
+  /// Translates known Arabic database/state messages into the active language.
+  /// Unknown messages are returned unchanged (Arabic stays readable).
+  static String _localizeDbMessage(String raw) {
+    final msg = raw.trim();
+    final direct = AppStrings.tr(msg);
+    if (direct != msg) return direct;
+    final minDelivery = _minDeliveryFeePattern.firstMatch(msg);
+    if (minDelivery != null) {
+      return AppStrings.tr(
+        'أقل ثمن للتوصيل هو {0} د.م (يذهب بالكامل لعامل التوصيل).',
+        [minDelivery.group(1)],
+      );
+    }
+    final otp = _otpAttemptsPattern.firstMatch(msg);
+    if (otp != null) {
+      return AppStrings.tr(
+        'رمز التسليم (OTP) غير صحيح. المحاولات المتبقية: {0}',
+        [otp.group(1)],
+      );
+    }
+    return msg;
   }
 }

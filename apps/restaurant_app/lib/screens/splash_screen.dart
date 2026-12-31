@@ -37,15 +37,24 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
 
     final WidgetBuilder nextBuilder = (_) =>
         hasSession ? const PartnerShell() : const PartnerAuthScreen();
+    // First-run onboarding: language → location → theme → create account.
+    final WidgetBuilder signUpBuilder = (_) => hasSession
+        ? nextBuilder(_)
+        : const PartnerAuthScreen(startWithSignUp: true);
     final WidgetBuilder themeBuilder = (_) => OnboardingThemeScreen(
-          nextScreenBuilder: nextBuilder,
+          nextScreenBuilder: signUpBuilder,
         );
+    final WidgetBuilder locationBuilder = (_) => OnboardingLocationScreen(
+          nextScreenBuilder: themeBuilder,
+        );
+    final WidgetBuilder afterLanguage =
+        hasSession ? nextBuilder : locationBuilder;
 
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) =>
-              LanguagePickerScreen(nextScreenBuilder: themeBuilder),
+              LanguagePickerScreen(nextScreenBuilder: afterLanguage),
         ),
       );
       return;
@@ -54,7 +63,7 @@ class _PartnerSplashScreenState extends State<PartnerSplashScreen> {
     if (!await OnboardingPrefs.isDone() && !hasSession) {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: themeBuilder),
+        MaterialPageRoute(builder: locationBuilder),
       );
       return;
     }

@@ -7,7 +7,11 @@ import '../restaurant_state.dart';
 import 'partner_shell.dart';
 
 class PartnerAuthScreen extends StatefulWidget {
-  const PartnerAuthScreen({super.key});
+  const PartnerAuthScreen({super.key, this.startWithSignUp = false});
+
+  /// When true the screen opens directly on the restaurant sign-up form.
+  /// Used right after the first-run onboarding (language → location → theme).
+  final bool startWithSignUp;
 
   @override
   State<PartnerAuthScreen> createState() => _PartnerAuthScreenState();
@@ -37,7 +41,21 @@ class _PartnerAuthScreenState extends State<PartnerAuthScreen> {
   @override
   void initState() {
     super.initState();
+    _isSignUp = widget.startWithSignUp;
     _loadSavedAccounts();
+    _loadOnboardingLocation();
+  }
+
+  Future<void> _loadOnboardingLocation() async {
+    final saved = await OnboardingPrefs.pendingLocation();
+    if (!mounted || saved == null) return;
+    setState(() {
+      _restaurantPoint = LatLng(saved.lat, saved.lng);
+      if (_restAddressCtrl.text.trim().isEmpty &&
+          saved.address.trim().isNotEmpty) {
+        _restAddressCtrl.text = saved.address;
+      }
+    });
   }
 
   Future<void> _loadSavedAccounts() async {

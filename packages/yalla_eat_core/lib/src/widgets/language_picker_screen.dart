@@ -26,6 +26,21 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
   AppLanguage _selected = LocaleController.instance.language;
   bool _saving = false;
 
+  String _t({
+    required String ar,
+    required String darija,
+    required String fr,
+  }) {
+    switch (_selected) {
+      case AppLanguage.darija:
+        return darija;
+      case AppLanguage.fr:
+        return fr;
+      case AppLanguage.ar:
+        return ar;
+    }
+  }
+
   Future<void> _confirm() async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -89,9 +104,13 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  AppStrings.tr('اختر لغتك • ختار لغتك • Choisissez votre langue'),
+                  _t(
+                    ar: 'اختر لغتك',
+                    darija: 'ختار لغتك',
+                    fr: 'Choisissez votre langue',
+                  ),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.primary,
@@ -100,14 +119,14 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                 const SizedBox(height: 28),
                 _LangCard(
                   language: AppLanguage.darija,
-                  subtitle: AppStrings.tr('مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب'),
+                  subtitle: 'مكتوبة بالدارجة المغربية الحقيقية والقريبة للقلب',
                   selected: _selected == AppLanguage.darija,
                   onTap: () => setState(() => _selected = AppLanguage.darija),
                 ),
                 const SizedBox(height: 12),
                 _LangCard(
                   language: AppLanguage.ar,
-                  subtitle: AppStrings.tr('اللغة العربية الفصحى الواضحة والمرتبة'),
+                  subtitle: 'اللغة العربية الفصحى الواضحة والمرتبة',
                   selected: _selected == AppLanguage.ar,
                   onTap: () => setState(() => _selected = AppLanguage.ar),
                 ),
@@ -132,16 +151,20 @@ class _LanguagePickerScreenState extends State<LanguagePickerScreen> {
                         )
                       : const Icon(Icons.arrow_forward_rounded),
                   label: Text(
-                    _selected == AppLanguage.fr
-                        ? 'Continuer'
-                        : (_selected == AppLanguage.darija
-                            ? AppStrings.tr('كمّل دابا')
-                            : AppStrings.tr('متابعة')),
+                    _t(
+                      ar: 'متابعة',
+                      darija: 'كمّل دابا',
+                      fr: 'Continuer',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'يمكنك تغيير اللغة في أي وقت من الإعدادات • تقدر تبدل اللغة في أي وقت • Vous pouvez changer la langue à tout moment dans les paramètres.',
+                  _t(
+                    ar: 'يمكنك تغيير اللغة في أي وقت من الإعدادات.',
+                    darija: 'تقدر تبدل اللغة فأي وقت من الإعدادات.',
+                    fr: 'Vous pouvez changer la langue à tout moment dans les paramètres.',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11.5,

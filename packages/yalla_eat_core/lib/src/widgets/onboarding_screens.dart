@@ -261,7 +261,7 @@ class _OnboardingThemeScreenState extends State<OnboardingThemeScreen> {
               const SizedBox(height: 22),
               _ThemeOptionCard(
                 icon: Icons.phone_android_rounded,
-                label: AppStrings.tr('وضع الجهاز'),
+                label: AppStrings.tr('تلقائي (حسب الجهاز)'),
                 selected: _mode == ThemeMode.system,
                 onTap: () => _select(ThemeMode.system),
               ),

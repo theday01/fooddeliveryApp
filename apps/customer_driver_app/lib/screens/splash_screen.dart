@@ -43,18 +43,23 @@ class _SplashScreenState extends State<SplashScreen> {
           : const CustomerShell();
     };
 
+    // First-run onboarding: language → location → theme → create account.
+    final WidgetBuilder signUpBuilder = (_) =>
+        hasSession ? nextBuilder(_) : const AuthScreen(startWithSignUp: true);
     final WidgetBuilder themeBuilder = (_) => OnboardingThemeScreen(
-          nextScreenBuilder: nextBuilder,
+          nextScreenBuilder: signUpBuilder,
         );
     final WidgetBuilder locationBuilder = (_) => OnboardingLocationScreen(
           nextScreenBuilder: themeBuilder,
         );
+    final WidgetBuilder afterLanguage =
+        hasSession ? nextBuilder : locationBuilder;
 
     if (!LocaleController.instance.hasSelectedLanguage) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) =>
-              LanguagePickerScreen(nextScreenBuilder: locationBuilder),
+              LanguagePickerScreen(nextScreenBuilder: afterLanguage),
         ),
       );
       return;

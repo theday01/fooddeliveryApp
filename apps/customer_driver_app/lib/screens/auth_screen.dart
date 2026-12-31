@@ -8,7 +8,11 @@ import 'driver/driver_shell.dart';
 import 'location_onboarding_screen.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  const AuthScreen({super.key, this.startWithSignUp = false});
+
+  /// When true the screen opens directly on the "Create account" form.
+  /// Used right after the first-run onboarding (language → location → theme).
+  final bool startWithSignUp;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -19,6 +23,13 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool _isSignUp = false;
   bool _rememberAccount = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _isSignUp = widget.startWithSignUp;
+    _loadSavedAccounts();
+  }
   UserRole _selectedRole = UserRole.customer;
   bool _obscurePassword = true;
   String? _errorMessage;
@@ -29,12 +40,6 @@ class _AuthScreenState extends State<AuthScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadSavedAccounts();
-  }
 
   Future<void> _loadSavedAccounts() async {
     final list = await SavedAccountsService.load(appKey: _appKey);

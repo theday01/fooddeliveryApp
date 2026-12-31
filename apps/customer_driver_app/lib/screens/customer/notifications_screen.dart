@@ -73,10 +73,10 @@ class NotificationsScreen extends StatelessWidget {
                       ),
                     ),
                     title: Text(
-                      n.title,
+                      AppStrings.trText(n.title),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    subtitle: Text(n.body),
+                    subtitle: Text(AppStrings.trText(n.body)),
                   ),
                 );
               },

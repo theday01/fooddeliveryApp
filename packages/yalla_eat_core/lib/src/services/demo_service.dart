@@ -18,6 +18,7 @@ import '../models/review_model.dart';
 import '../models/user_profile.dart';
 import '../models/wallet_models.dart';
 import 'backend_service.dart';
+import 'locale_controller.dart';
 
 class DemoBackendService implements BackendService {
   DemoBackendService() {
@@ -793,7 +794,9 @@ class DemoBackendService implements BackendService {
     final liveRestIdx = _restaurants.indexWhere((r) => r.id == restaurant.id);
     final liveRest = liveRestIdx >= 0 ? _restaurants[liveRestIdx] : restaurant;
     if (!liveRest.isOpen) {
-      throw StateError('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.');
+      throw StateError(
+        AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
+      );
     }
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
     final effectiveFee = liveRest.deliveryFee < AppConfig.minDeliveryFee
@@ -900,7 +903,7 @@ class DemoBackendService implements BackendService {
     required OrderStatus status,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final previousStatus = _orders[idx].status;
     final updated = _orders[idx].copyWith(status: status);
     _orders[idx] = updated;
@@ -924,17 +927,23 @@ class DemoBackendService implements BackendService {
     required String driverId,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final order = _orders[idx];
     if (order.driverId != null) {
-      throw StateError('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.');
+      throw StateError(
+        AppStrings.tr('تم قبول هذا الطلب من طرف عامل توصيل آخر بالفعل.'),
+      );
     }
     if (order.status == OrderStatus.pending) {
-      throw StateError('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.');
+      throw StateError(
+        AppStrings.tr('يرجى انتظار موافقة المطعم على الطلب قبل استلامه.'),
+      );
     }
     if (order.status == OrderStatus.cancelled ||
         order.status == OrderStatus.delivered) {
-      throw StateError('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.');
+      throw StateError(
+        AppStrings.tr('هذا الطلب مكتمل أو ملغى ولا يمكن قبوله.'),
+      );
     }
     final updated = order.copyWith(
       driverId: driverId,
@@ -969,7 +978,7 @@ class DemoBackendService implements BackendService {
     required UserRole confirmedBy,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final cur = _orders[idx];
     final custConf =
         confirmedBy == UserRole.customer ? true : cur.customerConfirmedDelivery;
@@ -1021,7 +1030,7 @@ class DemoBackendService implements BackendService {
     required String reason,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final updated = _orders[idx].copyWith(
       status: OrderStatus.cancelled,
       cancelledByRole: role.value,
@@ -1055,10 +1064,10 @@ class DemoBackendService implements BackendService {
     required String otp,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final cur = _orders[idx];
     if (cur.deliveryOtp.isNotEmpty && otp.trim() != cur.deliveryOtp.trim()) {
-      throw StateError('رمز التسليم (OTP) غير صحيح.');
+      throw StateError(AppStrings.tr('رمز التسليم (OTP) غير صحيح.'));
     }
     final updated = cur.copyWith(
       customerConfirmedDelivery: true,
@@ -1082,7 +1091,7 @@ class DemoBackendService implements BackendService {
     required String reason,
   }) async {
     final idx = _orders.indexWhere((o) => o.id == orderId);
-    if (idx < 0) throw StateError('الطلب غير موجود');
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
     final updated = _orders[idx].copyWith(
       isDisputed: true,
       disputeReason: reason.trim(),
@@ -1141,7 +1150,9 @@ class DemoBackendService implements BackendService {
   }) async {
     final order = await getOrderById(orderId);
     if (order == null || order.status != OrderStatus.delivered) {
-      throw StateError('يمكن التقييم فقط بعد تأكيد تسليم الطلب.');
+      throw StateError(
+        AppStrings.tr('يمكن التقييم فقط بعد تأكيد تسليم الطلب.'),
+      );
     }
     final duplicate = _reviews.any(
       (r) =>
@@ -1150,7 +1161,9 @@ class DemoBackendService implements BackendService {
           r.targetId == targetId,
     );
     if (duplicate) {
-      throw StateError('لقد قمت بتقييم هذا الطلب مسبقاً.');
+      throw StateError(
+        AppStrings.tr('لقد قمت بتقييم هذا الطلب مسبقاً.'),
+      );
     }
     _reviews.insert(
       0,
@@ -1306,7 +1319,10 @@ class DemoBackendService implements BackendService {
   }) async {
     if (amount < AppConfig.minTopUpAmount) {
       throw StateError(
-        'أقل مبلغ لتعبئة الرصيد هو ${AppConfig.formatPrice(AppConfig.minTopUpAmount)}.',
+        AppStrings.tr(
+          'أقل مبلغ لتعبئة الرصيد هو {0}.',
+          [AppConfig.formatPrice(AppConfig.minTopUpAmount)],
+        ),
       );
     }
     final req = WalletTopUpRequest(
