@@ -21,9 +21,72 @@
     href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=2" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
+  <!-- Shared SVG gradients & Ramadan symbols (lantern + crescent) -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="fanousBrass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FFE9AE"/>
+        <stop offset=".45" stop-color="#D9A848"/>
+        <stop offset="1" stop-color="#8A5B17"/>
+      </linearGradient>
+      <linearGradient id="fanousGlass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFF6D2"/>
+        <stop offset=".48" stop-color="#F6C453"/>
+        <stop offset="1" stop-color="#D9761D"/>
+      </linearGradient>
+      <radialGradient id="fanousGlow" cx=".5" cy=".55" r=".5">
+        <stop offset="0" stop-color="#FFD166" stop-opacity=".55"/>
+        <stop offset=".55" stop-color="#F6A93B" stop-opacity=".18"/>
+        <stop offset="1" stop-color="#F6A93B" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FFF6D5"/>
+        <stop offset=".55" stop-color="#F6D27A"/>
+        <stop offset="1" stop-color="#E0A93C"/>
+      </linearGradient>
+      <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#F6D27A" stop-opacity=".42"/>
+        <stop offset=".6" stop-color="#F6C453" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#F6C453" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="mosqueGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#123C36"/>
+        <stop offset=".5" stop-color="#082220"/>
+        <stop offset="1" stop-color="#020A0A"/>
+      </linearGradient>
+      <mask id="crescentMask" maskUnits="userSpaceOnUse">
+        <rect width="120" height="120" fill="#fff"/>
+        <circle cx="77" cy="46" r="35" fill="#000"/>
+      </mask>
+    </defs>
+    <!-- Ornate Moroccan brass lantern (fanous) -->
+    <symbol id="fanousIcon" viewBox="0 0 90 176">
+      <circle cx="45" cy="92" r="70" fill="url(#fanousGlow)"/>
+      <circle cx="45" cy="8" r="4.5" fill="none" stroke="url(#fanousBrass)" stroke-width="2.4"/>
+      <path d="M45 12l5 9H40l5-9z" fill="#FFE3A0"/>
+      <path d="M28 27c0-6 8-10 17-10s17 4 17 10l-4 8H32l-4-8z" fill="url(#fanousBrass)"/>
+      <circle cx="45" cy="22" r="3" fill="#FFF3C4"/>
+      <path d="M25 35h40l7 12H18l7-12z" fill="url(#fanousBrass)"/>
+      <rect x="18" y="46" width="54" height="6" rx="3" fill="#8A5B17"/>
+      <path d="M24 52h42l7 20v35c0 20-16 33-28 37-12-4-28-17-28-37V72l7-20z" fill="url(#fanousGlass)" stroke="url(#fanousBrass)" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M33 62c0-6 5-10 12-10s12 4 12 10v42c0 10-6 17-12 20-6-3-12-10-12-20V62z" fill="rgba(255,250,226,.34)" stroke="#9A641A" stroke-width="1.6"/>
+      <path d="M45 53v85M24 86h42M24 102h42" stroke="#9A641A" stroke-width="2" opacity=".65"/>
+      <path d="M45 72l4.2 9 9.8 1-7.2 6.6 1.8 9.7L45 93.8 36.4 98.3l1.8-9.7L31 82l9.8-1L45 72z" fill="#8A5B17" opacity=".75"/>
+      <path d="M34 140h22l-4 9H38l-4-9z" fill="url(#fanousBrass)"/>
+      <path d="M45 149v9" stroke="#D9A848" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="45" cy="161" r="4.6" fill="url(#fanousBrass)"/>
+      <path d="M41 166v9M45 166v12M49 166v9" stroke="#D9A848" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+    </symbol>
+    <!-- Glowing golden crescent -->
+    <symbol id="crescentIcon" viewBox="0 0 120 120">
+      <circle cx="60" cy="62" r="56" fill="url(#moonGlow)"/>
+      <circle cx="56" cy="64" r="38" fill="url(#moonGrad)" mask="url(#crescentMask)"/>
+    </symbol>
+  </svg>
+
   <!-- Subtle Falling Winter Snow Canvas -->
   <canvas id="snowCanvas" class="snow-canvas" aria-hidden="true"></canvas>
 
@@ -86,25 +149,19 @@
   <main>
     <!-- ==================== HERO ==================== -->
     <section class="hero" id="hero">
-      <!-- Hanging Decorative Moroccan Lanterns (subtle warm accent) -->
+      <!-- Hanging Ornate Moroccan Lanterns (fanous) -->
       <div class="hero-lanterns" aria-hidden="true">
         <div class="lantern lantern-1">
-          <span class="lantern-string"></span>
-          <svg viewBox="0 0 40 72" fill="none">
-            <path d="M14 12h12l-2-6h-8l-2 6z" fill="#D4AF37"/>
-            <path d="M11 16l9-4 9 4 3 18-12 22L8 34l3-18z" fill="rgba(212,175,55,.16)" stroke="#E5C76B" stroke-width="1.6"/>
-            <ellipse cx="20" cy="31" rx="5" ry="9" fill="#FFB347" opacity=".82"/>
-            <path d="M16 56h8l-4 10-4-10z" fill="#D4AF37"/>
-          </svg>
+          <span class="lantern-cord"></span>
+          <svg class="fanous-svg" viewBox="0 0 90 176" aria-hidden="true"><use href="#fanousIcon"/></svg>
         </div>
         <div class="lantern lantern-2">
-          <span class="lantern-string"></span>
-          <svg viewBox="0 0 36 64" fill="none">
-            <path d="M12 10h12l-2-5h-8l-2 5z" fill="#D4AF37"/>
-            <path d="M9 14l9-4 9 4 2 16-11 20L7 30l2-16z" fill="rgba(212,175,55,.14)" stroke="#E5C76B" stroke-width="1.5"/>
-            <ellipse cx="18" cy="27" rx="4.2" ry="7.5" fill="#FF9E44" opacity=".78"/>
-            <path d="M14 50h8l-4 9-4-9z" fill="#D4AF37"/>
-          </svg>
+          <span class="lantern-cord"></span>
+          <svg class="fanous-svg" viewBox="0 0 90 176" aria-hidden="true"><use href="#fanousIcon"/></svg>
+        </div>
+        <div class="lantern lantern-3">
+          <span class="lantern-cord"></span>
+          <svg class="fanous-svg" viewBox="0 0 90 176" aria-hidden="true"><use href="#fanousIcon"/></svg>
         </div>
       </div>
 
@@ -404,11 +461,55 @@
 
     <!-- ==================== RAMADAN & WINTER SEASON SHOWCASE ==================== -->
     <section class="section ramadan-section" id="ramadan">
-      <!-- Mosque Skyline Silhouette SVG -->
+      <!-- Starry night sky + warm horizon glow -->
+      <div class="ramadan-sky" aria-hidden="true">
+        <svg class="ramadan-stars" viewBox="0 0 1440 620" preserveAspectRatio="none">
+          <g fill="#FFE9A8">
+            <circle cx="80" cy="90" r="1.7" opacity=".75"/>
+            <circle cx="210" cy="52" r="1.2" opacity=".55"/>
+            <circle cx="340" cy="130" r="1.5" opacity=".65"/>
+            <circle cx="470" cy="70" r="1.1" opacity=".5"/>
+            <circle cx="610" cy="40" r="1.4" opacity=".7"/>
+            <circle cx="760" cy="105" r="1.2" opacity=".55"/>
+            <circle cx="900" cy="62" r="1.6" opacity=".7"/>
+            <circle cx="1040" cy="128" r="1.1" opacity=".5"/>
+            <circle cx="1180" cy="80" r="1.5" opacity=".65"/>
+            <circle cx="1320" cy="46" r="1.2" opacity=".55"/>
+            <circle cx="1400" cy="150" r="1.5" opacity=".6"/>
+            <circle cx="160" cy="250" r="1.2" opacity=".45"/>
+            <circle cx="530" cy="215" r="1.1" opacity=".4"/>
+            <circle cx="1260" cy="240" r="1.2" opacity=".45"/>
+          </g>
+          <g fill="#F6C453" opacity=".6">
+            <path d="M142 168l2.4 6.6 6.6 2.4-6.6 2.4-2.4 6.6-2.4-6.6-6.6-2.4 6.6-2.4z"/>
+            <path d="M572 148l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2z"/>
+            <path d="M980 178l2.2 6 6 2.2-6 2.2-2.2 6-2.2-6-6-2.2 6-2.2z"/>
+            <path d="M1352 210l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2z"/>
+          </g>
+        </svg>
+        <div class="ramadan-glow"></div>
+      </div>
+
+      <!-- Hanging lanterns + golden crescent ornament -->
+      <div class="ramadan-ornament" aria-hidden="true">
+        <div class="orn-lantern orn-l1">
+          <span class="orn-cord"></span>
+          <svg class="fanous-svg" viewBox="0 0 90 176" aria-hidden="true"><use href="#fanousIcon"/></svg>
+        </div>
+        <div class="orn-moon">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#crescentIcon"/></svg>
+        </div>
+        <div class="orn-lantern orn-l2">
+          <span class="orn-cord"></span>
+          <svg class="fanous-svg" viewBox="0 0 90 176" aria-hidden="true"><use href="#fanousIcon"/></svg>
+        </div>
+      </div>
+
+      <!-- Glowing Mosque Skyline Silhouette SVG -->
       <svg class="mosque-skyline" viewBox="0 0 1440 210" preserveAspectRatio="none" aria-hidden="true">
         <path
           d="M0 210V150h70v-22h22v22h40v-32c0-26 30-46 58-46s58 20 58 46v32h34v-78h14V44l6-18 6 18v28h14v78h48v-24h26v24h56c8-38 42-68 84-68s76 30 84 68h44v-40c0-18 16-32 34-32s34 14 34 32v40h54v-92h14V42l7-20 7 20v16h14v92h38v-36c0-24 26-44 54-44s54 20 54 44v36h44v-20h28v20h46c10-44 48-78 96-78s86 34 96 78h66v-64h14V58l6-18 6 18v28h14v64h76v60H0z"
-          fill="currentColor"
+          fill="url(#mosqueGrad)"
         />
       </svg>
 
@@ -434,7 +535,9 @@
         <!-- Interactive Tasbih / Misbaha Preview Card -->
         <div class="tasbih-card">
           <div class="tasbih-header">
-            <span class="tasbih-crescent" aria-hidden="true">☪</span>
+            <span class="tasbih-crescent" aria-hidden="true">
+              <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#crescentIcon"/></svg>
+            </span>
             <div>
               <strong data-i18n="tasbihTitle">جرّب السبحة الإلكترونية الآن</strong>
               <small data-i18n="tasbihSub">معاينة تفاعلية من ركن رمضان داخل التطبيق</small>

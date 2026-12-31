@@ -387,48 +387,81 @@ button {
   overflow: hidden;
 }
 
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .hero-lanterns {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 1;
+  overflow: hidden;
 }
 
 .lantern {
   position: absolute;
   top: 0;
   transform-origin: top center;
-  animation: sway 5.6s ease-in-out infinite;
-  opacity: 0.85;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: sway 6.2s ease-in-out infinite;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.32));
 }
 
 .lantern-1 {
-  inset-inline-start: 4%;
-  width: 40px;
+  inset-inline-start: clamp(6px, 2vw, 34px);
+  width: clamp(46px, 4.8vw, 70px);
 }
 
 .lantern-2 {
-  inset-inline-end: 6%;
-  width: 34px;
-  animation-delay: -2.2s;
-  animation-duration: 6.4s;
+  inset-inline-end: clamp(6px, 2vw, 34px);
+  width: clamp(38px, 4vw, 58px);
+  animation-delay: -2.4s;
+  animation-duration: 7s;
 }
 
-.lantern-string {
+.lantern-3 {
+  inset-inline-start: clamp(48px, 9vw, 142px);
+  width: clamp(28px, 2.9vw, 42px);
+  opacity: 0.7;
+  animation-delay: -4.2s;
+  animation-duration: 6.8s;
+}
+
+.lantern-cord {
   display: block;
-  width: 1.5px;
-  height: 36px;
-  margin: 0 auto;
-  background: linear-gradient(180deg, rgba(223, 192, 108, 0.2), rgba(223, 192, 108, 0.9));
+  width: 2px;
+  height: clamp(40px, 6vw, 84px);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(223, 192, 108, 0.16), rgba(255, 224, 138, 0.95));
+  box-shadow: 0 0 8px rgba(246, 196, 83, 0.35);
 }
 
-.lantern-2 .lantern-string {
-  height: 54px;
+.lantern-2 .lantern-cord {
+  height: clamp(62px, 9vw, 126px);
+}
+
+.lantern-3 .lantern-cord {
+  height: clamp(26px, 4vw, 56px);
+}
+
+.fanous-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: relative;
+  top: -1px;
 }
 
 @keyframes sway {
-  0%, 100% { transform: rotate(-3.5deg); }
-  50% { transform: rotate(3.5deg); }
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
 }
 
 .hero-grid {
@@ -1237,11 +1270,97 @@ input[type="range"] {
 
 /* ==================== RAMADAN & WINTER SECTION ==================== */
 .ramadan-section {
-  background: linear-gradient(180deg, #06221e 0%, #0a1f28 60%, #051414 100%);
-  border-top: 1px solid rgba(223, 192, 108, 0.22);
-  border-bottom: 1px solid rgba(223, 192, 108, 0.22);
+  background:
+    radial-gradient(900px 420px at 50% 0%, rgba(246, 196, 83, 0.10), transparent 60%),
+    radial-gradient(620px 440px at 88% 72%, rgba(16, 96, 82, 0.26), transparent 65%),
+    linear-gradient(180deg, #051a1d 0%, #081e2a 48%, #05161a 100%);
+  border-top: 1px solid rgba(223, 192, 108, 0.24);
+  border-bottom: 1px solid rgba(223, 192, 108, 0.24);
   overflow: hidden;
-  padding-bottom: 110px;
+  padding-top: 34px;
+  padding-bottom: 118px;
+}
+
+.ramadan-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ramadan-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: starTwinkle 6s ease-in-out infinite alternate;
+}
+
+.ramadan-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -70px;
+  width: min(980px, 100%);
+  height: 300px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 60%, rgba(246, 196, 83, 0.20), rgba(246, 196, 83, 0.05) 45%, transparent 70%);
+  filter: blur(4px);
+}
+
+.ramadan-ornament {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(14px, 3.4vw, 42px);
+  min-height: 196px;
+  margin: -34px auto 10px;
+  pointer-events: none;
+}
+
+.orn-lantern {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: top center;
+  animation: sway 6.4s ease-in-out infinite;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.32));
+}
+
+.orn-l1 {
+  width: clamp(56px, 6.2vw, 82px);
+}
+
+.orn-l2 {
+  width: clamp(48px, 5.2vw, 70px);
+  animation-delay: -2.8s;
+  animation-duration: 7.2s;
+}
+
+.orn-cord {
+  display: block;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(223, 192, 108, 0.18), rgba(255, 224, 138, 0.95));
+  box-shadow: 0 0 8px rgba(246, 196, 83, 0.35);
+}
+
+.orn-l1 .orn-cord { height: 38px; }
+.orn-l2 .orn-cord { height: 64px; }
+
+.orn-moon {
+  width: clamp(88px, 9vw, 124px);
+  margin-top: 26px;
+  animation: moonFloat 7s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(246, 196, 83, 0.30));
+}
+
+.orn-moon svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .mosque-skyline {
@@ -1249,9 +1368,12 @@ input[type="range"] {
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 140px;
+  height: 168px;
+  z-index: 1;
   color: rgba(4, 16, 15, 0.88);
   pointer-events: none;
+  opacity: 0.95;
+  filter: drop-shadow(0 -10px 24px rgba(246, 196, 83, 0.12));
 }
 
 .ramadan-grid {
@@ -1267,14 +1389,15 @@ input[type="range"] {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(223, 192, 108, 0.16);
-  border: 1px solid rgba(223, 192, 108, 0.4);
-  color: var(--gold);
+  background: linear-gradient(135deg, rgba(223, 192, 108, 0.20), rgba(223, 192, 108, 0.08));
+  border: 1px solid rgba(223, 192, 108, 0.45);
+  color: #F3D488;
   font-weight: 700;
   font-size: 0.84rem;
   margin-bottom: 14px;
+  box-shadow: 0 0 18px rgba(246, 196, 83, 0.10);
 }
 
 .ramadan-copy .section-title,
@@ -1287,32 +1410,52 @@ input[type="range"] {
   padding: 0;
   margin: 24px 0 0;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ram-list li {
   display: flex;
   gap: 10px;
   align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(223, 192, 108, 0.12);
   color: var(--text-main);
   font-size: 0.95rem;
+  line-height: 1.65;
 }
 
 .ram-dot {
-  color: var(--gold);
+  color: #F3D488;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .tasbih-card {
-  padding: 28px;
-  border-radius: var(--radius-lg);
-  background: rgba(7, 29, 26, 0.85);
-  border: 1px solid rgba(223, 192, 108, 0.36);
-  box-shadow: var(--shadow-lg), 0 0 42px rgba(223, 192, 108, 0.12);
+  position: relative;
+  overflow: hidden;
+  padding: 30px 28px 26px;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(246, 196, 83, 0.16), transparent 58%),
+    linear-gradient(160deg, rgba(9, 42, 38, 0.94), rgba(6, 22, 30, 0.96));
+  border: 1px solid rgba(223, 192, 108, 0.42);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), 0 0 52px rgba(223, 192, 108, 0.12), inset 0 1px 0 rgba(255, 233, 168, 0.16);
   text-align: center;
 }
 
+.tasbih-card::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 22px;
+  border: 1px solid rgba(223, 192, 108, 0.14);
+  pointer-events: none;
+}
+
 .tasbih-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1322,14 +1465,31 @@ input[type="range"] {
 }
 
 .tasbih-crescent {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
-  background: var(--gold-soft);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 228, 153, 0.20), rgba(223, 192, 108, 0.06));
+  border: 1px solid rgba(223, 192, 108, 0.35);
+  box-shadow: 0 0 18px rgba(246, 196, 83, 0.16), inset 0 0 12px rgba(246, 196, 83, 0.10);
   color: var(--gold);
-  font-size: 1.4rem;
+}
+
+.tasbih-crescent svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+@keyframes starTwinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes moonFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 .tasbih-header strong { display: block; font-size: 1rem; }
@@ -1360,11 +1520,11 @@ input[type="range"] {
 
 .tasbih-orb {
   position: relative;
-  width: 176px;
-  height: 176px;
+  width: 184px;
+  height: 184px;
   border-radius: 999px;
-  border: 2px solid rgba(223, 192, 108, 0.45);
-  background: radial-gradient(circle at 35% 30%, #1c6b5d, #06221e);
+  border: 2px solid rgba(246, 196, 83, 0.55);
+  background: radial-gradient(circle at 35% 28%, #2c8c7b 0%, #0d4a44 44%, #041b1d 100%);
   color: var(--text-main);
   margin: 0 auto 18px;
   display: flex;
@@ -1372,7 +1532,7 @@ input[type="range"] {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 0 26px rgba(223, 192, 108, 0.22);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.5), 0 0 38px rgba(246, 196, 83, 0.16), inset 0 0 30px rgba(246, 196, 83, 0.18);
   transition: transform 0.12s ease;
 }
 
@@ -1914,4 +2074,41 @@ bdi[dir="ltr"] {
   .lb-prev { inset-inline-start: 6px; }
   .lb-next { inset-inline-end: 6px; }
   .site-footer { padding-bottom: 100px; }
+}
+
+/* ==================== RAMADAN RESPONSIVE POLISH ==================== */
+@media (max-width: 1100px) {
+  .lantern-3 { display: none; }
+  .orn-moon { margin-top: 12px; }
+}
+
+@media (max-width: 640px) {
+  .ramadan-section { padding-top: 26px; padding-bottom: 96px; }
+  .ramadan-ornament {
+    min-height: 132px;
+    margin-top: -26px;
+    gap: 12px;
+  }
+  .orn-l1 { width: 54px; }
+  .orn-l2 { width: 46px; }
+  .orn-l1 .orn-cord { height: 24px; }
+  .orn-l2 .orn-cord { height: 42px; }
+  .orn-moon { width: 80px; margin-top: 12px; }
+  .mosque-skyline { height: 118px; }
+  .tasbih-card { padding: 24px 18px 20px; }
+  .tasbih-orb { width: 164px; height: 164px; }
+  .hero-lanterns .lantern-3 { display: none; }
+  .lantern-1 { width: 40px; }
+  .lantern-2 { width: 34px; }
+  .lantern-cord { height: 28px; }
+  .lantern-2 .lantern-cord { height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lantern,
+  .orn-lantern,
+  .orn-moon,
+  .ramadan-stars {
+    animation: none;
+  }
 }

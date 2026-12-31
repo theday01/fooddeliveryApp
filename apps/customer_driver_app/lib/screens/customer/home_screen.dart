@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
@@ -10,6 +12,272 @@ import 'nearby_restaurants_screen.dart';
 import 'order_tracking_screen.dart';
 import 'ramadan_screen.dart';
 import 'restaurant_detail_screen.dart';
+
+class _RamadanBannerPainter extends CustomPainter {
+  const _RamadanBannerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final rect = Rect.fromLTWH(0, 0, w, h);
+    const gold = Color(0xFFF6C453);
+
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color(0xFF061127),
+            Color(0xFF0B2644),
+            Color(0xFF0A3336),
+          ],
+          stops: [0.0, 0.55, 1.0],
+        ).createShader(rect),
+    );
+
+    // Warm glow around the fanous badge (RTL start = right side)
+    _glow(canvas, Offset(w * 0.89, h * 0.5), 78, gold, 0.30);
+    _glow(canvas, Offset(w * 0.45, h * 1.08), w * 0.55, const Color(0xFFF6B94A), 0.20);
+
+    // Stars & tiny sparkles
+    final rng = math.Random(73);
+    for (int i = 0; i < 26; i++) {
+      final sx = rng.nextDouble() * w;
+      final sy = rng.nextDouble() * h * 0.62;
+      final alpha = 90 + rng.nextInt(140);
+      canvas.drawCircle(
+        Offset(sx, sy),
+        0.6 + rng.nextDouble() * 1.0,
+        Paint()..color = const Color(0xFFFFEDB8).withAlpha(alpha),
+      );
+    }
+    _sparkle(canvas, Offset(w * 0.36, h * 0.20), 3.6, const Color(0xFFFFE08A));
+    _sparkle(canvas, Offset(w * 0.63, h * 0.14), 2.8, const Color(0xFFFFE8A6));
+
+    // Small golden crescent near the top edge
+    final moonCenter = Offset(w * 0.50, h * 0.17);
+    final moon = Path()..addOval(Rect.fromCircle(center: moonCenter, radius: 8.5));
+    final cut = Path()
+      ..addOval(Rect.fromCircle(center: moonCenter + const Offset(3.4, -2.4), radius: 7.4));
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, moon, cut),
+      Paint()..color = const Color(0xFFFFE08A),
+    );
+
+    // Subtle mosque & minaret silhouettes at the bottom edge
+    final city = Paint()..color = const Color(0xFF030C17).withAlpha(230);
+    canvas.drawRect(Rect.fromLTWH(0, h - 16, w, 16), city);
+    canvas.drawCircle(Offset(w * 0.08, h - 15), 14, city);
+    canvas.drawCircle(Offset(w * 0.92, h - 15), 14, city);
+    for (final fx in [0.19, 0.81]) {
+      final mx = w * fx;
+      canvas.drawRect(Rect.fromLTWH(mx - 2.2, h - 36, 4.4, 36), city);
+      final cap = Path()
+        ..moveTo(mx - 3.6, h - 36)
+        ..quadraticBezierTo(mx, h - 48, mx + 3.6, h - 36)
+        ..close();
+      canvas.drawPath(cap, city);
+    }
+    for (final fx in [0.13, 0.23, 0.39, 0.57, 0.73, 0.87]) {
+      canvas.drawCircle(
+        Offset(w * fx, h - 8),
+        1.2,
+        Paint()..color = gold.withAlpha(170),
+      );
+    }
+
+    // Inner gold hairline frame
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect.deflate(0.7), const Radius.circular(21.3)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = gold.withAlpha(135),
+    );
+  }
+
+  void _glow(Canvas canvas, Offset center, double radius, Color color, double opacity) {
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            color.withAlpha((opacity * 255).round()),
+            color.withAlpha((opacity * 0.35 * 255).round()),
+            Colors.transparent,
+          ],
+          stops: const [0.0, 0.48, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+    );
+  }
+
+  void _sparkle(Canvas canvas, Offset c, double r, Color color) {
+    final p = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx + r * 0.2, c.dy - r * 0.2, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx + r * 0.2, c.dy + r * 0.2, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx - r * 0.2, c.dy + r * 0.2, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx - r * 0.2, c.dy - r * 0.2, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _FanousGlyphPainter extends CustomPainter {
+  const _FanousGlyphPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    const gold = Color(0xFFF6C453);
+    const darkBrass = Color(0xFF7A4E12);
+    final bodyW = w * 0.56;
+    final top = h * 0.16;
+    final bodyH = h * 0.58;
+    final bodyTop = top + 6;
+
+    // Cord
+    canvas.drawLine(
+      Offset(cx, 0),
+      Offset(cx, top - 2),
+      Paint()
+        ..color = const Color(0xFFFFE08A)
+        ..strokeWidth = 1.3,
+    );
+    // Warm halo
+    canvas.drawCircle(
+      Offset(cx, bodyTop + bodyH * 0.5),
+      bodyW * 1.25,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFC85A).withAlpha(130),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(
+            center: Offset(cx, bodyTop + bodyH * 0.5),
+            radius: bodyW * 1.25,
+          ),
+        ),
+    );
+    // Finial diamond
+    final finial = Path()
+      ..moveTo(cx, top - 1)
+      ..lineTo(cx + bodyW * 0.14, top + 4)
+      ..lineTo(cx, top + 9)
+      ..lineTo(cx - bodyW * 0.14, top + 4)
+      ..close();
+    canvas.drawPath(finial, Paint()..color = const Color(0xFFFFEDB5));
+
+    // Crown cap
+    final cap = Path()
+      ..moveTo(cx - bodyW * 0.56, top + 10)
+      ..quadraticBezierTo(cx, top + 1, cx + bodyW * 0.56, top + 10)
+      ..lineTo(cx + bodyW * 0.40, top + 16)
+      ..lineTo(cx - bodyW * 0.40, top + 16)
+      ..close();
+    canvas.drawPath(cap, Paint()..color = gold);
+    canvas.drawPath(
+      cap,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = darkBrass,
+    );
+
+    // Glass body
+    final body = Path()
+      ..moveTo(cx - bodyW * 0.50, bodyTop)
+      ..lineTo(cx + bodyW * 0.50, bodyTop)
+      ..quadraticBezierTo(cx + bodyW * 0.60, bodyTop + bodyH * 0.36,
+          cx + bodyW * 0.40, bodyTop + bodyH * 0.66)
+      ..quadraticBezierTo(cx + bodyW * 0.22, bodyTop + bodyH * 0.94, cx,
+          bodyTop + bodyH)
+      ..quadraticBezierTo(cx - bodyW * 0.22, bodyTop + bodyH * 0.94,
+          cx - bodyW * 0.40, bodyTop + bodyH * 0.66)
+      ..quadraticBezierTo(cx - bodyW * 0.60, bodyTop + bodyH * 0.36,
+          cx - bodyW * 0.50, bodyTop)
+      ..close();
+    canvas.drawPath(
+      body,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFFFBE8),
+            Color(0xFFFFDF8A),
+            Color(0xFFEDA53A),
+            Color(0xFFC8741A),
+          ],
+          stops: [0.0, 0.36, 0.76, 1.0],
+        ).createShader(Rect.fromLTWH(cx - bodyW * 0.55, bodyTop, bodyW * 1.1, bodyH)),
+    );
+    canvas.drawPath(
+      body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..color = darkBrass,
+    );
+
+    // Inner ribs & star motif
+    final ribPaint = Paint()
+      ..color = darkBrass.withAlpha(175)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(cx, bodyTop + 3),
+      Offset(cx, bodyTop + bodyH * 0.9),
+      ribPaint,
+    );
+    canvas.drawLine(
+      Offset(cx - bodyW * 0.38, bodyTop + bodyH * 0.44),
+      Offset(cx + bodyW * 0.38, bodyTop + bodyH * 0.44),
+      ribPaint,
+    );
+    final star = Path()
+      ..moveTo(cx, bodyTop + bodyH * 0.30)
+      ..lineTo(cx + bodyW * 0.13, bodyTop + bodyH * 0.44)
+      ..lineTo(cx, bodyTop + bodyH * 0.58)
+      ..lineTo(cx - bodyW * 0.13, bodyTop + bodyH * 0.44)
+      ..close();
+    canvas.drawPath(star, Paint()..color = const Color(0xFF8A5B17).withAlpha(190));
+
+    // Bottom cap & tassel
+    final bottomCap = Path()
+      ..moveTo(cx - bodyW * 0.30, bodyTop + bodyH * 0.95)
+      ..lineTo(cx + bodyW * 0.30, bodyTop + bodyH * 0.95)
+      ..lineTo(cx + bodyW * 0.15, bodyTop + bodyH * 1.07)
+      ..lineTo(cx - bodyW * 0.15, bodyTop + bodyH * 1.07)
+      ..close();
+    canvas.drawPath(bottomCap, Paint()..color = gold);
+    canvas.drawLine(
+      Offset(cx, bodyTop + bodyH * 1.07),
+      Offset(cx, bodyTop + bodyH * 1.20),
+      Paint()
+        ..color = gold
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawCircle(
+      Offset(cx, bodyTop + bodyH * 1.24),
+      bodyW * 0.08,
+      Paint()..color = gold,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
 
 class CustomerHomeScreen extends StatefulWidget {
   const CustomerHomeScreen({super.key});
@@ -369,65 +637,127 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         builder: (_) => const RamadanHubScreen(),
                       ),
                     ),
-                    child: Container(
-                      padding: const EdgeInsets.all(15),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0A1430), Color(0xFF1E3266)],
-                          begin: Alignment.topRight,
-                          end: Alignment.bottomLeft,
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: const Color(0xFFF5B841).withAlpha(150),
-                          width: 1.2,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF5B841).withAlpha(35),
-                              shape: BoxShape.circle,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: SizedBox(
+                        height: 124,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            const CustomPaint(
+                              painter: _RamadanBannerPainter(),
                             ),
-                            child: const Icon(
-                              Icons.nights_stay_rounded,
-                              color: Color(0xFFF5B841),
-                              size: 27,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  AppStrings.t('ramadan_banner_title'),
-                                  style: const TextStyle(
-                                    color: Color(0xFFF5B841),
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13.5,
+                            Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                14,
+                                14,
+                                14,
+                                14,
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 58,
+                                    height: 58,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: const RadialGradient(
+                                        colors: [
+                                          Color(0xFF16405A),
+                                          Color(0xFF071C2E),
+                                        ],
+                                        stops: [0.0, 1.0],
+                                      ),
+                                      border: Border.all(
+                                        color: const Color(0xFFF6C453)
+                                            .withAlpha(195),
+                                        width: 1.4,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFF6C453)
+                                              .withAlpha(75),
+                                          blurRadius: 18,
+                                          spreadRadius: 1,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(7),
+                                      child: CustomPaint(
+                                        painter: const _FanousGlyphPainter(),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  AppStrings.t('ramadan_banner_sub'),
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          AppStrings.t(
+                                            'ramadan_banner_title',
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFFFFE08A),
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 14.5,
+                                            shadows: [
+                                              Shadow(
+                                                color: Color(0xAA000000),
+                                                blurRadius: 6,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          AppStrings.t(
+                                            'ramadan_banner_sub',
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white
+                                                .withAlpha(232),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF6C453)
+                                          .withAlpha(45),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: const Color(0xFFF6C453)
+                                            .withAlpha(145),
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      color: Color(0xFFFFE08A),
+                                      size: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: Color(0xFFF5B841),
-                            size: 16,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

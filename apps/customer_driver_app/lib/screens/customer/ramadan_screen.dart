@@ -742,159 +742,306 @@ class _RamadanHeaderPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Deep night-to-emerald sky gradient
+    // 1. Layered night sky with deep navy + emerald horizon
     final bg = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          Color(0xFF040A18),
-          Color(0xFF0C1D42),
-          Color(0xFF10343A),
+          Color(0xFF020712),
+          Color(0xFF071A38),
+          Color(0xFF0B2C45),
+          Color(0xFF0B3A38),
         ],
+        stops: [0.0, 0.36, 0.7, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h), bg);
 
-    // 2. Twinkling stars
+    // Warm moon halo + golden horizon glow behind the mosque
+    final moonCenter = Offset(w * 0.18, h * 0.24);
+    _drawGlow(canvas, moonCenter, 98, const Color(0xFFF6C453), 0.28);
+    _drawGlow(canvas, Offset(w * 0.5, h * 0.92), w * 0.62,
+        const Color(0xFFF6B94A), 0.18);
+
+    // 2. Twinkling stars + soft four-point sparkles
     final rng = math.Random(1448);
-    for (int i = 0; i < 42; i++) {
+    for (int i = 0; i < 60; i++) {
       final sx = rng.nextDouble() * w;
-      final sy = rng.nextDouble() * h * 0.68;
-      final sr = 0.8 + rng.nextDouble() * 1.6;
+      final sy = rng.nextDouble() * h * 0.7;
+      final sr = 0.7 + rng.nextDouble() * 1.5;
       final twinkle =
-          0.35 + 0.65 * (0.5 + 0.5 * math.sin((t * math.pi * 2) + i));
+          0.32 + 0.68 * (0.5 + 0.5 * math.sin((t * math.pi * 2) + i));
       final p = Paint()
-        ..color = const Color(0xFFFFE9A8).withAlpha((twinkle * 210).round());
+        ..color = const Color(0xFFFFEDB8).withAlpha((twinkle * 215).round());
       canvas.drawCircle(Offset(sx, sy), sr, p);
+      if (i % 9 == 0) {
+        _drawSparkle(
+          canvas,
+          Offset(sx, sy),
+          3.2 + (i % 4),
+          const Color(0xFFFFE08A).withAlpha((twinkle * 165).round()),
+        );
+      }
     }
 
-    // 3. Glowing golden crescent moon (top center-left)
-    final moonCenter = Offset(w * 0.22, h * 0.28);
-    final halo = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFF6C453).withAlpha(90),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: moonCenter, radius: 56));
-    canvas.drawCircle(moonCenter, 56, halo);
+    // 3. Glowing golden crescent moon + companion star
     final moonPath = Path()
-      ..addOval(Rect.fromCircle(center: moonCenter, radius: 24));
+      ..addOval(Rect.fromCircle(center: moonCenter, radius: 21));
     final cutPath = Path()
       ..addOval(Rect.fromCircle(
-        center: moonCenter + const Offset(9, -6),
-        radius: 21,
+        center: moonCenter + const Offset(8.5, -5.5),
+        radius: 18.5,
       ));
     final crescent = Path.combine(PathOperation.difference, moonPath, cutPath);
-    canvas.drawPath(crescent, Paint()..color = const Color(0xFFFFDC73));
-
-    // 4. Hanging Moroccan Brass Lanterns (فوانيس) with gentle sway
-    final sway = (t - 0.5) * 0.08;
-    _drawLantern(canvas, Offset(w * 0.10, 0), 78, 18, sway);
-    _drawLantern(canvas, Offset(w * 0.88, 0), 92, 21, -sway);
-    _drawLantern(canvas, Offset(w * 0.75, 0), 60, 14, sway * 0.8);
-
-    // 5. Mosque silhouette skyline at bottom
-    final mosquePaint = Paint()..color = const Color(0xFF040A16);
-    final baseY = h;
-    final groundH = 26.0;
-    canvas.drawRect(
-      Rect.fromLTWH(0, baseY - groundH, w, groundH),
-      mosquePaint,
-    );
-
-    // Central grand dome
-    final cX = w * 0.5;
-    final domeRect = Rect.fromCenter(
-      center: Offset(cX, baseY - groundH - 12),
-      width: 118,
-      height: 82,
-    );
-    canvas.drawArc(domeRect, math.pi, math.pi, true, mosquePaint);
-    canvas.drawRect(
-      Rect.fromLTWH(cX - 59, baseY - groundH - 14, 118, 18),
-      mosquePaint,
-    );
-    // Spire & mini crescent on central dome
-    canvas.drawLine(
-      Offset(cX, baseY - groundH - 53),
-      Offset(cX, baseY - groundH - 68),
+    canvas.drawPath(
+      crescent,
       Paint()
-        ..color = const Color(0xFFF6C453)
-        ..strokeWidth = 2,
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFFF6D5),
+            Color(0xFFF6D27A),
+            Color(0xFFE0A93C),
+          ],
+        ).createShader(Rect.fromCircle(center: moonCenter, radius: 22)),
     );
-    canvas.drawCircle(
-      Offset(cX, baseY - groundH - 70),
-      4,
-      Paint()..color = const Color(0xFFF6C453),
+    _drawSparkle(
+      canvas,
+      Offset(w * 0.30, h * 0.16),
+      4.0,
+      const Color(0xFFFFE9A8),
     );
 
-    // Side domes
-    for (final dx in [-96.0, 96.0]) {
+    // 4. Ornate Moroccan brass lanterns (fanous) hanging at both edges
+    final sway = (t - 0.5) * 0.09;
+    _drawLantern(canvas, Offset(w * 0.075, 0), 40, 32, sway);
+    _drawLantern(canvas, Offset(w * 0.925, 0), 76, 28, -sway);
+
+    // 5. Glowing layered mosque skyline
+    _drawMosqueSkyline(canvas, w, h);
+  }
+
+  void _drawGlow(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color color,
+    double opacity,
+  ) {
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          color.withAlpha((opacity * 255).round()),
+          color.withAlpha((opacity * 0.38 * 255).round()),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.45, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, paint);
+  }
+
+  void _drawSparkle(Canvas canvas, Offset c, double r, Color color) {
+    final p = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx + r * 0.18, c.dy - r * 0.18, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx + r * 0.18, c.dy + r * 0.18, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx - r * 0.18, c.dy + r * 0.18, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx - r * 0.18, c.dy - r * 0.18, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  void _drawMosqueSkyline(Canvas canvas, double w, double h) {
+    final baseY = h;
+    const groundH = 30.0;
+    final gold = const Color(0xFFF6C453);
+    final frontPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF0E303B),
+          Color(0xFF071C26),
+          Color(0xFF020910),
+        ],
+      ).createShader(Rect.fromLTWH(0, baseY - 150, w, 150));
+    final backPaint = Paint()..color = const Color(0xFF0A2530).withAlpha(200);
+
+    // Distant skyline buildings & minarets
+    canvas.drawRect(Rect.fromLTWH(0, baseY - 28, w, 28), backPaint);
+    for (final mx in [w * 0.045, w * 0.955]) {
+      canvas.drawRect(Rect.fromLTWH(mx - 5, baseY - 86, 10, 86), backPaint);
+      final cap = Path()
+        ..moveTo(mx - 6, baseY - 86)
+        ..quadraticBezierTo(mx, baseY - 106, mx + 6, baseY - 86)
+        ..close();
+      canvas.drawPath(cap, backPaint);
+    }
+    for (final dx in [-0.30, 0.30]) {
+      final cx = w * 0.5 + w * dx;
       canvas.drawArc(
         Rect.fromCenter(
-          center: Offset(cX + dx, baseY - groundH - 6),
-          width: 66,
-          height: 50,
+          center: Offset(cx, baseY - 28),
+          width: 54,
+          height: 40,
         ),
         math.pi,
         math.pi,
         true,
-        mosquePaint,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(cX + dx - 33, baseY - groundH - 10, 66, 14),
-        mosquePaint,
+        backPaint,
       );
     }
 
-    // Twin tall minarets
-    for (final mx in [w * 0.14, w * 0.86]) {
-      canvas.drawRect(
-        Rect.fromLTWH(mx - 10, baseY - 110, 20, 110),
-        mosquePaint,
-      );
-      // Balcony
-      canvas.drawRect(
-        Rect.fromLTWH(mx - 14, baseY - 82, 28, 6),
-        mosquePaint,
-      );
-      // Minaret cap
-      final cap = Path()
-        ..moveTo(mx - 11, baseY - 110)
-        ..quadraticBezierTo(mx, baseY - 140, mx + 11, baseY - 110)
+    // Ground plaza
+    canvas.drawRect(Rect.fromLTWH(0, baseY - groundH, w, groundH), frontPaint);
+
+    final cX = w * 0.5;
+    // Main mosque building
+    final bodyRect = RRect.fromRectAndCorners(
+      Rect.fromLTWH(cX - w * 0.21, baseY - 74, w * 0.42, 50),
+      topLeft: const Radius.circular(8),
+      topRight: const Radius.circular(8),
+    );
+    canvas.drawRRect(bodyRect, frontPaint);
+    canvas.drawRRect(
+      bodyRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = gold.withAlpha(70),
+    );
+
+    // Central onion dome with gold rim & crescent finial
+    final dome = Path()
+      ..moveTo(cX - 56, baseY - 70)
+      ..cubicTo(cX - 56, baseY - 94, cX - 28, baseY - 104, cX, baseY - 124)
+      ..cubicTo(cX + 28, baseY - 104, cX + 56, baseY - 94, cX + 56, baseY - 70)
+      ..close();
+    canvas.drawPath(dome, frontPaint);
+    canvas.drawPath(
+      dome,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = gold.withAlpha(115),
+    );
+    canvas.drawLine(
+      Offset(cX, baseY - 124),
+      Offset(cX, baseY - 140),
+      Paint()
+        ..color = gold
+        ..strokeWidth = 2,
+    );
+    canvas.drawCircle(Offset(cX, baseY - 142), 3.0, Paint()..color = gold);
+
+    // Side domes
+    for (final dx in [-w * 0.18, w * 0.18]) {
+      final sc = Offset(cX + dx, baseY - 66);
+      final sDome = Path()
+        ..moveTo(sc.dx - 25, sc.dy)
+        ..cubicTo(
+            sc.dx - 25, sc.dy - 17, sc.dx - 12, sc.dy - 25, sc.dx, sc.dy - 33)
+        ..cubicTo(
+            sc.dx + 12, sc.dy - 25, sc.dx + 25, sc.dy - 17, sc.dx + 25, sc.dy)
         ..close();
-      canvas.drawPath(cap, mosquePaint);
+      canvas.drawPath(sDome, frontPaint);
+      canvas.drawPath(
+        sDome,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = gold.withAlpha(85),
+      );
       canvas.drawCircle(
-        Offset(mx, baseY - 134),
-        3.5,
-        Paint()..color = const Color(0xFFF6C453),
-      );
-      // Tiny glowing window
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(mx, baseY - 62), width: 6, height: 11),
-          const Radius.circular(3),
-        ),
-        Paint()..color = const Color(0xFFFFD166).withAlpha(190),
-      );
+          Offset(sc.dx, sc.dy - 35), 2.1, Paint()..color = gold);
     }
 
-    // Glowing arched windows under central dome
-    final winPaint = Paint()..color = const Color(0xFFFFC947).withAlpha(170);
-    for (final wx in [-32.0, -16.0, 0.0, 16.0, 32.0]) {
+    // Twin front minarets
+    for (final mx in [w * 0.15, w * 0.85]) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
-            center: Offset(cX + wx, baseY - 15),
-            width: 7,
-            height: 12,
-          ),
-          const Radius.circular(4),
+              center: Offset(mx, baseY - 52), width: 13, height: 104),
+          const Radius.circular(2),
         ),
-        winPaint,
+        frontPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: Offset(mx, baseY - 78), width: 21, height: 5),
+          const Radius.circular(2),
+        ),
+        frontPaint,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: Offset(mx, baseY - 36), width: 18, height: 4),
+          const Radius.circular(2),
+        ),
+        frontPaint,
+      );
+      final cap = Path()
+        ..moveTo(mx - 8, baseY - 104)
+        ..quadraticBezierTo(mx, baseY - 128, mx + 8, baseY - 104)
+        ..close();
+      canvas.drawPath(cap, frontPaint);
+      canvas.drawLine(
+        Offset(mx, baseY - 124),
+        Offset(mx, baseY - 136),
+        Paint()
+          ..color = gold
+          ..strokeWidth = 1.8,
+      );
+      canvas.drawCircle(Offset(mx, baseY - 138), 2.6, Paint()..color = gold);
+      final winCenter = Offset(mx, baseY - 58);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: winCenter, width: 4, height: 10),
+          const Radius.circular(2),
+        ),
+        Paint()..color = const Color(0xFFFFD47A).withAlpha(215),
+      );
+      _drawGlow(canvas, winCenter, 10, const Color(0xFFFFC85A), 0.24);
+    }
+
+    // Warm arched windows on main building
+    for (final wx in [-38.0, -19.0, 0.0, 19.0, 38.0]) {
+      final center = Offset(cX + wx, baseY - 48);
+      final arch = Path()
+        ..moveTo(center.dx - 4.4, center.dy + 11)
+        ..lineTo(center.dx - 4.4, center.dy - 2)
+        ..quadraticBezierTo(
+            center.dx - 4.4, center.dy - 9, center.dx, center.dy - 11)
+        ..quadraticBezierTo(
+            center.dx + 4.4, center.dy - 9, center.dx + 4.4, center.dy - 2)
+        ..lineTo(center.dx + 4.4, center.dy + 11)
+        ..close();
+      canvas.drawPath(
+          arch, Paint()..color = const Color(0xFFFFD47A).withAlpha(205));
+      _drawGlow(canvas, center, 12, const Color(0xFFFFC85A), 0.22);
+    }
+
+    // Side wing arches & gold base trim
+    for (final wx in [-w * 0.29, -w * 0.24, w * 0.24, w * 0.29]) {
+      final c = Offset(cX + wx, baseY - 45);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: c, width: 9, height: 16),
+          const Radius.circular(5),
+        ),
+        Paint()..color = const Color(0xFFF6B94A).withAlpha(165),
       );
     }
+    canvas.drawLine(
+      Offset(w * 0.08, baseY - groundH + 3),
+      Offset(w * 0.92, baseY - groundH + 3),
+      Paint()
+        ..color = gold.withAlpha(55)
+        ..strokeWidth = 1,
+    );
   }
 
   void _drawLantern(
@@ -907,63 +1054,186 @@ class _RamadanHeaderPainter extends CustomPainter {
     canvas.save();
     canvas.translate(anchor.dx, anchor.dy);
     canvas.rotate(angle);
+    final gold = const Color(0xFFF6C453);
+    final darkBrass = const Color(0xFF8A5B17);
+    final brassShader = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color(0xFFFFEDB5),
+        Color(0xFFD9A848),
+        Color(0xFF8A5B17),
+      ],
+    ).createShader(Rect.fromLTWH(-bodyW, cordLen, bodyW * 2, bodyW * 2.4));
 
-    // Cord
+    // Hanging cord with small chain links
     canvas.drawLine(
       Offset.zero,
       Offset(0, cordLen),
       Paint()
-        ..color = const Color(0xFFF6C453).withAlpha(180)
+        ..color = gold.withAlpha(205)
         ..strokeWidth = 1.4,
     );
+    for (double y = 6; y < cordLen; y += 8) {
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(0, y), width: 3.2, height: 4.6),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0xFFFFE08A).withAlpha(180),
+      );
+    }
 
     final bodyTop = cordLen;
     final bodyH = bodyW * 1.45;
-    final center = Offset(0, bodyTop + bodyH * 0.55);
+    final top = bodyTop + 37;
+    final center = Offset(0, top + bodyH * 0.5);
 
     // Warm radial lantern glow
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFFFD166).withAlpha(120),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: center, radius: bodyW * 2.1));
-    canvas.drawCircle(center, bodyW * 2.1, glow);
+    _drawGlow(canvas, center, bodyW * 2.5, const Color(0xFFFFC85A), 0.52);
 
-    // Cap
-    final cap = Path()
-      ..moveTo(-bodyW * 0.55, bodyTop + 6)
-      ..lineTo(0, bodyTop - 4)
-      ..lineTo(bodyW * 0.55, bodyTop + 6)
-      ..close();
-    canvas.drawPath(cap, Paint()..color = const Color(0xFFD99B26));
-
-    // Lantern glass body
-    final body = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(0, bodyTop + bodyH * 0.55),
-        width: bodyW,
-        height: bodyH * 0.72,
-      ),
-      const Radius.circular(5),
+    // Hanging ring & diamond finial
+    canvas.drawCircle(
+      Offset(0, bodyTop + 2),
+      bodyW * 0.11,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFFFFE08A),
     );
-    canvas.drawRRect(body, Paint()..color = const Color(0xFFFFE082));
+    final finial = Path()
+      ..moveTo(0, bodyTop)
+      ..lineTo(bodyW * 0.12, bodyTop + 8)
+      ..lineTo(0, bodyTop + 16)
+      ..lineTo(-bodyW * 0.12, bodyTop + 8)
+      ..close();
+    canvas.drawPath(finial, Paint()..color = const Color(0xFFFFE6A3));
+
+    // Ornate crown cap
+    final cap = Path()
+      ..moveTo(-bodyW * 0.48, bodyTop + 23)
+      ..quadraticBezierTo(0, bodyTop + 7, bodyW * 0.48, bodyTop + 23)
+      ..lineTo(bodyW * 0.38, bodyTop + 31)
+      ..lineTo(-bodyW * 0.38, bodyTop + 31)
+      ..close();
+    canvas.drawPath(cap, Paint()..shader = brassShader);
     canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: Offset(0, bodyTop + 34), width: bodyW * 0.92, height: bodyW * 0.12),
+        const Radius.circular(2),
+      ),
+      Paint()..color = darkBrass,
+    );
+
+    // Glass body with pointed Moroccan arch shape
+    final body = Path()
+      ..moveTo(-bodyW * 0.48, top + 2)
+      ..lineTo(bodyW * 0.48, top + 2)
+      ..quadraticBezierTo(bodyW * 0.56, top + bodyH * 0.32,
+          bodyW * 0.42, top + bodyH * 0.62)
+      ..quadraticBezierTo(bodyW * 0.24, top + bodyH * 0.92, 0, top + bodyH)
+      ..quadraticBezierTo(-bodyW * 0.24, top + bodyH * 0.92,
+          -bodyW * 0.42, top + bodyH * 0.62)
+      ..quadraticBezierTo(-bodyW * 0.56, top + bodyH * 0.32,
+          -bodyW * 0.48, top + 2)
+      ..close();
+    canvas.drawPath(
       body,
       Paint()
-        ..color = const Color(0xFFB7791F)
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFFF8DE),
+            Color(0xFFFFD873),
+            Color(0xFFE89A2B),
+            Color(0xFFC76A16),
+          ],
+          stops: [0.0, 0.35, 0.75, 1.0],
+        ).createShader(Rect.fromLTWH(-bodyW * 0.55, top, bodyW * 1.1, bodyH)),
+    );
+    canvas.drawPath(
+      body,
+      Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6,
+        ..strokeWidth = bodyW * 0.11
+        ..shader = brassShader,
     );
 
-    // Base tip
-    final tip = Path()
-      ..moveTo(-bodyW * 0.4, bodyTop + bodyH * 0.92)
-      ..lineTo(0, bodyTop + bodyH + 8)
-      ..lineTo(bodyW * 0.4, bodyTop + bodyH * 0.92)
+    // Inner arch panel, ribs & star motif
+    final inner = Path()
+      ..moveTo(-bodyW * 0.28, top + bodyH * 0.18)
+      ..quadraticBezierTo(0, top + bodyH * 0.06, bodyW * 0.28, top + bodyH * 0.18)
+      ..lineTo(bodyW * 0.28, top + bodyH * 0.58)
+      ..quadraticBezierTo(
+          bodyW * 0.16, top + bodyH * 0.82, 0, top + bodyH * 0.9)
+      ..quadraticBezierTo(
+          -bodyW * 0.16, top + bodyH * 0.82, -bodyW * 0.28, top + bodyH * 0.58)
       ..close();
-    canvas.drawPath(tip, Paint()..color = const Color(0xFFD99B26));
+    canvas.drawPath(inner, Paint()..color = Colors.white.withAlpha(38));
+    canvas.drawPath(
+      inner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFF9A641A),
+    );
+    final ribPaint = Paint()
+      ..color = const Color(0xFF9A641A).withAlpha(170)
+      ..strokeWidth = 1.1;
+    canvas.drawLine(
+      Offset(0, top + bodyH * 0.14),
+      Offset(0, top + bodyH * 0.9),
+      ribPaint,
+    );
+    canvas.drawLine(
+      Offset(-bodyW * 0.36, top + bodyH * 0.42),
+      Offset(bodyW * 0.36, top + bodyH * 0.42),
+      ribPaint,
+    );
+    canvas.drawLine(
+      Offset(-bodyW * 0.32, top + bodyH * 0.62),
+      Offset(bodyW * 0.32, top + bodyH * 0.62),
+      ribPaint,
+    );
+    _drawSparkle(
+      canvas,
+      Offset(0, top + bodyH * 0.42),
+      bodyW * 0.17,
+      const Color(0xFF8A5B17).withAlpha(190),
+    );
+
+    // Bottom cap, finial & tassel
+    final bottomCap = Path()
+      ..moveTo(-bodyW * 0.30, top + bodyH * 0.96)
+      ..lineTo(bodyW * 0.30, top + bodyH * 0.96)
+      ..lineTo(bodyW * 0.16, top + bodyH * 1.08)
+      ..lineTo(-bodyW * 0.16, top + bodyH * 1.08)
+      ..close();
+    canvas.drawPath(bottomCap, Paint()..shader = brassShader);
+    final tasselTop = top + bodyH * 1.08;
+    canvas.drawLine(
+      Offset(0, tasselTop),
+      Offset(0, tasselTop + bodyH * 0.1),
+      Paint()
+        ..color = const Color(0xFFD9A848)
+        ..strokeWidth = 1.8,
+    );
+    canvas.drawCircle(
+      Offset(0, tasselTop + bodyH * 0.13),
+      bodyW * 0.07,
+      Paint()..color = const Color(0xFFD9A848),
+    );
+    for (final dx in [-0.08, 0.0, 0.08]) {
+      canvas.drawLine(
+        Offset(bodyW * dx, tasselTop + bodyH * 0.17),
+        Offset(bodyW * dx * 1.15, tasselTop + bodyH * 0.29),
+        Paint()
+          ..color = const Color(0xFFD9A848).withAlpha(210)
+          ..strokeWidth = 1.2,
+      );
+    }
 
     canvas.restore();
   }
