@@ -147,7 +147,8 @@ fooddeliveryApp/
 8. `supabase/upgrade_v10_pro_ramadan.sql` — إعدادات موسم رمضان والطلب المسبق ونظام الدعوات الأساسي.
 9. `supabase/upgrade_v11.sql` — عمولة **`15%`** على الوجبات فقط، تنبيه **`20 د.م`**، أقل توصيل **`15 د.م`** (100% للسائق)، `meals.is_ramadan_meal`، سجل الاقتطاعات الشفاف، ومراجعة الدعوات ضد التلاعب (`awaiting_review`, `fraud_flags`, `admin_approve_referral`, `admin_reject_referral`).
 10. `supabase/upgrade_v12.sql` — خزنة `order_delivery_otps`، حماية brute-force (`5` محاولات)، `trg_guard_order_tampering`، وحصر الدعوات على المطاعم فقط.
-11. **`supabase/seed_realistic_simulation.sql`** — مسح شامل للبيانات التجريبية وإنشاء **محاكاة واقعية كاملة** (تُبقي حساب الإدارة `dev@anahamza.com`، التصنيفات، و`platform_settings`):
+11. **`supabase/rebuild_production.sql`** — ملف واحد لإعادة بناء قاعدة البيانات من الصفر للإنتاج (يمسح كل البيانات، ثم يطبق `schema.sql` و`upgrade_v2`..`upgrade_v13` والتصنيفات، وينشئ ملف الأدمن). ركن رمضان يبقى غير مفعّل حتى يفعّله الأدمن.
+12. **`supabase/seed_realistic_simulation.sql`** — مسح شامل للبيانات التجريبية وإنشاء **محاكاة واقعية كاملة** (تُبقي حساب الإدارة `dev@anahamza.com`، التصنيفات، و`platform_settings`):
     - **8 مطاعم مغربية متنوعة** (منها مطعمان برصيد منخفض `≤ 20 د.م` ومطعم في أسبوعه المجاني).
     - **21 وجبة مغربية وعالمية** (منها وجبات رمضان وخصومات).
     - **4 زبناء + 2 عمال توصيل**.
