@@ -17,6 +17,7 @@ export 'src/models/app_notification.dart';
 export 'src/models/platform_settings.dart';
 export 'src/models/wallet_models.dart';
 export 'src/models/referral_model.dart';
+export 'src/models/driver_finance.dart';
 
 export 'src/services/backend_service.dart';
 export 'src/services/demo_service.dart';

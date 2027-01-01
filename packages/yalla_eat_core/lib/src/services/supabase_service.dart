@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/app_config.dart';
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
+import '../models/driver_finance.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -449,6 +450,30 @@ class SupabaseBackendService implements BackendService {
     );
     if (isBanned || (!inTrial && balance < requiredComm)) {
       throw StateError(AppConfig.unavailableRestaurantMessage);
+    }
+
+    // Reject sold-out meals with a clear reason before creating the order.
+    final mealIds = items.map((i) => i.meal.id).toSet().toList();
+    if (mealIds.isNotEmpty) {
+      final mealRows = await _client
+          .from('meals')
+          .select('id, name, is_available')
+          .inFilter('id', mealIds);
+      final mealById = {
+        for (final r in mealRows) r['id'] as String: r,
+      };
+      for (final i in items) {
+        final row = mealById[i.meal.id];
+        if (row == null || row['is_available'] == false) {
+          final name = (row?['name'] as String?) ?? i.meal.name;
+          throw StateError(
+            AppStrings.tr(
+              'عذراً، وجبة "{0}" نفدت ولم تعد متوفرة. احذفها من السلة وحاول مرة أخرى.',
+              [name],
+            ),
+          );
+        }
+      }
     }
 
     final total = (subtotal + effectiveFee).clamp(0.0, 999999.0);
@@ -1010,6 +1035,49 @@ class SupabaseBackendService implements BackendService {
     return rows
         .map<WalletTransaction>((e) => WalletTransaction.fromJson(e))
         .toList();
+  }
+
+  @override
+  Future<OrderModel> regenerateDeliveryOtp(String orderId) async {
+    final res = await _client.rpc(
+      'regenerate_delivery_otp',
+      params: {'p_order_id': orderId},
+    );
+    final code = (res ?? '').toString().trim();
+    final order = await getOrderById(orderId);
+    if (order == null) {
+      throw StateError(AppStrings.tr('الطلب غير موجود'));
+    }
+    return order.copyWith(deliveryOtp: code);
+  }
+
+  @override
+  Future<DriverFinance> getDriverFinance() async {
+    final res = await _client.rpc('get_my_driver_finance');
+    if (res is Map) {
+      return DriverFinance.fromJson(Map<String, dynamic>.from(res));
+    }
+    return const DriverFinance();
+  }
+
+  @override
+  Future<DriverPayout> requestDriverPayout() async {
+    final res = await _client.rpc('request_driver_payout');
+    final raw = res is List && res.isNotEmpty ? res.first : res;
+    final row = Map<String, dynamic>.from(raw as Map);
+    return DriverPayout.fromJson(row);
+  }
+
+  @override
+  Future<List<DriverPayout>> getDriverPayouts() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+    final rows = await _client
+        .from('driver_payouts')
+        .select()
+        .eq('driver_id', userId)
+        .order('requested_at', ascending: false);
+    return rows.map((r) => DriverPayout.fromJson(r)).toList();
   }
 
   @override

@@ -88,6 +88,9 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     final menu = state.meals
         .where((m) => m.restaurantId == r.id && m.isAvailable)
         .toList();
+    final soldOut = state.meals
+        .where((m) => m.restaurantId == r.id && !m.isAvailable)
+        .toList();
 
     return Scaffold(
       body: CustomScrollView(
@@ -428,6 +431,88 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                     ),
                   );
                 },
+              ),
+            ),
+          if (soldOut.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.block_rounded,
+                            color: AppTheme.accent, size: 18),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            AppStrings.tr('وجبات نفدت حالياً'),
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppStrings.tr(
+                        'هذه الوجبات غير متوفرة الآن. ستظهر تلقائياً عند توفرها من جديد.',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...soldOut.map(
+                      (m) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.mutedSurface(context),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  m.name,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textSecondary(context),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.softAccent(context),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  AppStrings.tr('نفدت الكمية'),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.accent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           if (_reviews.isNotEmpty)

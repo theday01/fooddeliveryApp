@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:yalla_eat_core/yalla_eat_core.dart';
 
+import 'services/local_notifications_service.dart';
+
 class AppState extends ChangeNotifier {
   AppState(this._backend) {
     _wasOnline = ServiceLocator.connectivity.isOnline;
@@ -56,6 +58,11 @@ class AppState extends ChangeNotifier {
   PlatformSettings platformSettings = const PlatformSettings();
   List<ReferralRecord> referrals = [];
 
+  // Driver finance, payouts and rating reviews
+  DriverFinance? driverFinance;
+  List<DriverPayout> driverPayouts = [];
+  List<ReviewModel> driverReviews = [];
+
   // Optional Ramadan pre-order slot selected by customer
   String? selectedRamadanSlot;
 
@@ -79,6 +86,9 @@ class AppState extends ChangeNotifier {
   StreamSubscription<List<Restaurant>>? _restSub;
   StreamSubscription<List<OrderModel>>? _ordersSub;
   StreamSubscription<List<AppNotification>>? _notifSub;
+  final Set<String> _knownNotificationIds = {};
+  final Set<String> _knownAvailableOrderIds = {};
+  bool _availableOrdersInitialized = false;
 
   LatLng get activeUserLocation {
     if (user != null && user!.hasSavedLocation) {
@@ -111,20 +121,23 @@ class AppState extends ChangeNotifier {
       }
     }
     list.sort((a, b) {
-      final aRank = a.order.status == OrderStatus.readyForPickup
-          ? 0
-          : (a.order.status == OrderStatus.preparing ||
-                  a.order.status == OrderStatus.confirmed
-              ? 1
-              : 2);
-      final bRank = b.order.status == OrderStatus.readyForPickup
-          ? 0
-          : (b.order.status == OrderStatus.preparing ||
-                  b.order.status == OrderStatus.confirmed
-              ? 1
-              : 2);
-      if (aRank != bRank) return aRank.compareTo(bRank);
-      return a.toRestaurantKm.compareTo(b.toRestaurantKm);
+      int rank(OrderModel o) {
+        if (o.status == OrderStatus.readyForPickup) return 0;
+        if (o.status == OrderStatus.confirmed ||
+            o.status == OrderStatus.preparing) {
+          return 1;
+        }
+        return 2;
+      }
+
+      final byRank = rank(a.order).compareTo(rank(b.order));
+      if (byRank != 0) return byRank;
+      // Then closest total trip (to restaurant + to customer), highest fee wins ties.
+      final aTotal = a.toRestaurantKm + a.toCustomerKm;
+      final bTotal = b.toRestaurantKm + b.toCustomerKm;
+      final byDist = aTotal.compareTo(bTotal);
+      if (byDist != 0) return byDist;
+      return b.order.deliveryFee.compareTo(a.order.deliveryFee);
     });
     return list;
   }
@@ -156,6 +169,21 @@ class AppState extends ChangeNotifier {
 
   int get cartItemCount =>
       cartItems.fold<int>(0, (sum, item) => sum + item.quantity);
+
+  /// Cart items whose meal became sold out (is_available = false).
+  List<CartItem> get unavailableCartItems {
+    final byId = {for (final m in meals) m.id: m};
+    return cartItems.where((i) {
+      final live = byId[i.meal.id];
+      return live != null && !live.isAvailable;
+    }).toList();
+  }
+
+  void removeCartItem(String mealId) {
+    cartItems.removeWhere((i) => i.meal.id == mealId);
+    if (cartItems.isEmpty) cartRestaurant = null;
+    notifyListeners();
+  }
 
   double get cartSubtotal =>
       cartItems.fold<double>(0, (sum, item) => sum + item.lineTotal);
@@ -262,6 +290,7 @@ class AppState extends ChangeNotifier {
       availableOrders = results[1] as List<OrderModel>;
       driverOrders = results[2] as List<OrderModel>;
       notifications = results[3] as List<AppNotification>;
+      _knownNotificationIds.addAll(notifications.map((n) => n.id));
       try {
         final favs = await _backend.getFavorites(user!.id);
         favoriteRestaurantIds = favs.restaurantIds;
@@ -275,6 +304,8 @@ class AppState extends ChangeNotifier {
       try {
         referrals = await _backend.getMyReferrals(user!.id);
       } catch (_) {}
+      await _loadDriverFinance();
+      _notifyNewAvailableOrders();
       await _saveCustomerCache();
       await OfflineCacheService.saveProfile(user!);
     } catch (_) {
@@ -309,6 +340,88 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _loadDriverFinance() async {
+    try {
+      driverFinance = await _backend.getDriverFinance();
+    } catch (_) {}
+    try {
+      driverPayouts = await _backend.getDriverPayouts();
+    } catch (_) {}
+    if (user != null) {
+      try {
+        driverReviews = await _backend.getReviews(
+          targetType: 'driver',
+          targetId: user!.id,
+        );
+      } catch (_) {}
+    }
+  }
+
+  /// Strong local alert when a new nearby order becomes available for an
+  /// online driver. Initial list load never triggers alerts.
+  void _notifyNewAvailableOrders() {
+    final currentIds = availableOrders.map((o) => o.id).toSet();
+    if (!_availableOrdersInitialized) {
+      _knownAvailableOrderIds
+        ..clear()
+        ..addAll(currentIds);
+      _availableOrdersInitialized = true;
+      return;
+    }
+    final isDriverReady =
+        user != null && activeMode == UserRole.driver && user!.isDriverOnline;
+    final fresh = availableOrders.where((o) =>
+        !_knownAvailableOrderIds.contains(o.id) &&
+        o.status != OrderStatus.pending);
+    _knownAvailableOrderIds
+      ..clear()
+      ..addAll(currentIds);
+    if (!isDriverReady) return;
+    final drv = activeDriverLocation;
+    for (final o in fresh) {
+      final restPt = LatLng(
+        o.restaurantLat ?? AppConfig.defaultLat,
+        o.restaurantLng ?? AppConfig.defaultLng,
+      );
+      final custPt = LatLng(o.deliveryLat, o.deliveryLng);
+      final toRest = LocationService.distanceKm(drv, restPt);
+      final toCust = LocationService.distanceKm(drv, custPt);
+      if (toRest > driverRadiusKm || toCust > driverRadiusKm) continue;
+      unawaited(
+        LocalNotificationsService.instance.showNewOrderAlert(
+          title: AppStrings.tr('طلب توصيل جديد قريب منك!'),
+          body: AppStrings.tr(
+            '{0} • +{1} • المطعم {2} منك',
+            [
+              o.restaurantName ?? AppStrings.tr('مطعم'),
+              AppConfig.formatPrice(o.deliveryFee),
+              LocationService.formatDistance(toRest),
+            ],
+          ),
+        ),
+      );
+      break;
+    }
+  }
+
+  Future<void> refreshDriverFinance() async {
+    await _loadDriverFinance();
+    notifyListeners();
+  }
+
+  Future<DriverPayout> requestDriverPayout() async {
+    final payout = await _backend.requestDriverPayout();
+    await _loadDriverFinance();
+    notifyListeners();
+    return payout;
+  }
+
+  Future<OrderModel> regenerateDeliveryOtp(String orderId) async {
+    final updated = await _backend.regenerateDeliveryOtp(orderId);
+    await refreshUserData();
+    return updated;
+  }
+
   void _bindStreams() {
     _mealsSub?.cancel();
     _restSub?.cancel();
@@ -329,6 +442,19 @@ class AppState extends ChangeNotifier {
     if (user != null) {
       _notifSub =
           _backend.watchNotifications(user!.id).listen((data) {
+        final fresh = data.where((n) =>
+            !n.isRead && !_knownNotificationIds.contains(n.id));
+        for (final n in fresh) {
+          unawaited(
+            LocalNotificationsService.instance.showOrderUpdate(
+              title: AppStrings.trText(n.title),
+              body: AppStrings.trText(n.body),
+            ),
+          );
+        }
+        _knownNotificationIds
+          ..clear()
+          ..addAll(data.map((n) => n.id));
         notifications = data;
         notifyListeners();
       }, onError: (_) {});
@@ -460,6 +586,12 @@ class AppState extends ChangeNotifier {
     favoriteMealIds = {};
     referrals = [];
     selectedRamadanSlot = null;
+    driverFinance = null;
+    driverPayouts = [];
+    driverReviews = [];
+    _knownNotificationIds.clear();
+    _knownAvailableOrderIds.clear();
+    _availableOrdersInitialized = false;
     notifyListeners();
   }
 

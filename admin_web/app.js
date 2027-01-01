@@ -7,6 +7,7 @@
     restaurants: 'المطاعم والأرصدة',
     transactions: 'سجل الحركات المالية',
     referrals: 'مراجعة الدعوات',
+    payouts: 'تسليم أرباح السائقين',
     cancellations: 'سجل الإلغاءات',
     reports: 'بلاغات المستخدمين',
     settings: 'إعدادات المنصة والبنك',
@@ -22,6 +23,9 @@
     cancellations: [],
     reports: [],
     referrals: [],
+    payouts: [],
+    profiles: [],
+    payoutFilter: 'all',
     settings: null,
     activeTab: 'requests',
     reqFilter: 'pending',
@@ -138,7 +142,7 @@
   async function loadAllData() {
     if (!state.sb) return;
     try {
-      const [restRes, reqRes, txRes, commRes, cancelRes, repRes, refRes, setRes] = await Promise.all([
+      const [restRes, reqRes, txRes, commRes, cancelRes, repRes, refRes, setRes, payoutRes, profRes] = await Promise.all([
         state.sb.from('restaurants').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_topup_requests').select('*').order('created_at', { ascending: false }),
         state.sb.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(300),
@@ -147,6 +151,8 @@
         state.sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('referrals').select('*').order('created_at', { ascending: false }).limit(200),
         state.sb.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
+        state.sb.from('driver_payouts').select('*').order('requested_at', { ascending: false }).limit(200),
+        state.sb.from('profiles').select('id, full_name, phone'),
       ]);
 
       if (restRes.error) throw restRes.error;
@@ -161,6 +167,8 @@
       state.cancellations = cancelRes.data || [];
       state.reports = repRes.data || [];
       state.referrals = refRes.data || [];
+      state.payouts = payoutRes.data || [];
+      state.profiles = profRes.data || [];
       state.settings = setRes.data || {
         commission_percent: 15,
         min_active_balance: 20,
@@ -194,6 +202,7 @@
     renderReports();
     renderReferrals();
     renderTransactions();
+    renderPayouts();
     fillSettingsForm();
   }
 
@@ -236,6 +245,7 @@
     toggleBadge('tab-cancels-badge', state.cancellations.length);
     toggleBadge('tab-reports-badge', state.reports.filter((r) => r.status === 'open').length);
     toggleBadge('tab-referrals-badge', state.referrals.filter((r) => r.status === 'awaiting_review').length);
+    toggleBadge('tab-payouts-badge', state.payouts.filter((p) => p.status === 'pending').length);
   }
 
   function toggleBadge(id, count) {
@@ -554,6 +564,97 @@
           await loadAllData();
         } catch (e) {
           toast(e.message || 'فشل تحديث البلاغ', 'error');
+        }
+      });
+    });
+  }
+
+  function renderPayouts() {
+    const container = $('payouts-list');
+    if (!container) return;
+    const list = state.payouts.filter((p) => state.payoutFilter === 'all' || p.status === state.payoutFilter);
+    if (list.length === 0) {
+      container.innerHTML = `<div class="empty-box">لا توجد طلبات تسليم أرباح مطابقة حالياً.</div>`;
+      return;
+    }
+    const profileName = (id) => {
+      const p = state.profiles.find((x) => x.id === id);
+      return p ? p.full_name : 'سائق';
+    };
+    const profilePhone = (id) => {
+      const p = state.profiles.find((x) => x.id === id);
+      return p ? p.phone : '';
+    };
+    const labels = { pending: 'قيد المراجعة', paid: 'تم التسليم', rejected: 'مرفوض' };
+    const pill = { pending: 'pending', paid: 'approved', rejected: 'rejected' };
+    container.innerHTML = list.map((p) => `
+      <article class="req-card">
+        <div class="req-head">
+          <div class="req-title-group">
+            <span class="req-title">${esc(profileName(p.driver_id))}</span>
+            <span class="status-pill status-${pill[p.status] || 'pending'}">${labels[p.status] || p.status}</span>
+          </div>
+          <span class="req-amount">${money(p.amount)}</span>
+        </div>
+        <div class="req-meta">
+          <span><strong>هاتف السائق:</strong> <span class="num" dir="ltr">${esc(profilePhone(p.driver_id) || '—')}</span></span>
+          <span><strong>تاريخ الطلب:</strong> ${formatDate(p.requested_at)}</span>
+          ${p.processed_at ? `<span><strong>تاريخ المعالجة:</strong> ${formatDate(p.processed_at)}</span>` : ''}
+          ${p.note ? `<span><strong>ملاحظة:</strong> ${esc(p.note)}</span>` : ''}
+          ${p.admin_note ? `<span><strong>ملاحظة الإدارة:</strong> ${esc(p.admin_note)}</span>` : ''}
+        </div>
+        ${p.status === 'pending' ? `
+          <div class="req-actions">
+            <button class="btn btn-success btn-sm" data-payout-paid="${esc(p.id)}">تأكيد تسليم المبلغ</button>
+            <button class="btn btn-danger-outline btn-sm" data-payout-reject="${esc(p.id)}">رفض الطلب</button>
+          </div>
+        ` : ''}
+      </article>
+    `).join('');
+
+    container.querySelectorAll('[data-payout-paid]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const p = state.payouts.find((x) => x.id === btn.dataset.payoutPaid);
+        if (!p) return;
+        if (!confirm(`تأكيد تسليم ${money(p.amount)} إلى ${profileName(p.driver_id)}؟`)) return;
+        btn.disabled = true;
+        try {
+          const { error } = await state.sb.rpc('admin_process_driver_payout', {
+            p_payout_id: p.id,
+            p_status: 'paid',
+            p_admin_note: '',
+          });
+          if (error) throw error;
+          toast('تم تأكيد تسليم أرباح السائق', 'success');
+          await loadAllData();
+        } catch (err) {
+          toast(err.message || 'فشل معالجة الطلب', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-payout-reject]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const p = state.payouts.find((x) => x.id === btn.dataset.payoutReject);
+        if (!p) return;
+        const reason = prompt('سبب رفض طلب تسليم الأرباح:');
+        if (reason === null) return;
+        btn.disabled = true;
+        try {
+          const { error } = await state.sb.rpc('admin_process_driver_payout', {
+            p_payout_id: p.id,
+            p_status: 'rejected',
+            p_admin_note: reason.trim(),
+          });
+          if (error) throw error;
+          toast('تم رفض طلب تسليم الأرباح', 'success');
+          await loadAllData();
+        } catch (err) {
+          toast(err.message || 'فشل معالجة الطلب', 'error');
+        } finally {
+          btn.disabled = false;
         }
       });
     });
@@ -878,6 +979,7 @@
     bindFilterGroup('#cancel-filters', 'cancelFilter', renderCancellations);
     $('cancel-search').addEventListener('input', renderCancellations);
     bindFilterGroup('#report-filters', 'reportFilter', renderReports);
+    bindFilterGroup('#payout-filters', 'payoutFilter', renderPayouts);
     $('report-search').addEventListener('input', renderReports);
     bindFilterGroup('#ref-filters', 'refFilter', renderReferrals);
     if ($('ref-search')) $('ref-search').addEventListener('input', renderReferrals);

@@ -24,6 +24,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   StreamSubscription<List<OrderModel>>? _ordersSub;
   Timer? _demoSimTimer;
   bool _confirming = false;
+  bool _regeneratingOtp = false;
 
   @override
   void initState() {
@@ -102,6 +103,48 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     _ordersSub?.cancel();
     _demoSimTimer?.cancel();
     super.dispose();
+  }
+
+  String _cancelledTitle(OrderModel order) {
+    switch (order.cancelledByRole) {
+      case 'restaurant':
+        return AppStrings.tr('رفض المطعم الطلب');
+      case 'driver':
+        return AppStrings.tr('ألغى عامل التوصيل الطلب');
+      case 'customer':
+        return AppStrings.tr('تم إلغاء الطلب من طرفك');
+      default:
+        return AppStrings.tr('تم إلغاء الطلب');
+    }
+  }
+
+  Future<void> _regenerateOtp() async {
+    final order = _order;
+    if (order == null || _regeneratingOtp) return;
+    if (!context.read<ConnectivityService>().ensureOnline(context)) return;
+    setState(() => _regeneratingOtp = true);
+    try {
+      final updated =
+          await context.read<AppState>().regenerateDeliveryOtp(order.id);
+      if (!mounted) return;
+      setState(() => _order = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              'تم توليد رمز تسليم جديد. الرمز الجديد جاهز في بطاقة رمز التسليم.',
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ErrorTranslator.toArabic(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _regeneratingOtp = false);
+    }
   }
 
   Future<void> _confirmReceived() async {
@@ -297,6 +340,60 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                     },
                   ),
                   const SizedBox(height: 14),
+                  // Clear cancellation explanation (restaurant rejected / cancelled)
+                  if (order.status == OrderStatus.cancelled) ...[
+                    Card(
+                      color: AppTheme.softAccent(context),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.cancel_rounded,
+                                    color: AppTheme.accent, size: 22),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _cancelledTitle(order),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 15,
+                                      color: AppTheme.accent,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (order.cancellationReason.trim().isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                AppStrings.tr('السبب: {0}', [
+                                  AppStrings.trText(order.cancellationReason.trim()),
+                                ]),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Text(
+                              AppStrings.tr(
+                                'لن تدفع أي مبلغ لأن الدفع يتم عند الاستلام. يمكنك الطلب من مطعم آخر أو إعادة المحاولة.',
+                              ),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.textSecondary(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   // Status & ETA
                   Card(
                     child: Padding(
@@ -348,6 +445,38 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                           ),
                           const SizedBox(height: 14),
                           OrderStatusStepper(status: order.status),
+                          if (order.status == OrderStatus.pending) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.softAmber(context),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppTheme.amber.withAlpha(110),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.hourglass_top_rounded,
+                                      color: AppTheme.amber, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      AppStrings.tr(
+                                        'طلبك وصل للمطعم وينتظر الموافقة. عادة يتم الرد خلال دقائق. إذا تأخر الرد يمكنك إلغاء الطلب من الأسفل.',
+                                      ),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                        color: AppTheme.amber,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           if (order.status == OrderStatus.delivered &&
                               order.confirmedByRole != null) ...[
                             const SizedBox(height: 12),
@@ -446,56 +575,102 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primary.withAlpha(28),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Icon(
-                                Icons.pin_rounded,
-                                color: AppTheme.primary,
-                                size: 26,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppStrings.tr('رمز تأكيد التسليم (OTP)'),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13.5,
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withAlpha(28),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: const Icon(
+                                    Icons.pin_rounded,
+                                    color: AppTheme.primary,
+                                    size: 26,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppStrings.tr('رمز تأكيد التسليم (OTP)'),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        AppStrings.tr('أعطِ هذا الرمز للسائق فقط بعد استلام طلبك كاملاً.'),
+                                        style: TextStyle(fontSize: 11.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    order.deliveryOtp,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 20,
+                                      letterSpacing: 4,
                                     ),
                                   ),
-                                  Text(
-                                    AppStrings.tr('أعطِ هذا الرمز للسائق فقط بعد استلام طلبك كاملاً.'),
-                                    style: TextStyle(fontSize: 11.5),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.primary,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                order.deliveryOtp,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 20,
-                                  letterSpacing: 4,
                                 ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _regeneratingOtp
+                                        ? null
+                                        : _regenerateOtp,
+                                    icon: _regeneratingOtp
+                                        ? const SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2),
+                                          )
+                                        : const Icon(
+                                            Icons.refresh_rounded,
+                                            size: 16,
+                                          ),
+                                    label: Text(
+                                      AppStrings.tr('نسيت الرمز أو هاتفك مغلق؟ ولّد رمزاً جديداً'),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              AppStrings.tr(
+                                'يمكنك أيضاً تأكيد الاستلام من هاتفك بالزر الأخضر بالأسفل دون الحاجة إلى الرمز.',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary(context),
                               ),
                             ),
                           ],

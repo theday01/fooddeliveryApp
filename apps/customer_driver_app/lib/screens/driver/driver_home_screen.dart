@@ -5,6 +5,7 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 import '../../app_state.dart';
 import '../customer/notifications_screen.dart';
 import '../location_onboarding_screen.dart';
+import 'driver_earnings_screen.dart';
 import 'driver_shell.dart';
 
 class DriverHomeScreen extends StatefulWidget {
@@ -56,6 +57,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
             onPressed: () => DriverShell.showUsageGuide(context),
             icon: const Icon(Icons.help_outline_rounded),
             tooltip: AppStrings.tr('إرشادات التوصيل'),
+          ),
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const DriverEarningsScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.account_balance_wallet_rounded),
+            tooltip: AppStrings.tr('أرباحي وتقييمي'),
           ),
           IconButton(
             onPressed: () {
@@ -127,6 +139,78 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
               ),
             ),
             const SizedBox(height: 12),
+
+            // Earnings, rating and loyalty summary
+            if (state.driverFinance != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DriverEarningsScreen(),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softSuccess(context),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              color: AppTheme.success,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.tr('الرصيد المتاح: {0}', [
+                                    AppConfig.formatPrice(
+                                        state.driverFinance!.available),
+                                  ]),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  AppStrings.tr(
+                                      'المستوى: {0} • {1} توصيلة مكتملة', [
+                                    state.driverFinance!.tierLabel,
+                                    '${state.driverFinance!.completedDeliveries}',
+                                  ]),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          RatingPill(
+                            rating: state.driverFinance!.ratingAvg,
+                            count: state.driverFinance!.ratingCount,
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.arrow_forward_ios_rounded, size: 13),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // Driver Geographic Zone / Radius Selector + Visual Circle Map
             Card(
@@ -317,11 +401,17 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                     AppStrings.tr('تأكد أن موقعك الجغرافي مضبوط على مدينتك الحالية. اسحب للتحديث أو وسّع النطاق.'),
               )
             else
-              ...nearby.map(
-                (entry) {
+              ...nearby.asMap().entries.map(
+                (mapEntry) {
+                  final idx = mapEntry.key;
+                  final entry = mapEntry.value;
                   final order = entry.order;
                   final isReady = order.status == OrderStatus.readyForPickup;
                   final isPending = order.status == OrderStatus.pending;
+                  final totalTripKm =
+                      entry.toRestaurantKm + entry.toCustomerKm;
+                  final etaMin =
+                      ((totalTripKm / 22.0) * 60).round().clamp(3, 180);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Card(
@@ -341,6 +431,25 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                     ),
                                   ),
                                 ),
+                                if (idx == 0) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 3),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.softPrimary(context),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      AppStrings.tr('الأقرب إليك'),
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 4),
@@ -428,6 +537,26 @@ class _DriverHomeScreenState extends State<DriverHomeScreen> {
                                   style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.route_rounded,
+                                    size: 15, color: AppTheme.info),
+                                const SizedBox(width: 4),
+                                Text(
+                                  AppStrings.tr(
+                                    'المسار الكلي: {0} • ~{1} دقيقة', [
+                                    LocationService.formatDistance(totalTripKm),
+                                    etaMin,
+                                  ]),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.info,
+                                  ),
                                 ),
                               ],
                             ),

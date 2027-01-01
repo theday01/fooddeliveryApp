@@ -71,6 +71,22 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
       }
     }
 
+    final unavailable = state.unavailableCartItems;
+    if (unavailable.isNotEmpty) {
+      final names = unavailable.map((i) => i.meal.name).join('، ');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.tr(
+              'عذراً، هذه الوجبات نفدت: {0}. احذفها من السلة ثم أعد المحاولة.',
+              [names],
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     if (_addressCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppStrings.tr('يرجى تحديد عنوان التوصيل'))),
@@ -419,6 +435,68 @@ class _CartCheckoutScreenState extends State<CartCheckoutScreen> {
                               ],
                             ),
                           ),
+                        if (state.unavailableCartItems.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.softAccent(context),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppTheme.accent.withAlpha(90),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.block_rounded,
+                                        color: AppTheme.accent, size: 20),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        AppStrings.tr(
+                                          'بعض الوجبات نفدت من المطعم. احذفها من السلة لإتمام الطلب:',
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTheme.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                ...state.unavailableCartItems.map(
+                                  (item) => Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '• ${item.meal.name}',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => state
+                                            .removeCartItem(item.meal.id),
+                                        child: Text(
+                                          AppStrings.tr('حذف من السلة'),
+                                          style: const TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         ElevatedButton.icon(
                           onPressed: _placing ? null : _submitOrder,
                           icon: _placing

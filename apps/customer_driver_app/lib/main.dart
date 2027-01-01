@@ -5,10 +5,12 @@ import 'package:yalla_eat_core/yalla_eat_core.dart';
 
 import 'app_state.dart';
 import 'screens/splash_screen.dart';
+import 'services/local_notifications_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ServiceLocator.initialize();
+  await LocalNotificationsService.instance.init();
   runApp(
     MultiProvider(
       providers: [

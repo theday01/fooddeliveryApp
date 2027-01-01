@@ -35,6 +35,7 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
   static const List<String> _probeUrls = [
     'https://clients3.google.com/generate_204',
     'https://www.gstatic.com/generate_204',
+    'https://connectivitycheck.gstatic.com/generate_204',
     'https://1.1.1.1/cdn-cgi/trace',
   ];
 
@@ -66,7 +67,7 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
             Uri.parse(url),
             headers: const {'Cache-Control': 'no-store'},
           )
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(seconds: 6));
       if (url.endsWith('/generate_204')) {
         // A captive portal answers 200 with an HTML page instead of 204.
         return resp.statusCode == 204;
@@ -111,10 +112,22 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     _checking = true;
     notifyListeners();
     try {
+      bool hasTransport = true;
+      try {
+        final results = await _connectivity.checkConnectivity();
+        hasTransport =
+            results.any((r) => r != ConnectivityResult.none);
+      } catch (_) {
+        hasTransport = true;
+      }
+
       var reachable = await _probeInternet();
-      if (!reachable && !_disposed) {
-        // One short retry: unstable mobile data can drop a single request.
-        await Future<void>.delayed(const Duration(milliseconds: 600));
+      // Weak / unstable mobile data drops single requests. Retry before
+      // marking the user offline when a network transport still exists.
+      final maxRetries = hasTransport ? 2 : 0;
+      for (var attempt = 0; attempt < maxRetries && !reachable; attempt++) {
+        if (_disposed) return;
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
         if (_disposed) return;
         reachable = await _probeInternet();
       }
@@ -138,8 +151,8 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     _timer?.cancel();
     if (_disposed) return;
     final delay = isOnline
-        ? const Duration(seconds: 20)
-        : const Duration(seconds: 4);
+        ? const Duration(seconds: 25)
+        : const Duration(seconds: 5);
     _timer = Timer(delay, () => unawaited(recheckNow()));
   }
 

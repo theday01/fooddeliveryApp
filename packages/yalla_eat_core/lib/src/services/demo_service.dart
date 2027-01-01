@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../config/app_config.dart';
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
+import '../models/driver_finance.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -39,6 +40,7 @@ class DemoBackendService implements BackendService {
   final Map<String, Set<String>> _favMealsByUser = {};
   final List<WalletTopUpRequest> _topUpRequests = [];
   final List<WalletTransaction> _walletTransactions = [];
+  final List<DriverPayout> _driverPayouts = [];
 
   final _mealsCtrl = StreamController<List<Meal>>.broadcast();
   final _restaurantsCtrl = StreamController<List<Restaurant>>.broadcast();
@@ -798,6 +800,17 @@ class DemoBackendService implements BackendService {
         AppStrings.tr('عذراً، هذا المطعم مغلق حالياً ولا يستقبل الطلبات.'),
       );
     }
+    for (final i in items) {
+      final idx = _meals.indexWhere((m) => m.id == i.meal.id);
+      if (idx < 0 || !_meals[idx].isAvailable) {
+        throw StateError(
+          AppStrings.tr(
+            'عذراً، وجبة "{0}" نفدت ولم تعد متوفرة. احذفها من السلة وحاول مرة أخرى.',
+            [i.meal.name],
+          ),
+        );
+      }
+    }
     final subtotal = items.fold<double>(0, (sum, i) => sum + i.lineTotal);
     final effectiveFee = liveRest.deliveryFee < AppConfig.minDeliveryFee
         ? AppConfig.minDeliveryFee
@@ -1083,6 +1096,83 @@ class DemoBackendService implements BackendService {
     }
     _ordersCtrl.add(List.unmodifiable(_orders));
     return updated;
+  }
+
+  @override
+  Future<OrderModel> regenerateDeliveryOtp(String orderId) async {
+    final idx = _orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) throw StateError(AppStrings.tr('الطلب غير موجود'));
+    final cur = _orders[idx];
+    final code = (1000 + (DateTime.now().millisecondsSinceEpoch % 9000))
+        .toString()
+        .padLeft(4, '0');
+    final updated = cur.copyWith(deliveryOtp: code);
+    _orders[idx] = updated;
+    _ordersCtrl.add(List.unmodifiable(_orders));
+    return updated;
+  }
+
+  @override
+  Future<DriverFinance> getDriverFinance() async {
+    final uid = _currentUser?.id ?? _demoDriverId;
+    final completed = _orders
+        .where((o) => o.driverId == uid && o.status == OrderStatus.delivered)
+        .toList();
+    final totalEarned =
+        completed.fold<double>(0, (sum, o) => sum + o.deliveryFee);
+    final paid = _driverPayouts
+        .where((p) => p.driverId == uid && p.isPaid)
+        .fold<double>(0, (s, p) => s + p.amount);
+    final pending = _driverPayouts
+        .where((p) => p.driverId == uid && p.isPending)
+        .fold<double>(0, (s, p) => s + p.amount);
+    final available = (totalEarned - paid - pending).clamp(0.0, 999999.0);
+    final u = _currentUser;
+    return DriverFinance(
+      totalEarned: totalEarned,
+      paidOut: paid,
+      pendingPayout: pending,
+      available: available.toDouble(),
+      completedDeliveries: completed.length,
+      ratingAvg: u?.ratingAvg ?? 0,
+      ratingCount: u?.ratingCount ?? 0,
+    );
+  }
+
+  @override
+  Future<DriverPayout> requestDriverPayout() async {
+    final finance = await getDriverFinance();
+    final uid = _currentUser?.id ?? _demoDriverId;
+    if (finance.pendingPayout > 0) {
+      throw StateError(
+        AppStrings.tr('لديك طلب تسليم أرباح قيد المراجعة بالفعل.'),
+      );
+    }
+    if (finance.available < DriverFinance.defaultMinPayout) {
+      throw StateError(
+        AppStrings.tr(
+          'لا يمكن طلب تسليم الأرباح قبل بلوغ {0}. رصيدك المتاح الآن {1}.',
+          [
+            AppConfig.formatPrice(DriverFinance.defaultMinPayout),
+            AppConfig.formatPrice(finance.available),
+          ],
+        ),
+      );
+    }
+    final payout = DriverPayout(
+      id: _uuid.v4(),
+      driverId: uid,
+      amount: finance.available,
+      requestedAt: DateTime.now(),
+    );
+    _driverPayouts.insert(0, payout);
+    return payout;
+  }
+
+  @override
+  Future<List<DriverPayout>> getDriverPayouts() async {
+    final uid = _currentUser?.id ?? _demoDriverId;
+    return _driverPayouts.where((p) => p.driverId == uid).toList();
   }
 
   @override

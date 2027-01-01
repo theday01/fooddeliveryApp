@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import '../models/app_notification.dart';
 import '../models/cart_item.dart';
+import '../models/driver_finance.dart';
 import '../models/driver_location.dart';
 import '../models/meal.dart';
 import '../models/meal_category.dart';
@@ -117,6 +118,14 @@ abstract class BackendService {
     required String orderId,
     required String reason,
   });
+
+  /// Regenerates the delivery OTP when the customer lost it / phone is off.
+  Future<OrderModel> regenerateDeliveryOtp(String orderId);
+
+  /// Driver earnings, payouts (min 200 MAD) and rating summary
+  Future<DriverFinance> getDriverFinance();
+  Future<DriverPayout> requestDriverPayout();
+  Future<List<DriverPayout>> getDriverPayouts();
 
   /// Live Driver Tracking
   Future<void> updateDriverLocation({

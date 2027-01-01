@@ -65,5 +65,22 @@ text = text.replace(
     'signingConfig = signingConfigs.getByName("release")',
 )
 
+# Enable core library desugaring required by flutter_local_notifications.
+import re
+
+if "isCoreLibraryDesugaringEnabled" not in text:
+    text = re.sub(
+        r"(compileOptions\s*\{\s*\n)",
+        r"\1        isCoreLibraryDesugaringEnabled = true\n",
+        text,
+        count=1,
+    )
+if "desugar_jdk_libs" not in text:
+    text = text.rstrip() + (
+        "\n\ndependencies {\n"
+        "    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.4\")\n"
+        "}\n"
+    )
+
 path.write_text(text, encoding="utf-8")
-print("Patched release signing into", path)
+print("Patched release signing and desugaring into", path)
