@@ -55,7 +55,7 @@ class OfflinePartnerData {
 }
 
 /// Local cache that keeps YALLA EAT usable when the phone has no real
-/// Internet (for example while on a Moroccan "*6" social-media-only pass).
+/// Internet connection.
 class OfflineCacheService {
   OfflineCacheService._();
 

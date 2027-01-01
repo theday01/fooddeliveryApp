@@ -5,9 +5,8 @@ import '../services/locale_controller.dart';
 import '../services/service_locator.dart';
 
 /// Global connection banner shown at the top of every screen.
-/// It appears automatically when there is no real Internet connection
-/// (including Moroccan "*6" social-only passes) and disappears automatically
-/// as soon as the backend becomes reachable again.
+/// It appears automatically when the device has no real Internet connection
+/// and disappears automatically as soon as the Internet comes back.
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key});
 
@@ -18,20 +17,11 @@ class OfflineBanner extends StatelessWidget {
       listenable: connectivity,
       builder: (context, _) {
         if (connectivity.isOnline) return const SizedBox.shrink();
-        final limited = connectivity.isLimited;
-        final bgColor = limited
-            ? const Color(0xFFB45309)
-            : const Color(0xFFB91C1C);
-        final title = limited
-            ? AppStrings.tr('أعد الاتصال بالإنترنت — اتصال محدود')
-            : AppStrings.tr('أعد الاتصال بالإنترنت');
-        final subtitle = limited
-            ? AppStrings.tr(
-                'الاتصال الحالي محدود (مثل وضع *6) ولا يصل إلى خدمة YALLA EAT. يمكنك تصفح المحتوى المحفوظ، والطلبات تحتاج إنترنت كاملاً أو Wi-Fi.',
-              )
-            : AppStrings.tr(
-                'لا يوجد اتصال حالياً. سنعيد المحاولة تلقائياً عند عودة الإنترنت.',
-              );
+        const bgColor = Color(0xFFB91C1C);
+        final title = AppStrings.tr('أعد الاتصال بالإنترنت');
+        final subtitle = AppStrings.tr(
+          'لا يوجد اتصال حالياً. سنعيد المحاولة تلقائياً عند عودة الإنترنت.',
+        );
 
         return Material(
           color: bgColor,
@@ -42,10 +32,8 @@ class OfflineBanner extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(
-                    limited
-                        ? Icons.signal_wifi_connected_no_internet_4_rounded
-                        : Icons.wifi_off_rounded,
+                  const Icon(
+                    Icons.wifi_off_rounded,
                     color: Colors.white,
                     size: 22,
                   ),

@@ -4,15 +4,15 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import '../config/app_config.dart';
 import 'locale_controller.dart';
 
 /// Real connection state of the app:
-/// - [online]: network transport exists and the YALLA EAT backend is reachable.
-/// - [offline]: no network transport at all (airplane mode, no SIM/Wi-Fi).
-/// - [limited]: transport exists but the backend is unreachable. Common causes:
-///   Moroccan "*6" social-media-only passes, captive portals, or blocked data.
-enum AppConnectionStatus { online, offline, limited }
+/// - [online]: the device can reach the public Internet (full Internet access).
+/// - [offline]: the device cannot reach the public Internet.
+///
+/// The state is based only on real Internet reachability, never on the
+/// transport type reported by the OS.
+enum AppConnectionStatus { online, offline }
 
 class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
   ConnectivityService() {
@@ -27,23 +27,27 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   AppConnectionStatus _status = AppConnectionStatus.online;
   bool _checking = false;
+  bool _recheckQueued = false;
   bool _disposed = false;
+
+  /// Public endpoints used to prove real Internet access. A captive portal or
+  /// a restricted data plan answers with a web page, which these checks reject.
+  static const List<String> _probeUrls = [
+    'https://clients3.google.com/generate_204',
+    'https://www.gstatic.com/generate_204',
+    'https://1.1.1.1/cdn-cgi/trace',
+  ];
 
   AppConnectionStatus get status => _status;
   bool get isOnline => _status == AppConnectionStatus.online;
   bool get isOffline => _status == AppConnectionStatus.offline;
-  bool get isLimited => _status == AppConnectionStatus.limited;
   bool get isChecking => _checking;
 
   Future<void> _init() async {
-    _sub = _connectivity.onConnectivityChanged.listen((results) {
-      final hasTransport =
-          results.any((r) => r != ConnectivityResult.none);
-      if (!hasTransport) {
-        _setStatus(AppConnectionStatus.offline);
-      } else {
-        unawaited(recheckNow());
-      }
+    _sub = _connectivity.onConnectivityChanged.listen((_) {
+      // Any change of transport (Wi-Fi, mobile data, VPN...) only triggers a
+      // fresh real check; the probe decides the state.
+      unawaited(recheckNow());
     });
     await recheckNow();
   }
@@ -55,59 +59,77 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<bool> _probeBackend() async {
+  Future<bool> _probeEndpoint(String url) async {
     try {
-      if (AppConfig.isSupabaseConfigured) {
-        final base =
-            AppConfig.supabaseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-        final resp = await http.get(
-          Uri.parse('$base/auth/v1/health'),
-          headers: {'apikey': AppConfig.supabaseAnonKey},
-        ).timeout(const Duration(seconds: 4));
-        if (resp.statusCode >= 200 && resp.statusCode < 400) {
-          final body = resp.body.trim();
-          // Reject captive-portal / operator HTML pages that return 200.
-          if (body.startsWith('{') || body.startsWith('[')) return true;
-        }
-        return false;
-      }
       final resp = await http
-          .get(Uri.parse('https://clients3.google.com/generate_204'))
-          .timeout(const Duration(seconds: 4));
-      return resp.statusCode == 204;
+          .get(
+            Uri.parse(url),
+            headers: const {'Cache-Control': 'no-store'},
+          )
+          .timeout(const Duration(seconds: 3));
+      if (url.endsWith('/generate_204')) {
+        // A captive portal answers 200 with an HTML page instead of 204.
+        return resp.statusCode == 204;
+      }
+      if (resp.statusCode == 200) {
+        final body = resp.body;
+        return body.contains('colo=') && !body.contains('<html');
+      }
+      return false;
     } catch (_) {
       return false;
     }
   }
 
-  /// Re-checks transport and real backend reachability, then updates listeners.
+  /// Returns true as soon as any endpoint proves real Internet access.
+  Future<bool> _probeInternet() {
+    final completer = Completer<bool>();
+    var pending = _probeUrls.length;
+    for (final url in _probeUrls) {
+      unawaited(
+        _probeEndpoint(url).then((ok) {
+          if (completer.isCompleted) return;
+          if (ok) {
+            completer.complete(true);
+            return;
+          }
+          pending--;
+          if (pending == 0) completer.complete(false);
+        }),
+      );
+    }
+    return completer.future;
+  }
+
+  /// Re-checks real Internet reachability, then updates listeners.
   Future<void> recheckNow() async {
-    if (_checking || _disposed) return;
+    if (_disposed) return;
+    if (_checking) {
+      _recheckQueued = true;
+      return;
+    }
     _checking = true;
     notifyListeners();
     try {
-      bool hasTransport = true;
-      try {
-        final results = await _connectivity.checkConnectivity();
-        hasTransport = results.any((r) => r != ConnectivityResult.none);
-      } catch (_) {
-        hasTransport = true;
+      var reachable = await _probeInternet();
+      if (!reachable && !_disposed) {
+        // One short retry: unstable mobile data can drop a single request.
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        if (_disposed) return;
+        reachable = await _probeInternet();
       }
-
-      if (!hasTransport) {
-        _setStatus(AppConnectionStatus.offline);
-        return;
-      }
-
-      final reachable = await _probeBackend();
       _setStatus(
-        reachable ? AppConnectionStatus.online : AppConnectionStatus.limited,
+        reachable ? AppConnectionStatus.online : AppConnectionStatus.offline,
       );
     } finally {
       _checking = false;
       if (!_disposed) {
         notifyListeners();
         _scheduleNextCheck();
+        if (_recheckQueued) {
+          _recheckQueued = false;
+          unawaited(recheckNow());
+        }
       }
     }
   }
@@ -117,7 +139,7 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed) return;
     final delay = isOnline
         ? const Duration(seconds: 20)
-        : const Duration(seconds: 5);
+        : const Duration(seconds: 4);
     _timer = Timer(delay, () => unawaited(recheckNow()));
   }
 
@@ -127,17 +149,13 @@ class ConnectivityService extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Shows a clear blocking SnackBar if not truly online and returns false.
+  /// Shows a clear blocking SnackBar if not online and returns false.
   bool ensureOnline(BuildContext context, {String? message}) {
     if (isOnline) return true;
     final text = message ??
-        (isLimited
-            ? AppStrings.tr(
-                'أنت في وضع *6 (إنترنت التواصل الاجتماعي فقط). هذا الإجراء يحتاج إنترنت كاملاً أو Wi-Fi.',
-              )
-            : AppStrings.tr(
-                'أنت غير متصل بالإنترنت. الاتصال ضروري لإتمام الطلب أو الحصول على التحديثات.',
-              ));
+        AppStrings.tr(
+          'أنت غير متصل بالإنترنت. الاتصال ضروري لإتمام الطلب أو الحصول على التحديثات.',
+        );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         backgroundColor: const Color(0xFFB91C1C),

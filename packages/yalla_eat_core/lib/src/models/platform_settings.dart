@@ -15,7 +15,7 @@ class PlatformSettings {
     this.supportWhatsApp = AppConfig.defaultSupportWhatsApp,
     this.freeTrialDays = AppConfig.freeTrialDays,
     this.maxRestaurantCancellations = AppConfig.maxRestaurantCancellations,
-    this.ramadanModeEnabled = true,
+    this.ramadanModeEnabled = false,
     this.ramadanStartDate,
     this.ramadanEndDate,
     this.referralRewardAmount = 25.0,
@@ -90,7 +90,7 @@ class PlatformSettings {
           ((json['max_restaurant_cancellations'] as num?) ??
                   AppConfig.maxRestaurantCancellations)
               .toInt(),
-      ramadanModeEnabled: (json['ramadan_mode_enabled'] as bool?) ?? true,
+      ramadanModeEnabled: (json['ramadan_mode_enabled'] as bool?) ?? false,
       ramadanStartDate: json['ramadan_start_date'] != null
           ? DateTime.tryParse(json['ramadan_start_date'].toString())
           : null,

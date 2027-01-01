@@ -367,24 +367,7 @@ class AppStrings {
     'driver_accept': ('قبول التوصيل', 'قبل الليفريزون', 'Accepter la livraison'),
     'driver_confirm_otp': ('تحقق وإغلاق فوري', 'أكّد بالكود وسدّ', 'Valider OTP'),
     'driver_enter_otp': ('رمز OTP من الزبون', 'كود OTP من الكليان', 'Code OTP client'),
-    'winter_season_badge': (
-      '❄️ أجواء شتوية دافئة — اطلب وجبتك ساخنة الآن!',
-      '❄️ البرد والشتا — كوموندي ماكلة سخونة توصل لدارك!',
-      '❄️ Ambiance d’hiver — Commandez bien chaud !',
-    ),
-
-    // Hero & Ramadan
-    'hero_badge': ('🔥 طازج وساخن الآن', '🔥 سخون وطري دابا', '🔥 Chaud & Frais'),
-    'hero_title': (
-      'جائع الآن؟\nأشهى وجبتك في الطريق!',
-      'فيك الجوع؟\nالماكلة اللي كتشهي جاية فطريق!',
-      'Une petite faim ?\nVos plats arrivent vite !',
-    ),
-    'hero_sub': (
-      'عروض وخصومات يومية حتى 40% • توصيل سريع لباب بيتك',
-      'برومويات يومية حتى 40% • ليفريزون بالزربة حتى لباب الدار',
-      'Promos jusqu’à -40% • Livraison rapide à domicile',
-    ),
+    // Ramadan
     'ramadan_banner_title': (
       'ركن رمضان كريم — احجز إفطارك الآن 🌙',
       'رمضان مبارك — ريزيرفي الفطور ديالك دابا 🌙',

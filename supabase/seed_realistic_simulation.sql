@@ -55,7 +55,7 @@ insert into public.platform_settings (
   min_delivery_fee = 15.00,
   min_topup_amount = 100.00,
   referral_reward_amount = 25.00,
-  ramadan_mode_enabled = true,
+  ramadan_mode_enabled = false,
   updated_at = now();
 
 -- ---------------------------------------------------------------------

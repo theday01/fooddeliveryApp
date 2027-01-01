@@ -700,7 +700,7 @@
     $('s-rib').value = s.bank_rib || '230 374 3684002211024200 25';
     $('s-iban').value = s.bank_iban || 'MA64 2303 7436 8400 2211 0242 0025';
     if ($('s-referral-reward')) $('s-referral-reward').value = s.referral_reward_amount ?? 25;
-    if ($('s-ramadan-enabled')) $('s-ramadan-enabled').value = s.ramadan_mode_enabled === false ? 'false' : 'true';
+    if ($('s-ramadan-enabled')) $('s-ramadan-enabled').value = s.ramadan_mode_enabled === true ? 'true' : 'false';
     if ($('s-ramadan-start')) $('s-ramadan-start').value = s.ramadan_start_date ? String(s.ramadan_start_date).slice(0, 10) : '';
     if ($('s-ramadan-end')) $('s-ramadan-end').value = s.ramadan_end_date ? String(s.ramadan_end_date).slice(0, 10) : '';
   }
@@ -900,7 +900,7 @@
           bank_iban: $('s-iban').value.trim(),
           bank_swift: $('s-swift').value.trim(),
           referral_reward_amount: parseFloat($('s-referral-reward')?.value || '25'),
-          ramadan_mode_enabled: ($('s-ramadan-enabled')?.value || 'true') === 'true',
+          ramadan_mode_enabled: ($('s-ramadan-enabled')?.value || 'false') === 'true',
           ramadan_start_date: $('s-ramadan-start')?.value ? new Date($('s-ramadan-start').value + 'T00:00:00Z').toISOString() : null,
           ramadan_end_date: $('s-ramadan-end')?.value ? new Date($('s-ramadan-end').value + 'T23:59:59Z').toISOString() : null,
           updated_at: new Date().toISOString(),
