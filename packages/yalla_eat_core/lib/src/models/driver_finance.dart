@@ -1,4 +1,4 @@
-import 'locale_controller.dart';
+import '../services/locale_controller.dart';
 
 /// Driver finance summary: earnings = 100% of delivery fees of delivered orders.
 class DriverFinance {
