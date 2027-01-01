@@ -26,6 +26,7 @@ create index if not exists idx_driver_payouts_status
   on public.driver_payouts(status, requested_at desc);
 
 alter table public.driver_payouts enable row level security;
+revoke all on public.driver_payouts from anon, authenticated;
 grant select on public.driver_payouts to authenticated;
 
 drop policy if exists "driver_payouts_select_own_or_admin" on public.driver_payouts;
