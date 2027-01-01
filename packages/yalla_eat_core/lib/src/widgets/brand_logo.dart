@@ -32,39 +32,60 @@ class BrandLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: isPartner
-                  ? const [Color(0xFF1F1C1A), Color(0xFF3A312B)]
-                  : const [AppTheme.primary, AppTheme.accent],
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-            ),
-            borderRadius: BorderRadius.circular(size * 0.28),
-            border: isPartner
-                ? Border.all(
-                    color: AppTheme.amber,
-                    width: size >= 50 ? 2.6 : 1.8,
-                  )
-                : null,
-            boxShadow: [
-              BoxShadow(
-                color: (isPartner ? AppTheme.amber : AppTheme.primary)
-                    .withAlpha(70),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+        if (isPartner)
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1F1C1A), Color(0xFF3A312B)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
               ),
-            ],
+              borderRadius: BorderRadius.circular(size * 0.28),
+              border: Border.all(
+                color: AppTheme.amber,
+                width: size >= 50 ? 2.6 : 1.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.amber.withAlpha(70),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.room_service_rounded,
+              color: AppTheme.amber,
+              size: size * 0.60,
+            ),
+          )
+        else
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(size * 0.24),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primary.withAlpha(70),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(size * 0.24),
+              child: Image.asset(
+                'assets/images/brand_logo.png',
+                package: 'yalla_eat_core',
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+              ),
+            ),
           ),
-          child: Icon(
-            Icons.room_service_rounded,
-            color: isPartner ? AppTheme.amber : Colors.white,
-            size: size * 0.60,
-          ),
-        ),
         const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

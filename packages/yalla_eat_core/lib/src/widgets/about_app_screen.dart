@@ -367,13 +367,22 @@ class AboutAppScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Icon(
-                    _isPartner
-                        ? Icons.restaurant_menu_rounded
-                        : Icons.room_service_rounded,
-                    color: _isPartner ? AppTheme.amber : Colors.white,
-                    size: 38,
-                  ),
+                  child: _isPartner
+                      ? const Icon(
+                          Icons.restaurant_menu_rounded,
+                          color: AppTheme.amber,
+                          size: 38,
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Image.asset(
+                            'assets/images/brand_logo.png',
+                            package: 'yalla_eat_core',
+                            width: 76,
+                            height: 76,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 14),
                 Directionality(

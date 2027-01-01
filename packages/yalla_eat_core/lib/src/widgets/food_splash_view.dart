@@ -183,41 +183,47 @@ class _FoodSplashViewState extends State<FoodSplashView>
                                 ),
                               ],
                             ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Icon(
-                                  widget.isPartner
-                                      ? Icons.restaurant_menu_rounded
-                                      : Icons.room_service_rounded,
-                                  color: widget.isPartner
-                                      ? AppTheme.amber
-                                      : Colors.white,
-                                  size: 54,
-                                ),
-                                if (widget.isPartner)
-                                  Positioned(
-                                    bottom: 14,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 7, vertical: 1),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.primary,
-                                        borderRadius: BorderRadius.circular(8),
+                            child: widget.isPartner
+                                ? Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.restaurant_menu_rounded,
+                                        color: AppTheme.amber,
+                                        size: 54,
                                       ),
-                                      child: const Text(
-                                        'PRO',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.6,
+                                      Positioned(
+                                        bottom: 14,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.primary,
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: const Text(
+                                            'PRO',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 0.6,
+                                            ),
+                                          ),
                                         ),
                                       ),
+                                    ],
+                                  )
+                                : ClipOval(
+                                    child: Image.asset(
+                                      'assets/images/brand_logo.png',
+                                      package: 'yalla_eat_core',
+                                      width: 112,
+                                      height: 112,
+                                      fit: BoxFit.cover,
                                     ),
                                   ),
-                              ],
-                            ),
                           ),
                         ),
                       ],

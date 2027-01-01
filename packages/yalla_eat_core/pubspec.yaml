@@ -27,6 +27,7 @@ dependencies:
 flutter:
   assets:
     - assets/icons/categories/
+    - assets/images/brand_logo.png
 
 dev_dependencies:
   flutter_test:
